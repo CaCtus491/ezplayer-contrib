@@ -1,0 +1,13 @@
+{
+    "id": "light-dj",
+    "name": "Light DJ",
+    "version": "1",
+    "description": "A visitor plays the show's real models like a DJ from their phone (pads, colours, tap tempo, shake and tilt, the body sensor) while the others wait in line",
+    "icon": "🎧",
+    "runtime": "node",
+    "start": ["main.mjs"],
+    "page": "page/",
+    "config": "config/",
+    "platforms": ["win32", "darwin", "linux"],
+    "events": { "perMinute": 3000, "perClientPerSecond": 12 }
+}

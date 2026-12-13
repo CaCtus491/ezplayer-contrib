@@ -1,0 +1,13 @@
+{
+    "id": "lucky-dice",
+    "name": "Lucky Dice",
+    "version": "1",
+    "description": "A dice game for 1 to 6 phones: five dice, three rolls, a score sheet to fill; the dice big on a matrix of the show, each sheet on its phone, the computer plays the empty seats",
+    "icon": "🎲",
+    "runtime": "node",
+    "start": ["main.mjs"],
+    "page": "page/",
+    "config": "config/",
+    "platforms": ["win32", "darwin", "linux"],
+    "events": { "perMinute": 1200, "perClientPerSecond": 8 }
+}

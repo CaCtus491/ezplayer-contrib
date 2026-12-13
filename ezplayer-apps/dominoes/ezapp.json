@@ -1,0 +1,13 @@
+{
+    "id": "dominoes",
+    "name": "Dominoes",
+    "version": "1",
+    "description": "Double-six dominoes for 2, 3 or 4 phones (or two pairs), Draw or Block: each player's tiles on their own phone, the line of play, whose turn and the score on a matrix of the show; the computer takes the empty seats",
+    "icon": "🎴",
+    "runtime": "node",
+    "start": ["main.mjs"],
+    "page": "page/",
+    "config": "config/",
+    "platforms": ["win32", "darwin", "linux"],
+    "events": { "perMinute": 1200, "perClientPerSecond": 4 }
+}

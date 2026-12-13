@@ -1,0 +1,26 @@
+<div class="panel" id="setup">
+  <label>Players (each on their own phone)</label>
+  <div class="seg" id="seatsSeg"></div>
+  <p class="hint" id="seatHint"></p>
+  <button class="btn" id="go" disabled>New game</button>
+  <button class="btn hidden" id="join">Join the game</button>
+  <p class="hint" id="how">Roll five dice up to three times a turn, keeping the ones you like, then write them in a free box of your sheet. 13 turns; the highest total wins. Ones to Sixes adding up to 63 or more: +35.</p>
+</div>
+<div class="panel hidden" id="lobby">
+  <div class="seats" id="lobbySeats"></div>
+  <button class="btn" id="start">Start now</button>
+</div>
+<div class="panel hidden" id="play">
+  <div class="seats" id="seats"></div>
+  <div class="dice" id="dice"></div>
+  <button class="btn roll hidden" id="roll" type="button">🎲 Roll</button>
+  <label class="shake hidden" id="shakeRow"><input type="checkbox" id="shake"> 📱 Shake the phone to roll</label>
+  <div class="news" id="news"></div>
+  <div class="sheet" id="sheet"></div>
+  <button class="btn hidden" id="back" type="button">👋 I'm back</button>
+</div>
+<div class="panel hidden" id="bestBox">
+  <div class="booktitle">🏆 Best of the night</div>
+  <div class="best" id="best"></div>
+</div>
+<button class="btn ghost hidden" id="quit" type="button" style="max-width:420px">Leave the game</button>

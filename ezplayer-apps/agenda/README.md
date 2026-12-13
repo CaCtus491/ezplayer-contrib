@@ -43,11 +43,45 @@ Agenda happens to be on.
 Agenda's status says how many apps have dates and when the next change is ("Agenda: 2 apps with dates, next change
 Tue 1 Dec (pong on)"). Its page for visitors shows **What's on today**: each app that is on today and its times.
 
+## 🤖 Automatic mode (show scheduler)
+
+Instead of fixed times only, Agenda can pick **which app is on**, by the time of night and how busy the street is.
+Under **🤖 Automatic** on the settings page:
+
+- **Automatic mode** on or off (off by default; settings saved before version 6 behave exactly as before).
+- **The rotation**: tick the apps that take part. Each has a **weight** (1–10: an app of weight 3 is picked three times
+  as often as one of weight 1), **good for groups**, **only between hh:mm and hh:mm** (may cross midnight) and **at
+  least N phones** (only picked when that many phones are playing). Agenda itself and the host panel are never in it.
+- **Keep each app on for at least N minutes**, **switch to the next app after N minutes** (0 = never; while people
+  are playing it waits up to 5 minutes more for them to finish), **when nobody plays the app for N minutes, the next
+  one**, **busy from N phones** (then the apps good for groups come first, and a game that is not one gives way to one
+  that is), and **quiet hours** (no app of the rotation).
+
+How busy the street is: the number of phones playing each running app, from the apps' own statuses (the same
+"players now" the host panel shows), all apps together. Every 15 seconds Agenda keeps **one** app of the rotation on and
+the others off (the player's own on/off switch, like the host panel's), picking by the weights in turn (a smooth
+weighted round robin, so the turns are even and predictable).
+
+- **Fixed times win**: while an app that is *not* in the rotation is on and has **its own times** that say now, every
+  rotation app is off; the rotation only fills the free time. (Apps that follow the default or are on Always do not count,
+  nor do Agenda and the host panel.) A rotation app is also only picked inside its own times and dates.
+- **By hand**: switching a rotation app on by hand (the host panel, the Apps card) makes it the current app; switching the
+  current app off skips it. During the quiet hours and fixed times the rotation apps stay off.
+- **Turned off** (or an app taken out of the rotation): every app gets back the on/off it had before the automatic mode
+  first switched it (unless it was switched by hand since), and Agenda works as without it. While the mode is on, the
+  dates of a rotation app only say when it may be picked.
+- The box at the top of the section shows **what it does now and why, and what comes next, at about what time and why**
+  (e.g. "Next: 🎲 Snake at about 21:40, when it was on for 30 min"), and how many phones are playing. Agenda's status says
+  the same.
+
+It keeps what it needs in its private document `autoState` (the settings are in `auto`). Like the dates, it only works
+while Agenda runs.
+
 ## Building
 
 The visitors' page is built like every app's; the settings page is Agenda's own (`_src/agenda.html`), so after the
 usual build run the second step, which replaces the generic settings page with it (filled in with the name and icon
-of `ezapp.json`, the colours of `theme.mjs` and the rules of `plan.mjs`):
+of `ezapp.json`, the colours of `theme.mjs` and the rules of `plan.mjs` and `auto.mjs`; `_tools/build.mjs` runs it by itself):
 
 ```
 node _tools/build.mjs agenda
@@ -61,6 +95,7 @@ e.g. `node agenda/_src/config.mjs ../ezplayer-apps-halloween/halloween-agenda`.
 
 - `main.mjs`: the date enforcer and the status.
 - `plan.mjs`: the rules (time windows, dates), shared by the process, the settings page and the tests.
+- `auto.mjs`: the automatic mode (its settings and the choice), shared the same way.
 - `theme.mjs`: title, icon and colours (empty for Christmas; a theme pack sets its own).
 - `_src/agenda.html`, `_src/config.mjs`: the settings page and its build step; `_src/page.*`, `_src/config.json`:
   the visitors' page.
@@ -72,3 +107,4 @@ e.g. `node agenda/_src/config.mjs ../ezplayer-apps-halloween/halloween-agenda`.
 - **Version 3:** 🔍 from a deep test of every app: settings page rebuilt (it was missing a part of the agenda code).
 - **Version 4:** 🔍 from a test of everything: the settings page no longer shows or saves an odd saved matrix as "[object Object]", and long model names or long words no longer make the pages wider than a phone; app names such as "constructor" no longer hide an app from What's on today.
 - **Version 5:** The shared player and phone page are ready for the "here" heartbeat of the games that wait for players (nothing changes in how this app works).
+- **Version 6:** 🤖 **Automatic mode** (a show scheduler, off by default): Agenda picks which app of a rotation is on by the time of night and how many phones are playing: weights, "good for groups", "only between" and "at least N phones" per app, keep on for at least / switch after N minutes, nobody playing → the next app, busy → group games first, and quiet hours. Fixed times of the other apps win (the rotation fills the free time); turned off, every app gets back what it was. The settings page shows what it does now, what comes next and why. Settings saved before behave exactly as before.

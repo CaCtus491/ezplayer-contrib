@@ -23,9 +23,15 @@ settings page on the home network.
 | 🦌 **flying-reindeer** | 1 | One button for children: the reindeer flies between chimneys and icicles (Little kids, Normal, Hard) | 👆 tap · 📱 flick · 🧍 body (a step = a hop, or near = high) |
 | 🛷 **sleigh-dash** | 1 | Drive a sleigh down a snowy road, dodge trees, snowmen and rocks, catch presents; alone or two sleighs | 👆 finger · 📱 tilt · 🧍 body |
 | 🎯 **hit-the-lights** | 1 | A prop of the show lights up: tap its button before it goes dark (bad red targets, a duel of two phones) | 👆 tap · 🧍 body (run to the prop) |
-| ⚫ **checkers** | 1 | Checkers (Damas), international / Portuguese or English rules, against the computer or a friend | 👆 tap |
+| ⚫ **checkers** | 2 | Checkers (Damas), international / Portuguese or English rules on 8x8, or International draughts on 10x10 (FMJD), against the computer or a friend | 👆 tap |
 | 🚢 **sea-battle** | 1 | The ship game: each phone hides its fleet, the matrix shows only the shots; against the computer or a friend | 👆 tap |
 | 🪜 **ladders-and-slides** | 1 | Ladders and slides (Sobe e desce) for 2 to 4 phones and the computer: roll, climb the candy canes, slide down the ice | 👆 tap · 📱 shake to roll |
+| 🏃 **reindeer-runner** | 1 | Run over the snowy roofs: jump the presents and snowmen, duck the icicles, collect bells; alone, in a line, or two lanes racing | 👆 finger · 📱 flick / tilt · 🧍 body (steps or hops) |
+| 🎧 **light-dj** | 1 | A turn on the decks: pads, colours and intensity play the house's lights (and a matrix) to a beat; the others wait in line | 👆 pads · 📱 shake / tilt · 🧍 body |
+| ⭐ **star-map** | 1 | Add a star with your name to the night sky on a matrix; tonight's stars join into the street's constellation, kept night after night | 👆 tap · 📱 tilt and shake |
+| 🎲 **lucky-dice** | 1 | Five dice, three rolls, a score sheet: 1 to 6 phones and the computer, the dice big on a matrix | 👆 tap · 📱 shake to roll |
+| 🎴 **dominoes** | 1 | Double-six dominoes for 2 to 4 phones or two pairs, Draw or Block, the line of play on a matrix; the computer fills the seats | 👆 tap · 📱 shake to deal |
+| ♟️ **chess** | 1 | Chess against the computer (3 levels) or a friend's phone, with an optional clock; the board on a matrix | 👆 tap |
 | 💬 **messages** | 26 | Send a message, an animated picture (73 GIFs), an effect or a drawing to the lights; up to 8 places at once (matrices and the house's icicles: roofline, gables, snow), each with its own line, a Where picker and ✨ Everywhere; a log of what visitors send (on the host panel), an optional AI check of their words, capital letters only and only the nearby drops along the house, and the fonts and styles visitors can pick | — |
 | 📅 **advent-calendar** | 15 | Open one more door every day of December and see its surprise | — |
 | 🎄 **decorate-the-tree** | 31 | Hang decorations (baubles, candy canes, bells, presents…) with colours and effects, several at once; change the star's colour and effect, and the tree's colour | — |
@@ -49,13 +55,14 @@ settings page on the home network.
 | 🧹 **scopa** | 5 | Scopa (Escoba de 15): 2 to 4 players, 3 cards on each phone, the table's cards big on a matrix; take cards adding up to 15 with yours, sweep the table for an scopa; most cards, coins, the 7 of coins, the setenta and the escopas score; the computer takes the empty seats | 👆 tap |
 | 🫏 **donkey** | 5 | Donkey, the quick card game for children: 2 to 6 players follow the suit or draw from the deck, the trick big on a matrix; the last one with cards is the donkey (a donkey on the lights); the variants are settings; the computer takes the empty seats | 👆 tap |
 | ♠️ **poker** | 4 | Texas Hold'em with chips only (no money, nothing of value): 2 to 8 players, two cards on each phone with fold, check, call and raise, the shared cards and the pot on a matrix; blinds, side pots; the computer takes the empty seats and plays sensibly | 👆 tap |
-| 📝 **guestbook** | 13 | Leave your name and a short note; new notes scroll on a matrix and the book is read every few minutes | — |
+| 📝 **guestbook** | 14 | Leave your name and a short note; new notes scroll on a matrix and the book is read every few minutes | — |
 | 🥁 **rhythm** | 13 | Notes fall down a matrix in 4 coloured lanes to a beat the app makes itself; up to 4 phones tap the pads in time (judged on the phone, to the millisecond) | 👆 tap |
 | 🗽 **statue** | 13 | Musical statues: dance while the lights are green, freeze when they turn red; whoever moves is out (the body sensor or the phone in the hand sees it) | 🧍 body · 📱 phone |
 | 🎟️ **raffle** | 12 | A prize draw: names, ticket numbers or visitors who join from their phone spin on a matrix and stop on the winner; the host draws from the settings page or a show button | — |
 | ⏱️ **live-countdown** | 13 | A big countdown on a matrix to a moment (midnight, the couple's entrance, the finale), the last 10 seconds huge, then fireworks, a message, sound and a machine | — |
 | 🎛️ **host-panel** | 8 | For whoever runs the show: one page with every app (state, players now, on/off, start/stop) and "theme of the night" to switch on one pack and off the others, and the messages visitors sent (what went to the lights and what was refused, and why). No visitors' page | — |
-| 🗓️ **agenda** | 5 | For whoever runs the show: one page to give every app its times (the player's own schedules, so they work with Agenda off) and dates such as 1 Dec–6 Jan | — |
+| 🗓️ **agenda** | 6 | For whoever runs the show: one page to give every app its times (the player's own schedules, so they work with Agenda off) and dates such as 1 Dec–6 Jan; 🤖 an automatic mode rotates the chosen apps by the time of night and how busy the street is | — |
+| 💝 **charity-meter** | 1 | A goal meter for the host's charity collection on the house's models or a matrix: the host types the amounts (no payments in the app), milestones are celebrated, visitors cheer "I gave!" | 👆 cheer · 📱 shake · 🧍 body (a step) |
 
 **Ways to play**: 👆 finger on the phone; 📱 tilt: tilting the phone (needs the page in https); 🧍 body: the body
 sensor at the lights, see below.
@@ -85,6 +92,8 @@ sensor at the lights, see below.
 
 ## Later fixes and additions
 
+- **New (2026-12):** reindeer-runner, light-dj, star-map, lucky-dice, dominoes, chess and charity-meter; **checkers 2** (International draughts 10x10); **agenda 6** (🤖 automatic mode, off by default: with it off, agenda works exactly as version 5).
+- **guestbook 14:** a note is only taken when the phone sends text (no more "[object Object]" or "NaN" notes).
 - **tic-tac-toe 2, four-in-a-row 2:** a player could seem to play twice in a row (the phone let a second tap through
   before the app answered); the board now locks until the app answers, and late or repeated moves are refused.
 - **simon 2, snake 2, pong 2, space-invaders 2:** smaller fixes to sending presses, turns and positions.

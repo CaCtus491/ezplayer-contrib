@@ -1,0 +1,12 @@
+  .jump { width: 100%; min-height: 40vh; border: 0; border-radius: 26px; background: linear-gradient(var(--fl-from, #7a4a22), var(--fl-to, #5a3416)); color: #fff; font: 900 44px/1.1 system-ui, sans-serif; cursor: pointer; touch-action: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; box-shadow: inset 0 -6px 0 rgba(0,0,0,.3); user-select: none; -webkit-user-select: none; }
+  .jump small { font-size: 16px; font-weight: 700; color: var(--fl-hint, #ffd9b0); }
+  .jump .nose { width: 46px; height: 46px; border-radius: 50%; background: var(--fl-nose, #ff2a2a); box-shadow: 0 0 22px var(--fl-nose, #ff2a2a); }
+  .jump.on { background: linear-gradient(var(--fl-onFrom, #9a6230), var(--fl-onTo, #7a4a22)); transform: scale(.985); }
+  .duck { width: 100%; min-height: 16vh; border: 3px solid #9fe6ff; border-radius: 22px; background: #10304a; color: #fff; font: 900 34px/1.1 system-ui, sans-serif; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .duck small { font-size: 15px; font-weight: 700; color: #bfefff; }
+  .duck.on { background: #1d5a85; transform: scale(.985); }
+  .score { display: flex; justify-content: space-around; gap: 8px; font-weight: 700; color: var(--dim); flex-wrap: wrap; }
+  .score span { display: flex; flex-direction: column; align-items: center; } .score b { color: var(--text); font-size: 22px; } .score .out { opacity: .45; }
+  #bodyWay { margin-top: 6px; }
+  .hint { color: var(--dim); font-size: 14px; line-height: 1.35; }
+  .inline { display: flex; flex-direction: column; gap: 8px; font-weight: 700; text-align: center; }

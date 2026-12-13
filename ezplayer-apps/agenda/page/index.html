@@ -106,7 +106,7 @@
   // The player serves the SDK next to every app page, on the LAN and through the cloud.
   const sdk = document.createElement('script');
   sdk.src = '_sdk.js';
-  sdk.onload = init;
+  sdk.onload = () => { init(); const ac = document.createElement('script'); ac.src = 'access.js'; document.head.appendChild(ac); };   // + the "Access" note
   sdk.onerror = () => say('Could not load the app SDK.');
   document.head.appendChild(sdk);
 </script>

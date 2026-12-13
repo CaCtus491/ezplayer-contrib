@@ -1,0 +1,39 @@
+<div class="panel" id="setup">
+  <label>Players at the table (the computer fills the empty seats)</label>
+  <div class="seg" id="seatsSeg"></div>
+  <label id="pairsLabel">With four</label>
+  <div class="seg" id="pairsSeg"></div>
+  <label id="modeLabel">When no tile fits</label>
+  <div class="seg" id="modeSeg"></div>
+  <p class="hint" id="how"></p>
+  <button class="btn" id="go" type="button" disabled>🎴 Open a table</button>
+  <button class="btn hidden" id="join" type="button">🪑 Take a seat</button>
+  <button class="btn ghost hidden" id="sit" type="button">🪑 Take a computer's seat</button>
+</div>
+<div class="panel hidden" id="lobby">
+  <div id="lobbySeats" class="seats"></div>
+  <button class="btn" id="start" type="button">▶️ Start now</button>
+</div>
+<div class="panel hidden" id="tableBox">
+  <div class="seats" id="seats"></div>
+  <div class="score" id="score"></div>
+  <div class="ends" id="ends"></div>
+  <div class="line" id="line" aria-label="The line of play"></div>
+  <div id="log"></div>
+</div>
+<div class="panel hidden" id="scoredBox">
+  <div class="big2" id="resultText"></div>
+  <div id="reveal"></div>
+  <button class="btn" id="deal" type="button">🔀 Shuffle and deal the next hand</button>
+  <label class="shake hidden" id="shakeRow"><input type="checkbox" id="shake"> 📱 Shake the phone to shuffle</label>
+</div>
+<div class="panel hidden" id="mine">
+  <div class="hand" id="hand"></div>
+  <div class="pick hidden" id="pick">
+    <button class="btn endL" id="left" type="button">◀ Left end</button>
+    <button class="btn endR" id="right" type="button">Right end ▶</button>
+    <button class="btn ghost" id="cancel" type="button">Another tile</button>
+  </div>
+  <div class="two"><button class="btn ghost" id="draw" type="button">🦴 Draw a tile</button><button class="btn ghost" id="pass" type="button">✋ Pass</button></div>
+</div>
+<button class="btn ghost hidden" id="quit" type="button">🚪 Leave the table</button>

@@ -6,6 +6,8 @@
   .board div.tgt::after { content: ''; width: 34%; height: 34%; border-radius: 50%; background: #50e6ff; opacity: .85; animation: pulse 1s infinite; }
   .board div.can::before { content: ''; position: absolute; inset: 2px; border: 2px dashed rgba(255, 255, 255, .35); border-radius: 4px; }
   .board i { width: 80%; height: 80%; border-radius: 50%; display: flex; align-items: center; justify-content: center; font: 900 min(5vw, 20px)/1 system-ui, sans-serif; font-style: normal; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .35); }
+  .board.n10 { grid-template-columns: repeat(10, 1fr); padding: 3px; }
+  .board.n10 i { font-size: min(4vw, 16px); }
   .board i.p1 { background: var(--c1); } .board i.p2 { background: var(--c2); }
   .board i.k::after { content: var(--km, '♛'); color: var(--kc, #ffc81e); text-shadow: 0 0 2px #000, 0 0 2px #000; }
   .board i.sel { outline: 4px solid #50e6ff; outline-offset: 1px; }
