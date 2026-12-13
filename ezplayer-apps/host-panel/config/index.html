@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Host panel</title>
-<!-- The source of the host panel's settings page. _src/make_panel.mjs fills in Host panel, 🎛️, ffc83c and DATA and
-     writes config/index.html; never edit config/index.html by hand. -->
+<!-- The source of the host panel's settings page. _src/make_panel.mjs fills in Host panel, 🎛️, ffc83c and DATA, puts in
+     _src/projector.css, _src/projector.js, qr.mjs and projview.mjs, and writes config/index.html; never edit
+     config/index.html by hand. The same page opened as config/#projector is the 📽️ projector screen. -->
 <style>
   :root { color-scheme: dark; --bg: #0d0a16; --panel: #1a1428; --line: #3a2d52; --text: #fff; --dim: #bfb3d4; --accent: #ffc83c;
     --run: #39d353; --wait: #ffc83c; --bad: #ff4d4d; --off: #6f6585; --later: #2bb7ff; }
@@ -68,6 +69,91 @@
   .phone { font: inherit; font-size: 12px; font-weight: 600; color: var(--text); background: #2a2140; border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px; white-space: nowrap; cursor: pointer; }
   .phone i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; font-style: normal; }
   #log canvas { image-rendering: pixelated; border: 1px solid var(--line); border-radius: 4px; vertical-align: middle; background: #000; }
+  /* ---- 📽️ the projector settings on the panel */
+  #projBox .grid { display: grid; grid-template-columns: minmax(150px, auto) 1fr; gap: 8px 12px; align-items: center; margin-top: 10px; }
+  #projBox input[type=text] { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; width: 100%; }
+  #projBox .grid > div { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
+  #projLink { overflow-wrap: anywhere; color: var(--text); }
+  @media (max-width: 560px) { #projBox .grid { grid-template-columns: 1fr; } }
+
+  /* ---- 📽️ the projector screen itself (config/#projector): big, high contrast, no interaction */
+  body.proj { max-width: none; margin: 0; padding: 0; overflow: hidden; cursor: none; background: #05030a; --u: min(1vw, 1.6vh); --pc: var(--accent); }
+  body.proj > :not(#proj):not(script):not(style) { display: none !important; }
+  #proj { position: fixed; inset: 0; display: flex; flex-direction: column; padding: calc(var(--u) * 2.2) calc(var(--u) * 2.8); gap: calc(var(--u) * 1.6); color: #fff; font-size: calc(var(--u) * 2.4); line-height: 1.2; }
+  #proj[hidden] { display: none; }
+  #pvBg { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: radial-gradient(ellipse at 50% -10%, color-mix(in srgb, var(--pc) 32%, transparent), transparent 62%), radial-gradient(ellipse at 50% 120%, color-mix(in srgb, var(--pc2, var(--pc)) 22%, transparent), transparent 55%), #05030a; }
+  #pvBg i { position: absolute; top: -8vh; font-style: normal; opacity: 0.32; animation: pvFall linear infinite; will-change: transform; }
+  #pvBg.up i { top: auto; bottom: -8vh; animation-name: pvRise; }
+  @keyframes pvFall { from { transform: translate(0, 0) rotate(0); } to { transform: translate(4vw, 118vh) rotate(300deg); } }
+  @keyframes pvRise { from { transform: translate(0, 0); } to { transform: translate(-3vw, -118vh); } }
+  #pvTop { display: flex; align-items: center; gap: calc(var(--u) * 1.5); font-size: calc(var(--u) * 2.6); font-weight: 700; color: var(--pc); }
+  #pvTop .grow { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #pvClock { color: #fff; font-variant-numeric: tabular-nums; }
+  #pvConn { font-size: calc(var(--u) * 1.8); color: #ffd0a0; background: #3a1a00; border: 2px solid #ff9a3c; border-radius: 999px; padding: 0.15em 0.7em; }
+  #pvConn[hidden] { display: none; }
+  #pvBody { flex: 1; min-height: 0; display: grid; gap: calc(var(--u) * 2.4); grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "main side"; }
+  #pvBody.mx { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: minmax(0, 0.8fr) minmax(0, 1fr); grid-template-areas: "mx side" "main side"; }
+  #pvBody.mx #pvMain { gap: calc(var(--u) * 0.8); font-size: calc(var(--u) * 2); }
+  #pvBody.mx .pvIcon { font-size: calc(var(--u) * 4); }
+  #pvBody.mx .pvName { font-size: calc(var(--u) * 3.4); }
+  #pvBody.mx .pvPill { font-size: calc(var(--u) * 1.8); margin-top: 0; }
+  #pvBody.mx .pvMsg { font-size: calc(var(--u) * 2.4); }
+  #pvBody.mx .pvSeats { font-size: calc(var(--u) * 1.8); gap: calc(var(--u) * 0.6); grid-template-columns: repeat(auto-fill, minmax(calc(var(--u) * 17), 1fr)); }
+  #pvBody.mx .pvSeat { padding: calc(var(--u) * 0.4) calc(var(--u) * 0.9); }
+  #pvBody.mx .pvChip, #pvBody.mx .pvTeam { font-size: calc(var(--u) * 1.9); }
+  #pvBody.mx .pvCard { font-size: calc(var(--u) * 2.4); }
+  #pvBody.mx .pvDie { font-size: calc(var(--u) * 4.5); }
+  #pvBody.attract { grid-template-columns: minmax(0, 1fr); grid-template-areas: "main"; }
+  #pvBody.attract #pvSide, #pvBody.attract #pvMx, #pvBody:not(.mx) #pvMx { display: none; }
+  #pvMain { grid-area: main; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: calc(var(--u) * 1.4); overflow: hidden; }
+  #pvSide { grid-area: side; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 0; }
+  #pvMx { grid-area: mx; min-width: 0; min-height: 0; border: 3px solid color-mix(in srgb, var(--pc) 60%, #000); border-radius: calc(var(--u) * 1.2); overflow: hidden; background: #000; }
+  #pvMx iframe { width: 100%; height: 100%; border: 0; display: block; background: #000; }
+  .pvHead { display: flex; align-items: center; gap: calc(var(--u) * 1.6); min-width: 0; }
+  .pvIcon { font-size: calc(var(--u) * 7.5); line-height: 1; }
+  .pvName { font-size: calc(var(--u) * 5); font-weight: 800; line-height: 1.05; overflow-wrap: anywhere; }
+  .pvPill { display: inline-block; margin-top: calc(var(--u) * 0.6); font-size: calc(var(--u) * 2.2); font-weight: 800; color: #120c1c; background: var(--pc); border-radius: 999px; padding: 0.12em 0.8em; }
+  .pvMsg { font-size: calc(var(--u) * 3); font-weight: 600; overflow-wrap: anywhere; }
+  .pvWin { font-size: calc(var(--u) * 4); font-weight: 900; color: #ffe066; text-shadow: 0 0 0.4em #ff9a3c; overflow-wrap: anywhere; }
+  .pvSoon { font-size: calc(var(--u) * 3); font-weight: 800; color: #7dffa0; }
+  .pvSeats { display: grid; gap: calc(var(--u) * 1); grid-template-columns: repeat(auto-fill, minmax(calc(var(--u) * 24), 1fr)); }
+  .pvSeats.many { grid-template-columns: repeat(auto-fill, minmax(calc(var(--u) * 19), 1fr)); font-size: calc(var(--u) * 2); }
+  .pvSeat { background: rgba(20, 14, 34, 0.82); border: 3px solid #3a2d52; border-radius: calc(var(--u) * 1.2); padding: calc(var(--u) * 0.8) calc(var(--u) * 1.2); min-width: 0; }
+  .pvSeat b { display: block; font-size: 1.25em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pvSeat .st { color: #e6defa; font-size: 0.92em; font-variant-numeric: tabular-nums; }
+  .pvSeat.turn { border-color: var(--pc); box-shadow: 0 0 calc(var(--u) * 1.6) var(--pc); background: color-mix(in srgb, var(--pc) 22%, #140e22); }
+  .pvSeat.win { border-color: #ffe066; box-shadow: 0 0 calc(var(--u) * 1.8) #ffb000; }
+  .pvSeat.away { opacity: 0.55; }
+  .pvTeams { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 1); }
+  .pvTeam { font-size: calc(var(--u) * 2.8); font-weight: 800; padding: 0.2em 0.7em; border-radius: calc(var(--u) * 1); background: rgba(20, 14, 34, 0.82); border: 3px solid var(--tc, #3a2d52); }
+  .pvRow { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--u) * 0.9); }
+  .pvLbl { color: #d8cdef; font-weight: 700; }
+  .pvCard { display: inline-flex; align-items: center; justify-content: center; min-width: 1.8em; height: 2.5em; padding: 0 0.25em; background: #fff; color: #111; border-radius: 0.25em; font-size: calc(var(--u) * 3.2); font-weight: 800; box-shadow: 0 0.1em 0.3em #000; }
+  .pvCard.red { color: #d0021b; }
+  .pvDie { font-size: calc(var(--u) * 7); line-height: 1; }
+  .pvChip { font-size: calc(var(--u) * 2.3); font-weight: 700; background: rgba(20, 14, 34, 0.82); border: 2px solid #3a2d52; border-radius: 999px; padding: 0.15em 0.8em; }
+  .pvBar { position: relative; height: calc(var(--u) * 4.5); border-radius: 999px; background: #241a38; border: 3px solid #3a2d52; overflow: hidden; }
+  .pvBar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, var(--pc), #fff); }
+  .pvBar span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: calc(var(--u) * 2.6); color: #fff; text-shadow: 0 0 0.3em #000, 0 0 0.3em #000; }
+  .pvQr { display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 0.8); background: #fff; color: #111; border-radius: calc(var(--u) * 1.4); padding: calc(var(--u) * 1.2); box-shadow: 0 0 calc(var(--u) * 3) color-mix(in srgb, var(--pc) 55%, transparent); }
+  .pvQr canvas { display: block; image-rendering: pixelated; }
+  .pvQr .say { font-size: calc(var(--u) * 2.8); font-weight: 900; }
+  .pvQr .link { font: 800 calc(var(--u) * 2) ui-monospace, Consolas, monospace; max-width: calc(var(--u) * 34); text-align: center; overflow-wrap: anywhere; }
+  .pvNoQr { max-width: calc(var(--u) * 34); font-size: calc(var(--u) * 2.2); color: #ffd0a0; background: #2a1a0a; border: 3px solid #ff9a3c; border-radius: calc(var(--u) * 1.2); padding: calc(var(--u) * 1.4); }
+  .pvTitle { font-size: calc(var(--u) * 5.2); font-weight: 900; text-align: center; color: #fff; text-shadow: 0 0 0.35em var(--pc); }
+  .pvSub { font-size: calc(var(--u) * 2.8); text-align: center; color: #e6defa; }
+  .pvTiles { flex: 1; min-height: 0; display: grid; gap: calc(var(--u) * 1.8); grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); }
+  .pvTile { min-height: 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 0.6); background: rgba(20, 14, 34, 0.82); border: 3px solid color-mix(in srgb, var(--pc) 55%, #3a2d52); border-radius: calc(var(--u) * 1.4); padding: calc(var(--u) * 1); overflow: hidden; }
+  .pvTile .nm { font-size: calc(var(--u) * 3); font-weight: 800; text-align: center; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pvTile .qrw { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; }
+  .pvTile canvas { display: block; image-rendering: pixelated; background: #fff; border-radius: calc(var(--u) * 0.6); }
+  .pvTile .link { font: 700 calc(var(--u) * 1.5) ui-monospace, Consolas, monospace; text-align: center; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #fff; }
+  .pvTile .now { font-size: calc(var(--u) * 1.9); color: #7dffa0; font-weight: 700; }
+  .pvDots { display: flex; justify-content: center; gap: calc(var(--u) * 0.8); }
+  .pvDots i { width: calc(var(--u) * 1.2); height: calc(var(--u) * 1.2); border-radius: 50%; background: #3a2d52; }
+  .pvDots i.on { background: var(--pc); }
+  .pvCenter { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 2); text-align: center; }
+  .pvHint { position: fixed; left: 50%; bottom: calc(var(--u) * 1.2); transform: translateX(-50%); font-size: calc(var(--u) * 1.6); color: #d8cdef; background: rgba(0, 0, 0, 0.6); border-radius: 999px; padding: 0.2em 0.9em; }
 </style>
 </head>
 <body>
@@ -85,6 +171,27 @@
   </div>
   <p class="hint">Switches on the apps of this theme and switches off the ShowPlay apps of the other themes. Other apps (this panel, the agenda, apps not from ShowPlay) are never touched.</p>
   <div id="plan" role="region" aria-live="polite"></div>
+
+  <h2>📽️ Projector screen</h2>
+  <div class="bar"><a class="btn" id="projOpen" href="#projector" target="_blank" rel="noopener">📽️ Open the projector screen</a></div>
+  <p class="hint">A big screen for a projector or a TV beside the lights: the app being played (its people, whose turn, the scores, the waiting line) with a big QR code to join, and the apps on tonight with their codes when nothing is played. Open it on the computer connected to the projector (usually the EZPlayer computer, over HDMI) at <b id="projLink"></b>, move the window to that display and press F11. It needs nothing else: it follows the show by itself.</p>
+  <details id="projBox">
+    <summary>Projector screen settings</summary>
+    <div class="grid">
+      <label for="pBase">The address phones open</label>
+      <div><input type="text" id="pBase" maxlength="200" spellcheck="false" autocomplete="off"><button class="ghost" id="pHere">Use this page's address</button></div>
+      <label for="pFollow">It shows</label>
+      <div><select id="pFollow"></select></div>
+      <label for="pTheme">Look</label>
+      <div><select id="pTheme"></select></div>
+      <label for="pModel">The lights' picture beside it</label>
+      <div><select id="pModel"></select></div>
+      <label for="pShape">Screen shape</label>
+      <div><select id="pShape"><option value="auto">Automatic (from the screen)</option><option value="wide">Wide, 16:9</option><option value="square">Square-ish, 4:3</option></select></div>
+    </div>
+    <div class="bar" style="margin-top:10px"><button id="pSave">Save</button></div>
+    <p class="hint">The QR codes open <i>address</i>/apps/<i>app</i>/: the player's address on the show's Wi-Fi as phones reach it (not 127.0.0.1, which only works on this computer). Empty: this page's own address. The lights' picture is EZPlayer's Virtual Matrix of that model (EZPlayer 0.7 or later, Settings, Virtual Matrix), shown beside the scores. Only what every phone already sees is shown: never the cards in a hand or anything private.</p>
+  </details>
 
   <h2>💬 Messages from visitors</h2>
   <div class="bar">
@@ -124,8 +231,380 @@
   </div>
   <div id="cards"></div>
 </div>
+<div id="proj" hidden><div id="pvBg"></div><div id="pvTop"><span class="grow" id="pvGreet"></span><span id="pvConn" hidden>⚠️ Reconnecting to the player…</span><span id="pvClock"></span></div><div id="pvBody"><div id="pvMx"></div><div id="pvMain"></div><div id="pvSide"></div></div></div>
 <script>
-  const DATA = {"theme":"christmas","themes":[{"key":"christmas","name":"Christmas","emoji":"🎄"},{"key":"newyear","name":"New Year","emoji":"🎆"},{"key":"wedding","name":"Wedding","emoji":"💍"},{"key":"baptism","name":"Baptism","emoji":"🕊️"},{"key":"easter","name":"Easter","emoji":"🐣"},{"key":"halloween","name":"Halloween","emoji":"🎃"},{"key":"thanksgiving","name":"Thanksgiving","emoji":"🦃"},{"key":"carnival","name":"Carnival","emoji":"🎭"},{"key":"valentines","name":"Valentine's Day","emoji":"💘"},{"key":"birthday","name":"Birthday","emoji":"🎂"},{"key":"childrensday","name":"Children's Day","emoji":"🧒"},{"key":"july4","name":"4th of July","emoji":"🇺🇸"}],"prefixes":["newyear","wedding","baptism","easter","halloween","thanksgiving","carnival","valentines","birthday","childrensday","july4"],"showplay":["advent-calendar","baptism-bingo","baptism-blackjack","baptism-briscola","baptism-catch","baptism-count-the-colours","baptism-countdown","baptism-crazy-eights","baptism-donkey","baptism-four-in-a-row","baptism-fun","baptism-guestbook","baptism-hearts","baptism-jokes","baptism-live-countdown","baptism-memory","baptism-messages","baptism-photo","baptism-photo-wall","baptism-play-the-lights","baptism-poker","baptism-pong","baptism-props","baptism-race","baptism-raffle","baptism-rhythm","baptism-scopa","baptism-simon","baptism-sing","baptism-slice","baptism-snake","baptism-space-invaders","baptism-statue","baptism-sueca","baptism-tic-tac-toe","baptism-tree","baptism-tree-2","baptism-tree-3","baptism-tug-of-war","bingo","birthday-bingo","birthday-blackjack","birthday-briscola","birthday-catch","birthday-count-the-colours","birthday-countdown","birthday-crazy-eights","birthday-donkey","birthday-four-in-a-row","birthday-fun","birthday-guestbook","birthday-hearts","birthday-jokes","birthday-live-countdown","birthday-memory","birthday-messages","birthday-photo","birthday-photo-wall","birthday-play-the-lights","birthday-poker","birthday-pong","birthday-props","birthday-race","birthday-raffle","birthday-rhythm","birthday-scopa","birthday-simon","birthday-sing","birthday-slice","birthday-snake","birthday-space-invaders","birthday-statue","birthday-sueca","birthday-tic-tac-toe","birthday-tree","birthday-tree-2","birthday-tree-3","birthday-tug-of-war","blackjack","briscola","carnival-bingo","carnival-blackjack","carnival-briscola","carnival-catch","carnival-count-the-colours","carnival-countdown","carnival-crazy-eights","carnival-donkey","carnival-four-in-a-row","carnival-fun","carnival-guestbook","carnival-hearts","carnival-jokes","carnival-live-countdown","carnival-memory","carnival-messages","carnival-photo","carnival-photo-wall","carnival-play-the-lights","carnival-poker","carnival-pong","carnival-props","carnival-race","carnival-raffle","carnival-rhythm","carnival-scopa","carnival-simon","carnival-sing","carnival-slice","carnival-snake","carnival-space-invaders","carnival-statue","carnival-sueca","carnival-tic-tac-toe","carnival-tree","carnival-tree-2","carnival-tree-3","carnival-tug-of-war","catch-the-presents","childrensday-bingo","childrensday-blackjack","childrensday-briscola","childrensday-catch","childrensday-count-the-colours","childrensday-countdown","childrensday-crazy-eights","childrensday-donkey","childrensday-four-in-a-row","childrensday-fun","childrensday-guestbook","childrensday-hearts","childrensday-jokes","childrensday-live-countdown","childrensday-memory","childrensday-messages","childrensday-photo","childrensday-photo-wall","childrensday-play-the-lights","childrensday-poker","childrensday-pong","childrensday-props","childrensday-race","childrensday-raffle","childrensday-rhythm","childrensday-scopa","childrensday-simon","childrensday-sing","childrensday-slice","childrensday-snake","childrensday-space-invaders","childrensday-statue","childrensday-sueca","childrensday-tic-tac-toe","childrensday-tree","childrensday-tree-2","childrensday-tree-3","childrensday-tug-of-war","count-the-colours","crazy-eights","decorate-the-tree","decorate-the-tree-2","decorate-the-tree-3","donkey","easter-bingo","easter-blackjack","easter-briscola","easter-catch","easter-count-the-colours","easter-countdown","easter-crazy-eights","easter-donkey","easter-four-in-a-row","easter-fun","easter-guestbook","easter-hearts","easter-jokes","easter-live-countdown","easter-memory","easter-messages","easter-photo","easter-photo-wall","easter-play-the-lights","easter-poker","easter-pong","easter-props","easter-race","easter-raffle","easter-rhythm","easter-scopa","easter-simon","easter-sing","easter-slice","easter-snake","easter-space-invaders","easter-statue","easter-sueca","easter-tic-tac-toe","easter-tree","easter-tree-2","easter-tree-3","easter-tug-of-war","four-in-a-row","fun","guestbook","halloween-bingo","halloween-blackjack","halloween-briscola","halloween-catch","halloween-count-the-colours","halloween-countdown","halloween-crazy-eights","halloween-donkey","halloween-four-in-a-row","halloween-fun","halloween-guestbook","halloween-hearts","halloween-jokes","halloween-live-countdown","halloween-memory","halloween-messages","halloween-photo","halloween-photo-wall","halloween-play-the-lights","halloween-poker","halloween-pong","halloween-props","halloween-race","halloween-raffle","halloween-rhythm","halloween-scopa","halloween-simon","halloween-sing","halloween-slice","halloween-snake","halloween-space-invaders","halloween-statue","halloween-sueca","halloween-tic-tac-toe","halloween-tree","halloween-tree-2","halloween-tree-3","halloween-tug-of-war","hearts","jokes","july4-bingo","july4-blackjack","july4-briscola","july4-catch","july4-count-the-colours","july4-countdown","july4-crazy-eights","july4-donkey","july4-four-in-a-row","july4-fun","july4-guestbook","july4-hearts","july4-jokes","july4-live-countdown","july4-memory","july4-messages","july4-photo","july4-photo-wall","july4-play-the-lights","july4-poker","july4-pong","july4-props","july4-race","july4-raffle","july4-rhythm","july4-scopa","july4-simon","july4-sing","july4-slice","july4-snake","july4-space-invaders","july4-statue","july4-sueca","july4-tic-tac-toe","july4-tree","july4-tree-2","july4-tree-3","july4-tug-of-war","live-countdown","memory","messages","newyear-bingo","newyear-blackjack","newyear-briscola","newyear-catch","newyear-count-the-colours","newyear-countdown","newyear-crazy-eights","newyear-donkey","newyear-four-in-a-row","newyear-fun","newyear-guestbook","newyear-hearts","newyear-jokes","newyear-live-countdown","newyear-memory","newyear-messages","newyear-photo","newyear-photo-wall","newyear-play-the-lights","newyear-poker","newyear-pong","newyear-props","newyear-race","newyear-raffle","newyear-rhythm","newyear-scopa","newyear-simon","newyear-sing","newyear-slice","newyear-snake","newyear-space-invaders","newyear-statue","newyear-sueca","newyear-tic-tac-toe","newyear-tree","newyear-tree-2","newyear-tree-3","newyear-tug-of-war","photo-pixels","photo-wall","play-the-lights","poker","pong","props","race-to-the-star","raffle","rhythm","scopa","simon","sing","slice-the-treats","snake","space-invaders","statue","sueca","thanksgiving-bingo","thanksgiving-blackjack","thanksgiving-briscola","thanksgiving-catch","thanksgiving-count-the-colours","thanksgiving-countdown","thanksgiving-crazy-eights","thanksgiving-donkey","thanksgiving-four-in-a-row","thanksgiving-fun","thanksgiving-guestbook","thanksgiving-hearts","thanksgiving-jokes","thanksgiving-live-countdown","thanksgiving-memory","thanksgiving-messages","thanksgiving-photo","thanksgiving-photo-wall","thanksgiving-play-the-lights","thanksgiving-poker","thanksgiving-pong","thanksgiving-props","thanksgiving-race","thanksgiving-raffle","thanksgiving-rhythm","thanksgiving-scopa","thanksgiving-simon","thanksgiving-sing","thanksgiving-slice","thanksgiving-snake","thanksgiving-space-invaders","thanksgiving-statue","thanksgiving-sueca","thanksgiving-tic-tac-toe","thanksgiving-tree","thanksgiving-tree-2","thanksgiving-tree-3","thanksgiving-tug-of-war","tic-tac-toe","tug-of-war","valentines-bingo","valentines-blackjack","valentines-briscola","valentines-catch","valentines-count-the-colours","valentines-countdown","valentines-crazy-eights","valentines-donkey","valentines-four-in-a-row","valentines-fun","valentines-guestbook","valentines-hearts","valentines-jokes","valentines-live-countdown","valentines-memory","valentines-messages","valentines-photo","valentines-photo-wall","valentines-play-the-lights","valentines-poker","valentines-pong","valentines-props","valentines-race","valentines-raffle","valentines-rhythm","valentines-scopa","valentines-simon","valentines-sing","valentines-slice","valentines-snake","valentines-space-invaders","valentines-statue","valentines-sueca","valentines-tic-tac-toe","valentines-tree","valentines-tree-2","valentines-tree-3","valentines-tug-of-war","wedding-bingo","wedding-blackjack","wedding-briscola","wedding-catch","wedding-count-the-colours","wedding-countdown","wedding-crazy-eights","wedding-donkey","wedding-four-in-a-row","wedding-fun","wedding-guestbook","wedding-hearts","wedding-jokes","wedding-live-countdown","wedding-memory","wedding-messages","wedding-photo","wedding-photo-wall","wedding-play-the-lights","wedding-poker","wedding-pong","wedding-props","wedding-race","wedding-raffle","wedding-rhythm","wedding-scopa","wedding-simon","wedding-sing","wedding-slice","wedding-snake","wedding-space-invaders","wedding-statue","wedding-sueca","wedding-tic-tac-toe","wedding-tree","wedding-tree-2","wedding-tree-3","wedding-tug-of-war"]};
+  const DATA = {"theme":"christmas","themes":[{"key":"christmas","name":"Christmas","emoji":"🎄","colour":"ffc83c","cols":["ff2a2a","39d353","ffc83c","2bb7ff"],"back":"snow","greeting":"Merry Christmas!"},{"key":"newyear","name":"New Year","emoji":"🎆","colour":"ffd23f","cols":["ffd23f","ffffff","ff4fd8","2bb7ff"],"back":"confetti","greeting":"Happy New Year!"},{"key":"wedding","name":"Wedding","emoji":"💍","colour":"ff9ec7","cols":["ff9ec7","ffffff","ffd23f","c39bff"],"back":"petals","greeting":"Congratulations to the happy couple!"},{"key":"baptism","name":"Baptism","emoji":"🕊️","colour":"8ec9ff","cols":["8ec9ff","ffffff","ffb3d9","ffd86b"],"back":"bubbles","greeting":"Welcome, little one!"},{"key":"easter","name":"Easter","emoji":"🐣","colour":"ffd86b","cols":["ffd86b","8ee07a","c39bff","ff9ec7"],"back":"petals","greeting":"Happy Easter!"},{"key":"halloween","name":"Halloween","emoji":"🎃","colour":"ff8a1a","cols":["ff8a1a","9b5cff","39d353","ffffff"],"back":"bats","greeting":"Happy Halloween!"},{"key":"thanksgiving","name":"Thanksgiving","emoji":"🦃","colour":"ffa53a","cols":["ffa53a","c0392b","ffd23f","8b5a2b"],"back":"leaves","greeting":"Happy Thanksgiving!"},{"key":"carnival","name":"Carnival","emoji":"🎭","colour":"ffcc00","cols":["ffcc00","ff2a6d","2bb7ff","39d353"],"back":"confetti","greeting":"Happy Carnival!"},{"key":"valentines","name":"Valentine's Day","emoji":"💘","colour":"ff4d6d","cols":["ff4d6d","ff9ec7","ffffff","c2185b"],"back":"petals","greeting":"Happy Valentine's Day!"},{"key":"birthday","name":"Birthday","emoji":"🎂","colour":"ff6fd8","cols":["ff6fd8","ffd23f","2bb7ff","39d353"],"back":"confetti","greeting":"Happy Birthday!"},{"key":"childrensday","name":"Children's Day","emoji":"🧒","colour":"ffd23f","cols":["ffd23f","2bb7ff","39d353","ff4fd8"],"back":"bubbles","greeting":"Happy Children's Day!"},{"key":"july4","name":"4th of July","emoji":"🇺🇸","colour":"ff3b3b","cols":["ff3b3b","ffffff","2b6bff","ffd23f"],"back":"stars","greeting":"Happy 4th of July!"}],"prefixes":["newyear","wedding","baptism","easter","halloween","thanksgiving","carnival","valentines","birthday","childrensday","july4"],"showplay":["advent-calendar","baptism-bingo","baptism-blackjack","baptism-break-the-ice","baptism-briscola","baptism-catch","baptism-charity-meter","baptism-checkers","baptism-chess","baptism-count-the-colours","baptism-countdown","baptism-crazy-eights","baptism-dominoes","baptism-donkey","baptism-elf-maze","baptism-flying-reindeer","baptism-four-in-a-row","baptism-fun","baptism-guestbook","baptism-hearts","baptism-hit-the-lights","baptism-jokes","baptism-ladders-and-slides","baptism-light-dj","baptism-live-countdown","baptism-lucky-dice","baptism-memory","baptism-messages","baptism-photo","baptism-photo-wall","baptism-play-the-lights","baptism-poker","baptism-pong","baptism-props","baptism-race","baptism-raffle","baptism-rhythm","baptism-runner","baptism-scopa","baptism-sea-battle","baptism-simon","baptism-sing","baptism-sleigh-dash","baptism-slice","baptism-snake","baptism-space-invaders","baptism-star-map","baptism-statue","baptism-sueca","baptism-tic-tac-toe","baptism-tree","baptism-tree-2","baptism-tree-3","baptism-tug-of-war","bingo","birthday-bingo","birthday-blackjack","birthday-break-the-ice","birthday-briscola","birthday-catch","birthday-charity-meter","birthday-checkers","birthday-chess","birthday-count-the-colours","birthday-countdown","birthday-crazy-eights","birthday-dominoes","birthday-donkey","birthday-elf-maze","birthday-flying-reindeer","birthday-four-in-a-row","birthday-fun","birthday-guestbook","birthday-hearts","birthday-hit-the-lights","birthday-jokes","birthday-ladders-and-slides","birthday-light-dj","birthday-live-countdown","birthday-lucky-dice","birthday-memory","birthday-messages","birthday-photo","birthday-photo-wall","birthday-play-the-lights","birthday-poker","birthday-pong","birthday-props","birthday-race","birthday-raffle","birthday-rhythm","birthday-runner","birthday-scopa","birthday-sea-battle","birthday-simon","birthday-sing","birthday-sleigh-dash","birthday-slice","birthday-snake","birthday-space-invaders","birthday-star-map","birthday-statue","birthday-sueca","birthday-tic-tac-toe","birthday-tree","birthday-tree-2","birthday-tree-3","birthday-tug-of-war","blackjack","break-the-ice","briscola","carnival-bingo","carnival-blackjack","carnival-break-the-ice","carnival-briscola","carnival-catch","carnival-charity-meter","carnival-checkers","carnival-chess","carnival-count-the-colours","carnival-countdown","carnival-crazy-eights","carnival-dominoes","carnival-donkey","carnival-elf-maze","carnival-flying-reindeer","carnival-four-in-a-row","carnival-fun","carnival-guestbook","carnival-hearts","carnival-hit-the-lights","carnival-jokes","carnival-ladders-and-slides","carnival-light-dj","carnival-live-countdown","carnival-lucky-dice","carnival-memory","carnival-messages","carnival-photo","carnival-photo-wall","carnival-play-the-lights","carnival-poker","carnival-pong","carnival-props","carnival-race","carnival-raffle","carnival-rhythm","carnival-runner","carnival-scopa","carnival-sea-battle","carnival-simon","carnival-sing","carnival-sleigh-dash","carnival-slice","carnival-snake","carnival-space-invaders","carnival-star-map","carnival-statue","carnival-sueca","carnival-tic-tac-toe","carnival-tree","carnival-tree-2","carnival-tree-3","carnival-tug-of-war","catch-the-presents","charity-meter","checkers","chess","childrensday-bingo","childrensday-blackjack","childrensday-break-the-ice","childrensday-briscola","childrensday-catch","childrensday-charity-meter","childrensday-checkers","childrensday-chess","childrensday-count-the-colours","childrensday-countdown","childrensday-crazy-eights","childrensday-dominoes","childrensday-donkey","childrensday-elf-maze","childrensday-flying-reindeer","childrensday-four-in-a-row","childrensday-fun","childrensday-guestbook","childrensday-hearts","childrensday-hit-the-lights","childrensday-jokes","childrensday-ladders-and-slides","childrensday-light-dj","childrensday-live-countdown","childrensday-lucky-dice","childrensday-memory","childrensday-messages","childrensday-photo","childrensday-photo-wall","childrensday-play-the-lights","childrensday-poker","childrensday-pong","childrensday-props","childrensday-race","childrensday-raffle","childrensday-rhythm","childrensday-runner","childrensday-scopa","childrensday-sea-battle","childrensday-simon","childrensday-sing","childrensday-sleigh-dash","childrensday-slice","childrensday-snake","childrensday-space-invaders","childrensday-star-map","childrensday-statue","childrensday-sueca","childrensday-tic-tac-toe","childrensday-tree","childrensday-tree-2","childrensday-tree-3","childrensday-tug-of-war","count-the-colours","crazy-eights","decorate-the-tree","decorate-the-tree-2","decorate-the-tree-3","dominoes","donkey","easter-bingo","easter-blackjack","easter-break-the-ice","easter-briscola","easter-catch","easter-charity-meter","easter-checkers","easter-chess","easter-count-the-colours","easter-countdown","easter-crazy-eights","easter-dominoes","easter-donkey","easter-elf-maze","easter-flying-reindeer","easter-four-in-a-row","easter-fun","easter-guestbook","easter-hearts","easter-hit-the-lights","easter-jokes","easter-ladders-and-slides","easter-light-dj","easter-live-countdown","easter-lucky-dice","easter-memory","easter-messages","easter-photo","easter-photo-wall","easter-play-the-lights","easter-poker","easter-pong","easter-props","easter-race","easter-raffle","easter-rhythm","easter-runner","easter-scopa","easter-sea-battle","easter-simon","easter-sing","easter-sleigh-dash","easter-slice","easter-snake","easter-space-invaders","easter-star-map","easter-statue","easter-sueca","easter-tic-tac-toe","easter-tree","easter-tree-2","easter-tree-3","easter-tug-of-war","elf-maze","flying-reindeer","four-in-a-row","fun","guestbook","halloween-bingo","halloween-blackjack","halloween-break-the-ice","halloween-briscola","halloween-catch","halloween-charity-meter","halloween-checkers","halloween-chess","halloween-count-the-colours","halloween-countdown","halloween-crazy-eights","halloween-dominoes","halloween-donkey","halloween-elf-maze","halloween-flying-reindeer","halloween-four-in-a-row","halloween-fun","halloween-guestbook","halloween-hearts","halloween-hit-the-lights","halloween-jokes","halloween-ladders-and-slides","halloween-light-dj","halloween-live-countdown","halloween-lucky-dice","halloween-memory","halloween-messages","halloween-photo","halloween-photo-wall","halloween-play-the-lights","halloween-poker","halloween-pong","halloween-props","halloween-race","halloween-raffle","halloween-rhythm","halloween-runner","halloween-scopa","halloween-sea-battle","halloween-simon","halloween-sing","halloween-sleigh-dash","halloween-slice","halloween-snake","halloween-space-invaders","halloween-star-map","halloween-statue","halloween-sueca","halloween-tic-tac-toe","halloween-tree","halloween-tree-2","halloween-tree-3","halloween-tug-of-war","hearts","hit-the-lights","jokes","july4-bingo","july4-blackjack","july4-break-the-ice","july4-briscola","july4-catch","july4-charity-meter","july4-checkers","july4-chess","july4-count-the-colours","july4-countdown","july4-crazy-eights","july4-dominoes","july4-donkey","july4-elf-maze","july4-flying-reindeer","july4-four-in-a-row","july4-fun","july4-guestbook","july4-hearts","july4-hit-the-lights","july4-jokes","july4-ladders-and-slides","july4-light-dj","july4-live-countdown","july4-lucky-dice","july4-memory","july4-messages","july4-photo","july4-photo-wall","july4-play-the-lights","july4-poker","july4-pong","july4-props","july4-race","july4-raffle","july4-rhythm","july4-runner","july4-scopa","july4-sea-battle","july4-simon","july4-sing","july4-sleigh-dash","july4-slice","july4-snake","july4-space-invaders","july4-star-map","july4-statue","july4-sueca","july4-tic-tac-toe","july4-tree","july4-tree-2","july4-tree-3","july4-tug-of-war","ladders-and-slides","light-dj","live-countdown","lucky-dice","memory","messages","newyear-bingo","newyear-blackjack","newyear-break-the-ice","newyear-briscola","newyear-catch","newyear-charity-meter","newyear-checkers","newyear-chess","newyear-count-the-colours","newyear-countdown","newyear-crazy-eights","newyear-dominoes","newyear-donkey","newyear-elf-maze","newyear-flying-reindeer","newyear-four-in-a-row","newyear-fun","newyear-guestbook","newyear-hearts","newyear-hit-the-lights","newyear-jokes","newyear-ladders-and-slides","newyear-light-dj","newyear-live-countdown","newyear-lucky-dice","newyear-memory","newyear-messages","newyear-photo","newyear-photo-wall","newyear-play-the-lights","newyear-poker","newyear-pong","newyear-props","newyear-race","newyear-raffle","newyear-rhythm","newyear-runner","newyear-scopa","newyear-sea-battle","newyear-simon","newyear-sing","newyear-sleigh-dash","newyear-slice","newyear-snake","newyear-space-invaders","newyear-star-map","newyear-statue","newyear-sueca","newyear-tic-tac-toe","newyear-tree","newyear-tree-2","newyear-tree-3","newyear-tug-of-war","photo-pixels","photo-wall","play-the-lights","poker","pong","props","race-to-the-star","raffle","reindeer-runner","rhythm","scopa","sea-battle","simon","sing","sleigh-dash","slice-the-treats","snake","space-invaders","star-map","statue","sueca","thanksgiving-bingo","thanksgiving-blackjack","thanksgiving-break-the-ice","thanksgiving-briscola","thanksgiving-catch","thanksgiving-charity-meter","thanksgiving-checkers","thanksgiving-chess","thanksgiving-count-the-colours","thanksgiving-countdown","thanksgiving-crazy-eights","thanksgiving-dominoes","thanksgiving-donkey","thanksgiving-elf-maze","thanksgiving-flying-reindeer","thanksgiving-four-in-a-row","thanksgiving-fun","thanksgiving-guestbook","thanksgiving-hearts","thanksgiving-hit-the-lights","thanksgiving-jokes","thanksgiving-ladders-and-slides","thanksgiving-light-dj","thanksgiving-live-countdown","thanksgiving-lucky-dice","thanksgiving-memory","thanksgiving-messages","thanksgiving-photo","thanksgiving-photo-wall","thanksgiving-play-the-lights","thanksgiving-poker","thanksgiving-pong","thanksgiving-props","thanksgiving-race","thanksgiving-raffle","thanksgiving-rhythm","thanksgiving-runner","thanksgiving-scopa","thanksgiving-sea-battle","thanksgiving-simon","thanksgiving-sing","thanksgiving-sleigh-dash","thanksgiving-slice","thanksgiving-snake","thanksgiving-space-invaders","thanksgiving-star-map","thanksgiving-statue","thanksgiving-sueca","thanksgiving-tic-tac-toe","thanksgiving-tree","thanksgiving-tree-2","thanksgiving-tree-3","thanksgiving-tug-of-war","tic-tac-toe","tug-of-war","valentines-bingo","valentines-blackjack","valentines-break-the-ice","valentines-briscola","valentines-catch","valentines-charity-meter","valentines-checkers","valentines-chess","valentines-count-the-colours","valentines-countdown","valentines-crazy-eights","valentines-dominoes","valentines-donkey","valentines-elf-maze","valentines-flying-reindeer","valentines-four-in-a-row","valentines-fun","valentines-guestbook","valentines-hearts","valentines-hit-the-lights","valentines-jokes","valentines-ladders-and-slides","valentines-light-dj","valentines-live-countdown","valentines-lucky-dice","valentines-memory","valentines-messages","valentines-photo","valentines-photo-wall","valentines-play-the-lights","valentines-poker","valentines-pong","valentines-props","valentines-race","valentines-raffle","valentines-rhythm","valentines-runner","valentines-scopa","valentines-sea-battle","valentines-simon","valentines-sing","valentines-sleigh-dash","valentines-slice","valentines-snake","valentines-space-invaders","valentines-star-map","valentines-statue","valentines-sueca","valentines-tic-tac-toe","valentines-tree","valentines-tree-2","valentines-tree-3","valentines-tug-of-war","wedding-bingo","wedding-blackjack","wedding-break-the-ice","wedding-briscola","wedding-catch","wedding-charity-meter","wedding-checkers","wedding-chess","wedding-count-the-colours","wedding-countdown","wedding-crazy-eights","wedding-dominoes","wedding-donkey","wedding-elf-maze","wedding-flying-reindeer","wedding-four-in-a-row","wedding-fun","wedding-guestbook","wedding-hearts","wedding-hit-the-lights","wedding-jokes","wedding-ladders-and-slides","wedding-light-dj","wedding-live-countdown","wedding-lucky-dice","wedding-memory","wedding-messages","wedding-photo","wedding-photo-wall","wedding-play-the-lights","wedding-poker","wedding-pong","wedding-props","wedding-race","wedding-raffle","wedding-rhythm","wedding-runner","wedding-scopa","wedding-sea-battle","wedding-simon","wedding-sing","wedding-sleigh-dash","wedding-slice","wedding-snake","wedding-space-invaders","wedding-star-map","wedding-statue","wedding-sueca","wedding-tic-tac-toe","wedding-tree","wedding-tree-2","wedding-tree-3","wedding-tug-of-war"]};
+  const QR = (() => {
+// This code is copyrighted.  The copyright holder is determined as documented in the Github repository history.
+// This code is licensed under the Affero General Public License, version 3.0 or later.  Other licenses may be available from the copyright holders.
+
+/**
+ * A small QR code maker (no dependencies), for the address of the visitors' page: byte mode, error correction level M,
+ * versions 1 to 10 (up to 213 bytes, plenty for a web address). Used by the app (the code on the lights) and by the
+ * settings page (the code to print). qrCode(text) -> { size, dark(x, y) } or null when the text is too long.
+ */
+
+// version: [total codewords, error correction codewords per block, blocks of the first group, data codewords in them, blocks of the second group]
+const QR_M = [null, [26, 10, 1, 16, 0], [44, 16, 1, 28, 0], [70, 26, 1, 44, 0], [100, 18, 2, 32, 0], [134, 24, 2, 43, 0],
+    [172, 16, 4, 27, 0], [196, 18, 4, 31, 0], [242, 22, 2, 38, 2], [292, 22, 3, 36, 2], [346, 26, 4, 43, 1]];
+const QR_ALIGN = [null, [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34], [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50]];
+
+function qrMul(x, y) {      // multiplication in GF(256), polynomial 0x11D
+    let z = 0;
+    for (let i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11d); z ^= ((y >>> i) & 1) * x; }
+    return z & 0xff;
+}
+
+function qrDivisor(deg) {
+    const r = new Array(deg).fill(0); r[deg - 1] = 1;
+    let root = 1;
+    for (let i = 0; i < deg; i++) {
+        for (let j = 0; j < deg; j++) { r[j] = qrMul(r[j], root); if (j + 1 < deg) r[j] ^= r[j + 1]; }
+        root = qrMul(root, 2);
+    }
+    return r;
+}
+
+function qrRemainder(data, div) {
+    const r = new Array(div.length).fill(0);
+    for (const b of data) {
+        const f = b ^ r.shift(); r.push(0);
+        for (let i = 0; i < div.length; i++) r[i] ^= qrMul(div[i], f);
+    }
+    return r;
+}
+
+function qrCode(text) {
+    const bytes = [...new TextEncoder().encode(String(text))];
+    let ver = 0;
+    for (let v = 1; v <= 10; v++) {
+        const [total, ec, b1, d1, b2] = QR_M[v], cap = (b1 * d1 + b2 * (d1 + 1)) * 8;
+        if (4 + (v < 10 ? 8 : 16) + bytes.length * 8 <= cap) { ver = v; break; }
+        void total; void ec;
+    }
+    if (!ver) return null;
+    const [, ecLen, b1, d1, b2] = QR_M[ver], capBytes = b1 * d1 + b2 * (d1 + 1);
+    // the data bits: mode, count, bytes, end, padding
+    const bits = [];
+    const put = (v, n) => { for (let i = n - 1; i >= 0; i--) bits.push((v >>> i) & 1); };
+    put(4, 4); put(bytes.length, ver < 10 ? 8 : 16);
+    for (const b of bytes) put(b, 8);
+    put(0, Math.min(4, capBytes * 8 - bits.length));
+    while (bits.length % 8) bits.push(0);
+    const data = [];
+    for (let i = 0; i < bits.length; i += 8) data.push(bits.slice(i, i + 8).reduce((a, b) => (a << 1) | b, 0));
+    for (let p = 0; data.length < capBytes; p++) data.push(p % 2 ? 0x11 : 0xec);
+    // blocks, their error correction, interleaved
+    const div = qrDivisor(ecLen), blocks = [];
+    let k = 0;
+    for (let i = 0; i < b1 + b2; i++) { const n = i < b1 ? d1 : d1 + 1; const d = data.slice(k, k + n); k += n; blocks.push({ d, e: qrRemainder(d, div) }); }
+    const words = [];
+    for (let i = 0; i <= d1; i++) for (const b of blocks) if (i < b.d.length) words.push(b.d[i]);
+    for (let i = 0; i < ecLen; i++) for (const b of blocks) words.push(b.e[i]);
+    // the modules
+    const size = ver * 4 + 17;
+    const mod = Array.from({ length: size }, () => new Array(size).fill(false));
+    const fn = Array.from({ length: size }, () => new Array(size).fill(false));
+    const set = (x, y, d) => { mod[y][x] = d; fn[y][x] = true; };
+    for (let i = 0; i < size; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+    for (const [cx, cy] of [[3, 3], [size - 4, 3], [3, size - 4]])
+        for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+            const x = cx + dx, y = cy + dy, dist = Math.max(Math.abs(dx), Math.abs(dy));
+            if (x >= 0 && x < size && y >= 0 && y < size) set(x, y, dist !== 2 && dist !== 4);
+        }
+    const al = QR_ALIGN[ver];
+    for (let i = 0; i < al.length; i++) for (let j = 0; j < al.length; j++) {
+        if ((i === 0 && j === 0) || (i === 0 && j === al.length - 1) || (i === al.length - 1 && j === 0)) continue;
+        for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) set(al[i] + dx, al[j] + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+    }
+    const format = (mask) => {      // level M (bits 00) and the mask, BCH coded
+        const d = mask; let r = d;
+        for (let i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537);
+        const b = ((d << 10) | r) ^ 0x5412, bit = (i) => ((b >>> i) & 1) === 1;
+        for (let i = 0; i <= 5; i++) set(8, i, bit(i));
+        set(8, 7, bit(6)); set(8, 8, bit(7)); set(7, 8, bit(8));
+        for (let i = 9; i < 15; i++) set(14 - i, 8, bit(i));
+        for (let i = 0; i < 8; i++) set(size - 1 - i, 8, bit(i));
+        for (let i = 8; i < 15; i++) set(8, size - 15 + i, bit(i));
+        set(8, size - 8, true);
+    };
+    format(0);      // reserves the format areas (written again with the chosen mask)
+    if (ver >= 7) {
+        let r = ver;
+        for (let i = 0; i < 12; i++) r = (r << 1) ^ ((r >>> 11) * 0x1f25);
+        const b = (ver << 12) | r;
+        for (let i = 0; i < 18; i++) { const d = ((b >>> i) & 1) === 1, a = size - 11 + (i % 3), c = Math.floor(i / 3); set(a, c, d); set(c, a, d); }
+    }
+    let i = 0;
+    for (let right = size - 1; right >= 1; right -= 2) {
+        if (right === 6) right = 5;
+        for (let v = 0; v < size; v++) for (let j = 0; j < 2; j++) {
+            const x = right - j, y = ((right + 1) & 2) === 0 ? size - 1 - v : v;
+            if (!fn[y][x] && i < words.length * 8) { mod[y][x] = ((words[i >>> 3] >>> (7 - (i & 7))) & 1) === 1; i++; }
+        }
+    }
+    const MASKS = [(x, y) => (x + y) % 2 === 0, (x, y) => y % 2 === 0, (x) => x % 3 === 0, (x, y) => (x + y) % 3 === 0,
+        (x, y) => (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0, (x, y) => ((x * y) % 2) + ((x * y) % 3) === 0,
+        (x, y) => (((x * y) % 2) + ((x * y) % 3)) % 2 === 0, (x, y) => (((x + y) % 2) + ((x * y) % 3)) % 2 === 0];
+    const apply = (m) => { for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (!fn[y][x] && MASKS[m](x, y)) mod[y][x] = !mod[y][x]; };
+    const penalty = () => {
+        let p = 0, dark = 0;
+        for (let a = 0; a < 2; a++) for (let u = 0; u < size; u++) {
+            let run = 1, line = '';
+            for (let v = 0; v < size; v++) {
+                const c = a ? mod[v][u] : mod[u][v]; line += c ? '1' : '0';
+                if (v && c === (a ? mod[v - 1][u] : mod[u][v - 1])) { run++; if (run === 5) p += 3; else if (run > 5) p++; } else run = 1;
+            }
+            for (const pat of ['10111010000', '00001011101']) for (let s = line.indexOf(pat); s >= 0; s = line.indexOf(pat, s + 1)) p += 40;
+        }
+        for (let y = 0; y < size - 1; y++) for (let x = 0; x < size - 1; x++) {
+            const c = mod[y][x];
+            if (c === mod[y][x + 1] && c === mod[y + 1][x] && c === mod[y + 1][x + 1]) p += 3;
+        }
+        for (const row of mod) for (const c of row) if (c) dark++;
+        return p + Math.floor(Math.abs(dark * 20 - size * size * 10) / (size * size)) * 10;
+    };
+    let best = 0, bestP = Infinity;
+    for (let m = 0; m < 8; m++) { apply(m); format(m); const p = penalty(); if (p < bestP) { bestP = p; best = m; } apply(m); }
+    apply(best); format(best);
+    return { size, version: ver, dark: (x, y) => x >= 0 && y >= 0 && x < size && y < size && mod[y][x] };
+}
+
+return { qrCode };
+})();
+const PV = (() => {
+// This code is copyrighted.  The copyright holder is determined as documented in the Github repository history.
+// This code is licensed under the Affero General Public License, version 3.0 or later.  Other licenses may be available from the copyright holders.
+
+/**
+ * The projector screen's reading of an app's status (no DOM, no player API: the page draws what this returns, and the
+ * tests call it directly). make_panel.mjs puts this file into the settings page with its "export " words removed.
+ *
+ * An app's status goes to every phone, so it is public; still, only a few fields are read, each checked for its type,
+ * and never: ids of phones, "notices" (one phone's own notes), "hands" (cards scrambled for one phone), "queue" entries
+ * that are phone ids, photos, drawings, anything nested that is not listed here. Names are cut to 24 characters.
+ *
+ *   viewOf(appId, state, now) -> { phase, phaseText, message, title, people: [{ name, cpu, turn, win, away, team, stats }], count,
+ *                                  teams, info: [text], cards: [text], cardsLabel, dice, progress, waiting, waitNames,
+ *                                  winner, startsIn, humans }
+ *   activity(view) -> a number: 0 nothing going on, 1 on but quiet, 2 or more being played (more people: higher)
+ */
+
+const str = (v, n = 160) => (typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v)) ? String(v) : '')
+    .replace(/[\u0000-\u001f\u007f​-‏‪-‮⁦-⁩]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+const int = (v) => (Number.isInteger(v) ? v : null);
+const arr = (v) => (Array.isArray(v) ? v : []);
+const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
+const big = (n) => (Math.abs(n) >= 1e6 ? Math.round(n / 1e5) / 10 + 'M' : String(Math.round(n * 100) / 100));
+
+// ---- cards that every phone sees on the table (two ways the card games write a card)
+const R16 = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'], S16 = ['♠', '♥', '♦', '♣'];
+const card16 = (c) => (Number.isInteger(c) && c >= 0 && c < 64 && (c & 15) >= 1 && (c & 15) <= 13 ? R16[c & 15] + S16[c >> 4] : '');   // poker, scopa, donkey
+const R13 = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'], S13 = ['♠', '♥', '♣', '♦'];
+const card13 = (c) => (Number.isInteger(c) && c >= 0 && c < 52 ? R13[c % 13] + S13[Math.floor(c / 13)] : '');   // sueca, briscola, hearts
+const SUIT_L = { S: '♠', H: '♥', D: '♦', C: '♣' };
+const cardStr = (c) => {   // "9D", "10H", "KC" (crazy eights, blackjack's dealer); "??" is a card face down
+    if (c === '??') return '🂠';
+    const m = /^(10|[2-9AJQKT])([SHDC])$/.exec(typeof c === 'string' ? c : '');
+    return m ? (m[1] === 'T' ? '10' : m[1]) + SUIT_L[m[2]] : '';
+};
+const DICE = ['', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+
+const PHASES = {
+    idle: 'Free: start a game!', unconfigured: 'Getting ready', waiting: 'Join now!', lobby: 'Join now!', ready: 'Join now!',
+    count: 'Get ready…', countdown: 'Get ready…', betting: 'Place your bets!', passing: 'Passing cards', dealer: "The dealer's turn",
+    playing: 'Playing', running: 'Playing', input: 'Playing', show: 'Playing', scored: 'Hand over', results: 'Results',
+    finished: 'Game over', over: 'Game over', showing: 'On the lights',
+};
+const QUIET = new Set(['idle', 'unconfigured', 'showing', '']);
+const OVER = new Set(['finished', 'over', 'results', 'scored']);
+
+// what each person's row shows, from their own fields
+const OWN = [['score', '⭐'], ['total', '⭐'], ['chips', '🪙'], ['lives', '❤️'], ['cards', '🂠'], ['bells', '🔔'], ['taps', '👆']];
+
+/** a person as the screen shows it: never the phone's id */
+function person(p, k) {
+    const o = obj(p);
+    if (!o) return null;
+    const name = str(o.name, 24) || `Player ${k + 1}`;
+    const id = typeof o.id === 'string' ? o.id : '';
+    const stats = [];
+    for (const [f, icon] of OWN) { const v = num(o[f]); if (v !== null && !(f === 'total' && stats.length)) stats.push(`${icon} ${big(v)}`); }
+    return { name, cpu: o.cpu === true || /^cpu/.test(id) || (id === '' && o.cpu !== false && /^(computer|robo)/i.test(name)),
+        turn: false, win: false, away: o.left === true || o.away === true || o.out === true, team: int(o.team), stats };
+}
+
+function viewOf(appId, state, now = Date.now()) {
+    const s = obj(state) ?? {};
+    const phase = str(s.phase, 24).toLowerCase();
+    const v = { phase, phaseText: PHASES[phase] ?? '', message: str(s.message, 160), title: str(s.title, 60), people: [], teams: [],
+        info: [], cards: [], cardsLabel: '', dice: [], progress: null, waiting: 0, waitNames: [], winner: '', startsIn: 0, humans: 0 };
+    const app = String(appId ?? '').replace(/^[a-z]+-(?=(poker|scopa|donkey|sueca|briscola|hearts|blackjack|crazy-eights|lucky-dice|memory|tug-of-war|charity-meter|ladders-and-slides|race-to-the-star|raffle|guestbook|photo-wall|star-map|dominoes|reindeer-runner)$)/, '');
+
+    // ---- the people: the seats of a card table, else the players (a list of names, not a count or a range)
+    const named = (l) => arr(l).some((p) => obj(p) && typeof p.name === 'string');
+    const list = named(s.seats) ? arr(s.seats) : named(s.players) ? arr(s.players) : [];
+    v.people = list.slice(0, 64).map(person).filter(Boolean);
+    v.count = Math.min(9999, v.people.length + Math.max(0, list.length - 64));   // everyone, though only the first 64 are read
+    const P = v.people, n = P.length;
+    const each = (a, f) => { const l = arr(a); if (l.length === n && n) l.forEach((x, i) => f(P[i], x, i)); };
+    const stat = (p, text) => { if (p && text && p.stats.length < 4) p.stats.push(text); };
+    // scores kept beside the seats, in the order of the seats
+    if (Array.isArray(s.score) && s.score.length === n && s.score.every((x) => num(x) !== null)) each(s.score, (p, x) => { if (!p.stats.length) stat(p, `⭐ ${big(x)}`); });
+    for (const x of arr(s.scores)) { const o = obj(x); const i = int(o?.seat); if (o && i !== null && P[i] && num(o.score) !== null && !P[i].stats.some((t) => t.startsWith('⭐'))) stat(P[i], `⭐ ${big(o.score)}`); }
+    // winners by seat, whose turn
+    const winners = arr(s.winners).filter((i) => Number.isInteger(i) && i >= 0 && i < n);
+    winners.forEach((i) => { P[i].win = true; });
+    const turn = int(s.turn);
+    if (turn !== null && turn >= 0 && turn < n && !QUIET.has(phase) && !OVER.has(phase)) P[turn].turn = true;
+    if (typeof s.winner === 'string') v.winner = str(s.winner, 60);
+    else if (winners.length) v.winner = winners.map((i) => P[i].name).join(' and ');
+
+    // ---- the games with a table of their own
+    switch (app) {
+        case 'poker':
+            each(s.stacks, (p, x) => { if (num(x) !== null) stat(p, `🪙 ${big(x)}`); });
+            each(s.bets, (p, x) => { if (num(x) > 0) stat(p, `bet ${big(x)}`); });
+            each(s.folded, (p, x) => { if (x === true) stat(p, 'folded'); });
+            each(s.allIn, (p, x) => { if (x === true) stat(p, 'all in'); });
+            if (num(s.pot) > 0) v.info.push(`💰 Pot ${big(s.pot)}`);
+            v.cards = arr(s.board).slice(0, 5).map(card16).filter(Boolean); v.cardsLabel = 'On the table';
+            if (int(s.handNo) > 0) v.info.push(`Hand ${s.handNo}${int(s.maxHands) > 0 ? ' of ' + s.maxHands : ''}`);
+            break;
+        case 'scopa':
+            each(s.totals, (p, x) => { if (num(x) !== null) stat(p, `⭐ ${big(x)}`); });
+            each(s.hc, (p, x) => { if (int(x) !== null) stat(p, `🂠 ${x}`); });
+            v.cards = arr(s.table).slice(0, 16).map(card16).filter(Boolean); v.cardsLabel = 'On the table';
+            if (int(s.round) > 0) v.info.push(`Round ${s.round}`);
+            if (int(s.deck) !== null) v.info.push(`${s.deck} cards left in the deck`);
+            break;
+        case 'donkey':
+            each(s.hc, (p, x) => { if (int(x) !== null) stat(p, `🂠 ${x}`); });
+            arr(s.out).forEach((i) => { if (Number.isInteger(i) && P[i]) stat(P[i], '✔ out'); });
+            if (int(s.donkey) !== null && P[s.donkey]) stat(P[s.donkey], '🫏 donkey');
+            v.cards = arr(s.trick).slice(0, 8).map((t) => card16(Array.isArray(t) ? t[1] : t)).filter(Boolean); v.cardsLabel = 'On the table';
+            if (int(s.stock) !== null) v.info.push(`${s.stock} cards in the stock`);
+            break;
+        case 'sueca': case 'briscola': case 'hearts': {
+            each(s.counts, (p, x) => { if (int(x) !== null) stat(p, `🂠 ${x}`); });
+            v.cards = arr(s.trick).slice(0, 8).map((t) => card13(Array.isArray(t) ? t[1] : t)).filter(Boolean); v.cardsLabel = 'On the table';
+            const tc = card13(s.trumpCard);
+            if (tc && app !== 'hearts') v.info.push(`Trumps: ${tc}`);
+            const sc = arr(s.score);
+            if (sc.length === 2 && n === 4 && sc.every((x) => num(x) !== null)) v.teams = [[`${P[0].name} & ${P[2].name}`, sc[0]], [`${P[1].name} & ${P[3].name}`, sc[1]]].map(([name, score]) => ({ name, score: big(score), colour: '' }));
+            if (int(s.goal) > 0) v.info.push(`Playing to ${s.goal}`);
+            if (int(s.handNo) > 0) v.info.push(`Hand ${s.handNo}`);
+            break;
+        }
+        case 'crazy-eights': {
+            const top = cardStr(s.top);
+            if (top) { v.cards = [top]; v.cardsLabel = 'On the pile'; }
+            if (SUIT_L[s.suit] && top && !top.endsWith(SUIT_L[s.suit])) v.info.push(`Suit to follow: ${SUIT_L[s.suit]}`);
+            if (int(s.deck) !== null) v.info.push(`${s.deck} cards to draw`);
+            break;
+        }
+        case 'blackjack': {
+            each(s.players, (p, x) => { const b = num(obj(x)?.bet); if (b > 0) stat(p, `bet ${big(b)}`); });
+            v.cards = arr(s.dealer).slice(0, 10).map(cardStr).filter(Boolean); v.cardsLabel = 'The dealer';
+            if (num(s.dealerTotal) > 0 && v.cards.length) v.cardsLabel += ` (${s.dealerTotal})`;
+            if (int(s.round) > 0) v.info.push(`Round ${s.round}${int(s.rounds) > 0 ? ' of ' + s.rounds : ''}`);
+            break;
+        }
+        case 'lucky-dice':
+            v.dice = arr(s.dice).slice(0, 6).filter((d) => Number.isInteger(d) && d >= 1 && d <= 6).map((d) => DICE[d]);
+            if (int(s.roll) > 0) v.info.push(`Roll ${s.roll} of 3`);
+            break;
+        case 'memory':
+            if (int(s.teams) > 0) {
+                const names = arr(s.teamNames), cols = arr(s.colours);
+                for (let t = 0; t < Math.min(8, s.teams); t++) {
+                    const score = arr(s.seats).reduce((a, x) => a + (obj(x)?.team === t && num(obj(x).score) !== null ? obj(x).score : 0), 0);
+                    v.teams.push({ name: str(names[t], 24) || `Team ${t + 1}`, score: big(score), colour: /^[0-9a-f]{6}$/i.test(cols[t]) ? cols[t] : '' });
+                }
+            }
+            break;
+        case 'tug-of-war':
+            arr(s.teams).slice(0, 2).forEach((t, k) => {
+                const a = arr(t);
+                v.teams.push({ name: str(a[0], 24) || `Team ${k + 1}`, colour: /^[0-9a-f]{6}$/i.test(a[1]) ? a[1] : '', score: String(P.filter((p) => p.team === k + 1 && !p.away).length) + ' pulling' });
+            });
+            break;
+        case 'ladders-and-slides':
+            each(s.players, (p, x) => { const q = int(obj(x)?.pos); if (q !== null) stat(p, `square ${q}`); });
+            break;
+        case 'race-to-the-star':
+            each(s.players, (p, x) => { const q = num(obj(x)?.pos); if (q !== null) stat(p, `${Math.round(Math.max(0, Math.min(1, q)) * 100)}%`); });
+            break;
+        case 'charity-meter': {
+            const pct = num(s.pct);
+            if (pct !== null) v.progress = { pct: Math.max(0, Math.min(100, pct)), text: [str(s.totalText, 24), str(s.goalText, 24)].filter(Boolean).join(' of ') };
+            break;
+        }
+        case 'raffle': if (int(s.count) !== null) v.info.push(`🎟️ ${s.count} in the draw`); break;
+        case 'guestbook': if (int(s.count) !== null) v.info.push(`📖 ${s.count} messages`); break;
+        case 'photo-wall': if (int(s.count) !== null) v.info.push(`🖼️ ${s.count} photos on the wall`); break;
+        case 'star-map': if (int(s.total) !== null) v.info.push(`⭐ ${s.total} stars in the sky`); break;
+        case 'dominoes':
+            if (int(s.goal) > 0) v.info.push(`Playing to ${s.goal}`);
+            if (arr(s.line).length) v.info.push(`${arr(s.line).length} tiles on the table`);
+            break;
+        default: break;
+    }
+
+    // ---- what many games share
+    if (!v.info.some((t) => /^Round|^Hand/.test(t)) && int(s.round) > 0) v.info.push(`Round ${s.round}${int(s.rounds) > 0 ? ' of ' + s.rounds : ''}`);
+    if (typeof s.level === 'string' && /^(easy|normal|hard)$/.test(s.level) && n && P.some((p) => p.cpu)) v.info.push(`Computer: ${s.level}`);
+    else if (int(s.level) > 0 && int(s.level) < 1000) v.info.push(`Level ${s.level}`);
+    if (int(s.wave) > 0) v.info.push(`Wave ${s.wave}`);
+    if (num(s.score) !== null && n === 1 && !P[0].stats.length) P[0].stats.push(`⭐ ${big(s.score)}`);
+    if (num(s.lives) !== null && n === 1 && !P[0].stats.some((t) => t.startsWith('❤️'))) P[0].stats.push(`❤️ ${big(s.lives)}`);
+    const best = num(s.best);
+    if (best > 0) v.info.push(`🏅 Best tonight: ${big(best)}${str(s.bestName, 24) ? ' · ' + str(s.bestName, 24) : ''}`);
+    // the waiting line: a line of names (reindeer runner), else a queue counted only (its entries are phones)
+    const line = arr(s.line).filter((p) => obj(p) && typeof p.name === 'string');
+    if (line.length) { v.waiting = line.length; v.waitNames = line.slice(0, 8).map((p) => str(p.name, 24) || '?'); }
+    else if (Array.isArray(s.queue)) v.waiting = Math.min(9999, s.queue.length);
+    // a game about to start
+    const at = num(s.waitEndsAt) ?? num(s.lobbyEndsAt) ?? (phase === 'count' || phase === 'countdown' ? num(s.startsAt) : null);
+    if (at !== null && at > now && at - now < 3_600_000) v.startsIn = Math.ceil((at - now) / 1000);
+    if (OVER.has(phase) && !v.winner && P.some((p) => p.win)) v.winner = P.filter((p) => p.win).map((p) => p.name).join(' and ');
+    v.humans = P.filter((p) => !p.cpu && !p.away).length;
+    if (!n && num(s.players) > 0) v.humans = Math.min(9999, Math.floor(s.players));   // an app that only counts its players
+    return v;
+}
+
+/**
+ * the projector's settings (the panel's private document "projector"), as read: anything wrong gives the default.
+ *   base   the address phones open, e.g. http://192.168.1.10:3000 ('' : this page's own address, when it is not 127.0.0.1)
+ *   follow 'auto' (the app being played now) or an instance's name (always that one)
+ *   theme  '' (the theme of the night, from the apps switched on) or a theme's key
+ *   model  '' or the matrix model whose picture (EZPlayer's Virtual Matrix, /matrix?model=) is shown beside it
+ *   shape  'auto', 'wide' (16:9) or 'square' (4:3)
+ */
+function cleanProjector(raw) {
+    const o = obj(raw) ?? {};
+    const base = typeof o.base === 'string' ? o.base.trim().replace(/\/+$/, '') : '';
+    const follow = typeof o.follow === 'string' && /^[A-Za-z0-9][A-Za-z0-9 ._-]{0,63}$/.test(o.follow) ? o.follow : 'auto';
+    return {
+        base: base.length <= 200 && /^https?:\/\/[A-Za-z0-9.:[\]-]+(\/[A-Za-z0-9._~%/-]*)?$/.test(base) ? base : '',
+        follow,
+        theme: typeof o.theme === 'string' && /^[a-z0-9]{1,24}$/.test(o.theme) ? o.theme : '',
+        model: typeof o.model === 'string' && o.model.length <= 100 && !/[\u0000-\u001f]/.test(o.model) ? o.model : '',
+        shape: ['auto', 'wide', 'square'].includes(o.shape) ? o.shape : 'auto',
+    };
+}
+
+/** how much is going on: 0 nothing, 1 on but quiet (waiting for someone), 2+ being played (each person adds) */
+function activity(v) {
+    if (!v) return 0;
+    const busy = v.humans > 0 || v.waiting > 0;
+    if (!busy) return QUIET.has(v.phase) || !v.phase ? 0 : 1;
+    return 2 + v.humans + Math.min(v.waiting, 5) + (QUIET.has(v.phase) ? 0 : 2);
+}
+
+return { viewOf, activity, cleanProjector };
+})();
   const el = (id) => document.getElementById(id);
   const STATES = {
     running: ['Running', 'var(--run)'], starting: ['Starting', 'var(--wait)'], stopped: ['Stopped', 'var(--off)'],
@@ -478,7 +957,302 @@
     document.addEventListener('visibilitychange', () => { if (!document.hidden && app) loadLog(); });
   }
 
+  // This code is copyrighted.  The copyright holder is determined as documented in the Github repository history.
+  // This code is licensed under the Affero General Public License, version 3.0 or later.  Other licenses may be available from the copyright holders.
+
+  // ---- 📽️ the projector screen: this same page opened as config/#projector, on the computer that drives a projector or
+  // a TV beside the lights (usually the EZPlayer computer over HDMI). No interaction: it follows the app being played
+  // (or the one the host pins), shows its people, turns and scores (only what the app's status shows every phone; see
+  // projview.mjs) and a big QR code to its visitors' page; when nothing is played, the apps on tonight with their codes.
+  // Its settings are the private document "projector" (projview.mjs cleanProjector), set on the panel below.
+  const PROJ = location.hash === '#projector';
+  const PJ = { opts: PV.cleanProjector(null), snaps: {}, seen: {}, busyAt: {}, focus: null, focusAt: 0, lastOk: 0, optsAt: 0,
+    page: 0, pageAt: 0, qrCache: new Map(), mxSrc: '', timer: 0, errors: [] };
+  window.__projErr = PJ.errors;   // what went wrong while drawing (the tests read it; the screen just keeps going)
+  const LOOPBACK = /^(localhost|127\.\d+\.\d+\.\d+|\[::1\]|::1)$/i;
+  const pageApps = (list) => list.filter((i) => manifest(i.appId).page && !/host-panel$/.test(i.appId));
+  function projBase() {
+    if (PJ.opts.base) return PJ.opts.base;
+    return LOOPBACK.test(location.hostname) || !/^https?:$/.test(location.protocol) ? '' : location.origin;
+  }
+  const linkOf = (name) => { const b = projBase(); return b ? `${b}/apps/${encodeURIComponent(name)}/` : ''; };
+  const shortOf = (url) => url.replace(/^https?:\/\//, '').replace(/\/$/, '');
+
+  // ---- the theme: the one the host picked, else the theme of the night (the theme most of the switched-on apps are from)
+  function projTheme(list) {
+    let key = PJ.opts.theme;
+    if (!DATA.themes.some((t) => t.key === key)) {
+      const n = {};
+      for (const i of list) { const t = i.enabled ? themeOf(i.appId) : null; if (t) n[t] = (n[t] || 0) + 1; }
+      key = Object.keys(n).sort((a, b) => n[b] - n[a] || (b === DATA.theme) - (a === DATA.theme))[0] || DATA.theme;
+    }
+    return DATA.themes.find((t) => t.key === key) || DATA.themes[0];
+  }
+  const BACKS = { snow: ['❄', '❅', '•'], confetti: ['■', '▲', '●'], petals: ['🌸', '❀', '•'], bubbles: ['○', '◯', '•'], bats: ['🦇', '•', '✦'],
+    leaves: ['🍂', '🍁', '•'], stars: ['★', '✦', '•'] };
+  let bgKey = '';
+  function projLook(th) {
+    if (!th || bgKey === th.key) return;
+    bgKey = th.key;
+    const hex = (c, d) => (/^[0-9a-f]{6}$/i.test(c || '') ? '#' + c : d);
+    document.body.style.setProperty('--pc', hex(th.colour, '#ffc83c'));
+    document.body.style.setProperty('--pc2', hex((th.cols || [])[1], hex(th.colour, '#ffc83c')));
+    const bg = el('pvBg'), chars = BACKS[th.back] || BACKS.snow, cols = (th.cols || []).map((c) => hex(c, '#fff'));
+    bg.className = th.back === 'bubbles' ? 'up' : '';
+    bg.replaceChildren(...Array.from({ length: 28 }, (_, k) => {
+      const i = mk('i', { textContent: chars[k % chars.length] });
+      const r = (n) => ((k * 7919 + n * 104729) % 1000) / 1000;   // the same places every time
+      Object.assign(i.style, { left: `${r(1) * 100}vw`, fontSize: `${1.2 + r(2) * 2.6}vw`, animationDuration: `${14 + r(3) * 18}s`, animationDelay: `${-r(4) * 30}s`,
+        color: th.back === 'snow' ? '#fff' : cols[k % Math.max(1, cols.length)] || '#fff' });
+      return i;
+    }));
+    el('pvGreet').textContent = `${th.emoji || ''} ${th.greeting || th.name || ''}`;
+  }
+
+  // ---- a QR code drawn sharp on a canvas of about `px` pixels (whole pixels per module, the standard white border)
+  function qrCanvas(url, px) {
+    const key = url + '|' + px;
+    if (PJ.qrCache.has(key)) return PJ.qrCache.get(key);
+    const q = QR.qrCode(url);
+    const c = mk('canvas');
+    if (!q) return c;
+    const dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1)), mods = q.size + 8, k = Math.max(1, Math.ceil((px * dpr) / mods));
+    c.width = c.height = mods * k;
+    c.style.width = c.style.height = `${px}px`;   // drawn at whole pixels per module, shown at exactly px (every code the same size)
+    const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+    g.fillStyle = '#000';
+    for (let y = 0; y < q.size; y++) for (let x = 0; x < q.size; x++) if (q.dark(x, y)) g.fillRect((x + 4) * k, (y + 4) * k, k, k);
+    c.dataset.url = url;
+    c.setAttribute('aria-label', `QR code: ${url}`);
+    if (PJ.qrCache.size > 60) PJ.qrCache.clear();
+    PJ.qrCache.set(key, c);
+    return c;
+  }
+  const noAddress = () => mk('div', { className: 'pvNoQr', textContent: "📱 To show a QR code here, set the address phones open in the host panel (📽️ Projector screen settings), e.g. http://192.168.1.10:3000" });
+
+  // ---- which app the screen follows
+  function projPick(list, now) {
+    const run = pageApps(list).filter(isRunning);
+    if (PJ.opts.follow !== 'auto') {
+      const pin = pageApps(list).find((i) => i.name === PJ.opts.follow);
+      if (pin) return pin;
+    }
+    let best = null, bestScore = 0;
+    for (const i of run) {
+      const v = PJ.seen[i.name]?.view, a = PV.activity(v) + (now - (PJ.seen[i.name]?.changedAt || 0) < 45000 && PV.activity(v) >= 1 ? 1 : 0);
+      if (a >= 2) PJ.busyAt[i.name] = now;
+      if (a > bestScore) { best = i; bestScore = a; }
+    }
+    const cur = run.find((i) => i.name === PJ.focus);
+    const curScore = cur ? PV.activity(PJ.seen[cur.name]?.view) : 0;
+    // the app on the screen stays while it is played (or for 40 s after, for its results), unless another is clearly busier
+    if (cur && (curScore >= 2 || now - (PJ.busyAt[cur.name] || 0) < 40000) && !(best && bestScore >= curScore + 3)) return cur;
+    return bestScore >= 2 ? best : null;
+  }
+
+  async function projRefresh() {
+    clearTimeout(PJ.timer);
+    const now = Date.now();
+    try {
+      apps = await api('/api/ezp/apps');
+      if (now - PJ.optsAt > 10000) {
+        PJ.optsAt = now;
+        PJ.opts = PV.cleanProjector(await app.get('private', 'projector').catch(() => null));
+      }
+      const list = apps.instances || [];
+      await Promise.all(pageApps(list).filter(isRunning).map(async (i) => {
+        try { PJ.snaps[i.name] = await api(`/api/ezp/apps/${encodeURIComponent(i.name)}/status`); } catch (e) { /* the last one stays */ }
+      }));
+      for (const i of pageApps(list)) {
+        const snap = PJ.snaps[i.name], st = isRunning(i) && snap && snap.state && typeof snap.state === 'object' ? snap.state : null;
+        const view = st ? PV.viewOf(i.appId, st, now) : null;
+        const sig = view ? JSON.stringify([view.phase, view.people.map((p) => [p.name, p.stats, p.turn]), view.message]) : '';
+        const old = PJ.seen[i.name];
+        PJ.seen[i.name] = { view, sig, changedAt: old && old.sig === sig ? old.changedAt : now };
+      }
+      PJ.lastOk = now;
+    } catch (e) { /* the player is not answering: the screen keeps what it shows and tries again */ }
+    projDraw();
+    PJ.timer = setTimeout(projRefresh, 3000);
+  }
+
+  // ---- drawing (all text through textContent: a name never becomes HTML)
+  function projDraw() {
+    try { projDrawNow(); } catch (e) { PJ.errors.push(String(e && e.stack || e)); }
+  }
+  function projShape() {
+    const sq = PJ.opts.shape === 'square' || (PJ.opts.shape === 'auto' && window.innerWidth / Math.max(1, window.innerHeight) < 1.55);
+    document.body.classList.toggle('square', sq);
+    return sq;
+  }
+  function projDrawNow() {
+    const now = Date.now(), list = apps?.instances || [];
+    const square = projShape();
+    projLook(projTheme(list));
+    el('pvClock').textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    el('pvConn').hidden = !(PJ.lastOk === 0 ? now - PJ.startedAt > 10000 : now - PJ.lastOk > 10000);
+    const f = projPick(list, now);
+    if ((f?.name || null) !== PJ.focus) { PJ.focus = f?.name || null; PJ.focusAt = now; }
+    const body = el('pvBody');
+    if (!f) return projAttract(list, now, square);
+    body.classList.remove('attract');
+    // the matrix picture beside it (EZPlayer's Virtual Matrix), kept loaded while the screen changes around it
+    const src = PJ.opts.model ? `${app.apiBase || ''}/matrix?model=${encodeURIComponent(PJ.opts.model)}` : '';
+    body.classList.toggle('mx', !!src);
+    if (src !== PJ.mxSrc) { PJ.mxSrc = src; el('pvMx').replaceChildren(...(src ? [mk('iframe', { src, title: 'The lights', tabIndex: -1 })] : [])); }
+    const m = manifest(f.appId), v = PJ.seen[f.name]?.view;
+    const main = [];
+    main.push(mk('div', { className: 'pvHead' }, mk('div', { className: 'pvIcon', textContent: m.icon || '🎮' }),
+      mk('div', { style: 'min-width:0' }, mk('div', { className: 'pvName', textContent: nameOf(f) }),
+        mk('span', { className: 'pvPill', textContent: !isRunning(f) ? 'Not on right now' : v?.phaseText || 'On the lights' }))));
+    if (v) {
+      if (v.winner && ['finished', 'over', 'results', 'scored'].includes(v.phase)) main.push(mk('div', { className: 'pvWin', textContent: `🏆 ${v.winner}` }));
+      if (v.message) main.push(mk('div', { className: 'pvMsg', textContent: v.message }));
+      if (v.startsIn > 0) main.push(mk('div', { className: 'pvSoon', textContent: `⏱️ Starts in ${v.startsIn} s: scan the code and join!` }));
+      if (v.progress) {
+        const bar = mk('div', { className: 'pvBar' }, mk('i'), mk('span', { textContent: `${Math.round(v.progress.pct)}%${v.progress.text ? ' · ' + v.progress.text : ''}` }));
+        bar.firstChild.style.width = `${v.progress.pct}%`;
+        main.push(bar);
+      }
+      if (v.teams.length) main.push(mk('div', { className: 'pvTeams' }, ...v.teams.map((t) => {
+        const d = mk('div', { className: 'pvTeam', textContent: `${t.name}: ${t.score}` });
+        if (t.colour) d.style.setProperty('--tc', '#' + t.colour);
+        return d;
+      })));
+      if (v.people.length) {
+        const max = square ? 8 : 12, shown = v.people.slice(0, max);
+        const seats = mk('div', { className: 'pvSeats' + (v.people.length > 6 ? ' many' : '') }, ...shown.map((p) => mk('div', { className: 'pvSeat' + (p.turn ? ' turn' : '') + (p.win ? ' win' : '') + (p.away ? ' away' : '') },
+          mk('b', { textContent: `${p.win ? '🏆 ' : p.turn ? '▶ ' : ''}${p.name}${p.cpu ? ' 🤖' : ''}` }),
+          mk('div', { className: 'st', textContent: [...p.stats, p.turn ? 'their turn' : '', p.away ? 'away' : ''].filter(Boolean).join(' · ') || ' ' }))));
+        if (v.count > shown.length) seats.append(mk('div', { className: 'pvSeat', textContent: `+ ${v.count - shown.length} more` }));
+        main.push(seats);
+      }
+      if (v.cards.length) main.push(mk('div', { className: 'pvRow' }, mk('span', { className: 'pvLbl', textContent: v.cardsLabel || 'Cards' }),
+        ...v.cards.map((c) => mk('span', { className: 'pvCard' + (/[♥♦]/.test(c) ? ' red' : ''), textContent: c }))));
+      if (v.dice.length) main.push(mk('div', { className: 'pvRow' }, ...v.dice.map((d) => mk('span', { className: 'pvDie', textContent: d }))));
+      const chips = [...v.info];
+      if (v.waitNames.length) chips.push(`⏳ Next: ${v.waitNames.join(', ')}${v.waiting > v.waitNames.length ? ` +${v.waiting - v.waitNames.length}` : ''}`);
+      else if (v.waiting > 0) chips.push(`⏳ ${v.waiting} waiting`);
+      if (!v.people.length && v.humans > 0) chips.push(`👥 ${v.humans} playing`);
+      if (chips.length) main.push(mk('div', { className: 'pvRow' }, ...chips.slice(0, 8).map((t) => mk('span', { className: 'pvChip', textContent: t }))));
+    } else if (!isRunning(f)) main.push(mk('div', { className: 'pvMsg', textContent: 'This app is not on the lights right now.' }));
+    el('pvMain').replaceChildren(...main);
+    // the way in: a big QR code and the short address
+    const url = linkOf(f.name), side = el('pvSide');
+    const px = Math.min(window.innerHeight * (square ? 0.42 : 0.5), window.innerWidth * (square ? 0.34 : 0.28));
+    if (side.dataset.url !== url + px) {
+      side.dataset.url = url + px;
+      side.replaceChildren(url ? mk('div', { className: 'pvQr' }, mk('div', { className: 'say', textContent: '📱 Scan to play' }), qrCanvas(url, px), mk('div', { className: 'link', textContent: shortOf(url) })) : noAddress());
+    }
+  }
+
+  // ---- nothing played: the apps on tonight, each with its QR code, a page at a time
+  function projAttract(list, now, square) {
+    const body = el('pvBody');
+    body.classList.add('attract');
+    body.classList.remove('mx');
+    let tiles = pageApps(list).filter(isRunning);
+    const later = !tiles.length;
+    if (later) tiles = pageApps(list).filter((i) => i.enabled && i.state !== 'missing' && i.state !== 'failed');
+    tiles.sort((a, b) => nameOf(a).localeCompare(nameOf(b), undefined, { sensitivity: 'base' }));
+    const th = projTheme(list), per = square ? 4 : 6, pages = Math.max(1, Math.ceil(tiles.length / per));
+    if (now - PJ.pageAt > 12000) { PJ.page = (PJ.page + 1) % pages; PJ.pageAt = now; }
+    if (PJ.page >= pages) PJ.page = 0;
+    const shown = tiles.slice(PJ.page * per, PJ.page * per + per);
+    const main = [mk('div', { className: 'pvTitle', textContent: `${th?.emoji || '✨'} Play with the lights tonight!` })];
+    if (!shown.length) {
+      main.push(mk('div', { className: 'pvCenter' }, mk('div', { className: 'pvTitle', textContent: th?.greeting || 'Welcome!' }),
+        mk('div', { className: 'pvSub', textContent: 'The games and the lights start soon.' })));
+      el('pvMain').replaceChildren(...main);
+      return;
+    }
+    main.push(mk('div', { className: 'pvSub', textContent: later ? 'Starting later tonight: come back soon!' : 'Point your phone camera at a code to join in' }));
+    const n = shown.length, cols = square ? (n <= 1 ? 1 : 2) : n <= 1 ? 1 : n <= 2 ? 2 : n === 4 ? 2 : 3, rows = Math.ceil(n / cols);
+    const grid = mk('div', { className: 'pvTiles' });
+    grid.style.setProperty('--cols', String(cols));
+    const boxes = [];
+    for (const i of shown) {
+      const url = linkOf(i.name), m = manifest(i.appId), v = PJ.seen[i.name]?.view;
+      const t = mk('div', { className: 'pvTile' }, mk('div', { className: 'nm', textContent: `${m.icon || '🎮'} ${nameOf(i)}` }));
+      const box = mk('div', { className: 'qrw' }, url ? null : noAddress());
+      t.append(box);
+      if (url) { t.append(mk('div', { className: 'link', textContent: shortOf(url) })); boxes.push([box, url]); }
+      if (v && v.humans > 0) t.append(mk('div', { className: 'now', textContent: `👥 ${v.humans} playing now` }));
+      grid.append(t);
+    }
+    main.push(grid);
+    if (pages > 1) main.push(mk('div', { className: 'pvDots' }, ...Array.from({ length: pages }, (_, k) => mk('i', { className: k === PJ.page ? 'on' : '' }))));
+    el('pvMain').replaceChildren(...main);
+    // each code as big as the room left in its tile (measured once the tiles are laid out), in steps so they are cached
+    // one size for every code on the page: the room of the smallest tile
+    const px = boxes.length ? Math.floor(Math.min(...boxes.map(([b]) => { const r = b.getBoundingClientRect(); return Math.min(r.width, r.height); })) / 8) * 8 : 0;
+    if (px >= 48) for (const [box, url] of boxes) box.append(qrCanvas(url, px));
+  }
+
+  function projBoot() {
+    document.body.classList.add('proj');
+    document.title = '📽️ ' + document.title;
+    el('proj').hidden = false;
+    PJ.startedAt = Date.now();
+    const hint = mk('div', { className: 'pvHint', textContent: 'Press F11 for full screen (or click the screen)' });
+    document.body.append(hint);
+    setTimeout(() => hint.remove(), 12000);
+    document.addEventListener('click', () => { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {}); });
+    window.addEventListener('resize', () => { el('pvSide').dataset.url = ''; projDraw(); });
+    projLook(projTheme([]));
+    setInterval(projDraw, 1000);   // the clock and the countdowns; the data every 3 s
+  }
+  async function projStart() {
+    try { app = EZApp.connect(); await app.ready; } catch (e) { return projRetry(`Could not reach the player (${e.message}).`); }
+    if (app.apiBase === null || app.apiBase === undefined)
+      return projMessage('Open the projector screen on the home network (on the EZPlayer computer: http://127.0.0.1:3000/apps/…/config/#projector).');
+    projRefresh();
+  }
+  function projMessage(text) { el('pvBody').classList.add('attract'); el('pvMain').replaceChildren(mk('div', { className: 'pvCenter' }, mk('div', { className: 'pvSub', textContent: text }))); }
+  function projRetry(text) { projMessage(`${text} Trying again in 20 seconds…`); setTimeout(() => location.reload(), 20000); }
+
+  // ---- its settings, on the panel (home network only, like the rest of the panel)
+  let projModels = null;
+  async function projSettingsLoad() {
+    let o = null;
+    try { o = await app.get('private', 'projector'); } catch (e) { /* none saved yet */ }
+    PJ.opts = PV.cleanProjector(o);
+    if (projModels === null) {
+      projModels = [];
+      try { const r = await fetch(`${app.apiBase}/api/ezp/overlays/targets`, { cache: 'no-store' }); if (r.ok) projModels = ((await r.json()).targets || []).map((t) => String(t.model)).filter(Boolean); } catch (e) { /* no models listed */ }
+    }
+    projSettingsFill();
+  }
+  function projSettingsFill() {
+    const o = PJ.opts, list = pageApps(apps?.instances || []).sort((a, b) => nameOf(a).localeCompare(nameOf(b), undefined, { sensitivity: 'base' }));
+    el('pBase').value = o.base;
+    el('pBase').placeholder = LOOPBACK.test(location.hostname) ? 'http://192.168.1.10:3000' : location.origin;
+    el('pFollow').replaceChildren(new Option('🪄 Automatic: the app being played now (the apps on tonight when none)', 'auto'),
+      ...list.map((i) => new Option(`📌 Always ${manifest(i.appId).icon || ''} ${nameOf(i)} (${i.name})`, i.name)));
+    if (o.follow !== 'auto' && !list.some((i) => i.name === o.follow)) el('pFollow').append(new Option(`📌 ${o.follow} (not installed now)`, o.follow));
+    el('pFollow').value = o.follow;
+    el('pTheme').replaceChildren(new Option('🎨 The theme of the night (from the apps switched on)', ''), ...DATA.themes.map((t) => new Option(`${t.emoji} ${t.name}`, t.key)));
+    el('pTheme').value = DATA.themes.some((t) => t.key === o.theme) ? o.theme : '';
+    const models = [...new Set([...(projModels || []), ...(o.model ? [o.model] : [])])];
+    el('pModel').replaceChildren(new Option('None: only the scores and the QR code', ''), ...models.map((m) => new Option(`🖼️ ${m}`, m)));
+    el('pModel').value = o.model;
+    el('pShape').value = o.shape;
+    el('pHere').disabled = LOOPBACK.test(location.hostname) || !/^https?:$/.test(location.protocol);
+    el('projLink').textContent = `${location.origin}${location.pathname}#projector`;
+  }
+  function projSettingsInit() {
+    el('pHere').addEventListener('click', () => { el('pBase').value = location.origin; });
+    el('pSave').addEventListener('click', async () => {
+      const raw = { base: el('pBase').value, follow: el('pFollow').value, theme: el('pTheme').value, model: el('pModel').value, shape: el('pShape').value };
+      const o = PV.cleanProjector(raw);
+      if (raw.base.trim() && !o.base) { say('That address does not look right: write it like http://192.168.1.10:3000'); return; }
+      try { await app.put('private', 'projector', o); PJ.opts = o; say('Projector screen settings saved (an open projector screen takes them within 10 seconds).'); }
+      catch (e) { say(`Could not save: ${e.message}`); }
+    });
+  }
   function init() {
+    projSettingsInit();
     initStats();
     initLog();
     for (const t of DATA.themes) el('theme').append(new Option(`${t.emoji} ${t.name}`, t.key));
@@ -504,13 +1278,14 @@
     await refresh();
     loadStats();
     loadLog();
+    projSettingsLoad();
   }
-  init();
+  if (PROJ) projBoot(); else init();
   // The player serves the SDK next to every app page, on the LAN and through the cloud.
   const sdk = document.createElement('script');
   sdk.src = '_sdk.js';
-  sdk.onload = start;
-  sdk.onerror = () => { el('sum').textContent = ''; el('note').textContent = 'Could not load the app SDK.'; };
+  sdk.onload = PROJ ? projStart : start;
+  sdk.onerror = PROJ ? () => projRetry('Could not load the app SDK.') : () => { el('sum').textContent = ''; el('note').textContent = 'Could not load the app SDK.'; };
   document.head.appendChild(sdk);
 </script>
 </body>
