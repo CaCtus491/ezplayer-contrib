@@ -16,12 +16,12 @@ const LOOK = {
     cpu: THEME.cpu ?? 'Computer', cpuThe: THEME.cpuThe ?? 'The computer', idle: THEME.idle ?? 'Start a game!',
 };
 
-export const N = 8;
+export const N = 8;   // the board of the 8 x 8 rules (the 10 x 10 game: sizeOf('intl10'))
 export const LEVELS = ['easy', 'normal', 'hard'];
-export const RULES = ['intl', 'simple'];
+export const RULES = ['intl', 'simple', 'intl10'];
 export const minSize = { w: 8, h: 8 };
 const DEFAULTS = { target: '', fps: 15, brightness: 100, rules: 'intl', color1: LOOK.colors[0], color2: LOOK.colors[1], colorDark: LOOK.colors[2], colorLight: LOOK.colors[3],
-    cpu: true, friend: true, levels: [...LEVELS], turnSecs: 60, waitSecs: 90, partySecs: 8, drawMoves: 50 };
+    cpu: true, friend: true, levels: [...LEVELS], turnSecs: 60, waitSecs: 90, partySecs: 8, drawMoves: 50, pickRules: false };
 
 function cleanGame(raw) {
     const s = { ...DEFAULTS, levels: [...DEFAULTS.levels] };
@@ -31,7 +31,7 @@ function cleanGame(raw) {
     s.brightness = num(raw.brightness, 10, 100, s.brightness);
     if (RULES.includes(raw.rules)) s.rules = raw.rules;
     for (const k of ['color1', 'color2', 'colorDark', 'colorLight']) s[k] = hex(raw[k], s[k]);
-    for (const k of ['cpu', 'friend']) if (typeof raw[k] === 'boolean') s[k] = raw[k];
+    for (const k of ['cpu', 'friend', 'pickRules']) if (typeof raw[k] === 'boolean') s[k] = raw[k];
     if (!s.cpu && !s.friend) s.cpu = true;
     if (Array.isArray(raw.levels)) { const l = LEVELS.filter((x) => raw.levels.includes(x)); if (l.length) s.levels = l; }
     s.turnSecs = num(raw.turnSecs, 10, 180, s.turnSecs);
@@ -41,37 +41,48 @@ function cleanGame(raw) {
     return s;
 }
 
-// ---- the rules. A square is r * 8 + c, row 0 on top. Pieces: 0 empty, 1 / 2 a man of player 1 / 2, 3 / 4 a king.
-// Player 1 starts at the bottom and moves up (and moves first); player 2 starts at the top.
+// ---- the rules. A square is r * n + c on an n x n board (8, or 10 for the international 10 x 10 game), row 0 on top.
+// Pieces: 0 empty, 1 / 2 a man of player 1 / 2, 3 / 4 a king. Player 1 starts at the bottom and moves up (and moves
+// first); player 2 starts at the top. The board's size is its length (64 or 100 squares).
 export const owner = (v) => (v & 1 ? 1 : 2);
-export const isDark = (sq) => (((sq >> 3) + (sq & 7)) & 1) === 1;
+/** the size of the board a rule set is played on */
+export const sizeOf = (rules) => (rules === 'intl10' ? 10 : 8);
+const sideOf = (b) => (b.length === 100 ? 10 : 8);
+export const isDark = (sq, n = N) => ((Math.floor(sq / n) + (sq % n)) & 1) === 1;
 const DIRS = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
 const FWD = { 1: [0, 1], 2: [2, 3] };
-const RAY = [...Array(64)].map((_, sq) => DIRS.map(([dr, dc]) => {
-    const out = [];
-    for (let r = (sq >> 3) + dr, c = (sq & 7) + dc; r >= 0 && r < N && c >= 0 && c < N; r += dr, c += dc) out.push(r * N + c);
-    return out;
-}));
-const promoRow = (side) => (side === 1 ? 0 : N - 1);
+// each board size: the rays from every square in the four directions, and each square's row
+const GEO = {};
+for (const n of [8, 10]) GEO[n] = {
+    ray: [...Array(n * n)].map((_, sq) => DIRS.map(([dr, dc]) => {
+        const out = [];
+        for (let r = Math.floor(sq / n) + dr, c = (sq % n) + dc; r >= 0 && r < n && c >= 0 && c < n; r += dr, c += dc) out.push(r * n + c);
+        return out;
+    })),
+    row: [...Array(n * n)].map((_, sq) => Math.floor(sq / n)),
+};
+const promoRow = (side, n) => (side === 1 ? 0 : n - 1);
 
-export function startBoard() {
-    const b = new Int8Array(64);
-    for (let sq = 0; sq < 64; sq++) if (isDark(sq)) { const r = sq >> 3; if (r < 3) b[sq] = 2; else if (r > 4) b[sq] = 1; }
+/** the board at the start: the men on the dark squares of the first 3 rows on each side (4 on the 10 x 10 board) */
+export function startBoard(rules) {
+    const n = sizeOf(rules), rows = n / 2 - 1;
+    const b = new Int8Array(n * n);
+    for (let sq = 0; sq < n * n; sq++) if (isDark(sq, n)) { const r = GEO[n].row[sq]; if (r < rows) b[sq] = 2; else if (r >= n - rows) b[sq] = 1; }
     return b;
 }
 
-function jumps(b, side, sq, king, simple, path, caps, out) {
+function jumps(b, side, sq, king, simple, path, caps, out, G, n) {
     let more = false;
     const go = (s, t) => {
         more = true;
         path.push(t); caps.push(s);
         // English rules: a man that reaches the far row while capturing is crowned and his move ends there
-        if (simple && !king && (t >> 3) === promoRow(side)) out.push({ path: path.slice(), caps: caps.slice() });
-        else jumps(b, side, t, king, simple, path, caps, out);
+        if (simple && !king && G.row[t] === promoRow(side, n)) out.push({ path: path.slice(), caps: caps.slice() });
+        else jumps(b, side, t, king, simple, path, caps, out, G, n);
         path.pop(); caps.pop();
     };
     for (const d of king || !simple ? [0, 1, 2, 3] : FWD[side]) {
-        const ray = RAY[sq][d];
+        const ray = G.ray[sq][d];
         if (king && !simple) {   // a flying king: any distance up to the piece, and lands anywhere free beyond it
             let i = 0;
             while (i < ray.length && b[ray[i]] === 0) i++;
@@ -90,20 +101,21 @@ function jumps(b, side, sq, king, simple, path, caps, out) {
 }
 
 /** every legal move of a side: { path: [from, landing, landing...], caps: [captured squares] } (captures are mandatory;
- * international rules: only the ones that capture the most pieces) */
+ * international rules, 8 x 8 and 10 x 10: only the ones that capture the most pieces) */
 export function legalMoves(b, side, rules) {
     const simple = rules === 'simple';
+    const n = sideOf(b), G = GEO[n];
     const caps = [], quiet = [];
-    for (let sq = 0; sq < 64; sq++) {
+    for (let sq = 0; sq < n * n; sq++) {
         const v = b[sq];
         if (!v || owner(v) !== side) continue;
         const king = v > 2;
         b[sq] = 0;
-        jumps(b, side, sq, king, simple, [sq], [], caps);
+        jumps(b, side, sq, king, simple, [sq], [], caps, G, n);
         b[sq] = v;
         if (caps.length) continue;
         for (const d of king ? [0, 1, 2, 3] : FWD[side]) {
-            const ray = RAY[sq][d];
+            const ray = G.ray[sq][d];
             for (let i = 0; i < ray.length && b[ray[i]] === 0; i++) {
                 quiet.push({ path: [sq, ray[i]], caps: [] });
                 if (!king || simple) break;
@@ -116,14 +128,15 @@ export function legalMoves(b, side, rules) {
     return caps.filter((m) => m.caps.length === most);
 }
 
-/** the board after a move (a new board); a man that ends his move on the far row becomes a king */
+/** the board after a move (a new board); a man that ends his move on the far row becomes a king (one that only passes
+ * it in the middle of a capture stays a man) */
 export function applyMove(b, m) {
-    const nb = b.slice();
+    const nb = b.slice(), n = sideOf(b);
     const from = m.path[0], to = m.path[m.path.length - 1];
     let v = nb[from];
     nb[from] = 0;
     for (const c of m.caps) nb[c] = 0;
-    if (v <= 2 && (to >> 3) === promoRow(owner(v))) v += 2;
+    if (v <= 2 && GEO[n].row[to] === promoRow(owner(v), n)) v += 2;
     nb[to] = v;
     return nb;
 }
@@ -131,13 +144,14 @@ export function applyMove(b, m) {
 // ---- the computer: negamax with alpha-beta, run as a generator so it thinks a few milliseconds per frame
 function evaluate(b, side, rules) {
     const kv = rules === 'simple' ? 170 : 330;
+    const n = sideOf(b), G = GEO[n], top = n - 1;
     let s = 0;
-    for (let sq = 0; sq < 64; sq++) {
+    for (let sq = 0; sq < b.length; sq++) {
         const v = b[sq];
         if (!v) continue;
-        const r = sq >> 3, c = sq & 7, o = owner(v);
-        let x = v > 2 ? kv : 100 + (o === 1 ? 7 - r : r) * 4 + ((o === 1 ? r === 7 : r === 0) ? 6 : 0);
-        if (r >= 2 && r <= 5 && c >= 2 && c <= 5) x += 4;
+        const r = G.row[sq], c = sq - r * n, o = owner(v);
+        let x = v > 2 ? kv : 100 + (o === 1 ? top - r : r) * 4 + ((o === 1 ? r === top : r === 0) ? 6 : 0);
+        if (r >= 2 && r <= n - 3 && c >= 2 && c <= n - 3) x += 4;
         s += o === side ? x : -x;
     }
     return s;
@@ -175,13 +189,14 @@ function* think(b, side, rules, maxDepth, ctx) {
     }
 }
 const DEPTH = { easy: 2, normal: 4, hard: 7 };
+const KING_MOVES10 = 50;   // 10 x 10: a draw after 25 moves each with only kings, no capture (FMJD)
 const THINK_MS = 2500;   // the most the computer thinks (it then plays the best move of the last full depth)
 const SLICE_MS = 25;     // per frame: the game never holds the event loop longer than this
 
 export const END_TEXTS = { endWinText: THEME.winText ?? '{winner} wins!', endLoseText: THEME.loseText ?? 'The computer wins!' };
 export function cleanSettings(raw) { return cleanEnd(raw, cleanGame(raw), END_TEXTS); }
 
-const sqOk = (v) => Number.isInteger(v) && v >= 0 && v < 64;
+const sqOk = (v, len) => Number.isInteger(v) && v >= 0 && v < len;
 const prefix = (path, p) => p.every((x, i) => path[i] === x);
 
 export class Game {
@@ -190,9 +205,10 @@ export class Game {
 
     reset() {
         this.phase = 'idle';
-        this.b = startBoard();
         this.players = [];
-        this.mode = ''; this.level = ''; this.rules = this.s.rules;
+        this.mode = ''; this.level = ''; this.rules = this.fit(this.s.rules); this.picked = false;   // picked: the rules chosen on the phone
+        this.b = startBoard(this.rules);
+        this.reps = new Map(); this.endKey = ''; this.endCount = 0;   // the 10 x 10 game's draw rules (see draw10)
         this.turn = 0; this.n = 0; this.quiet = 0;
         this.legal = [];
         this.part = null;      // a capture made step by step: { path, caps } so far
@@ -214,6 +230,7 @@ export class Game {
             this.reset();
             this.id += 1;
             this.mode = mode;
+            if (this.s.pickRules && RULES.includes(d.rules)) { this.rules = this.fit(d.rules); this.picked = true; this.b = startBoard(this.rules); }   // the rules picked on the phone
             this.players = [{ id: client, name: cleanName(d.name, 'Player 1') }];
             if (mode === 'cpu') {
                 this.level = this.s.levels.includes(d.level) ? d.level : this.s.levels.includes('normal') ? 'normal' : this.s.levels[0];
@@ -247,14 +264,14 @@ export class Game {
             if (d.type === 'pick') {
                 if (this.part) return '';
                 if (d.sq === -1) { this.sel = -1; return ''; }
-                if (!sqOk(d.sq)) return 'Pick one of your pieces.';
+                if (!sqOk(d.sq, this.b.length)) return 'Pick one of your pieces.';
                 const v = this.b[d.sq];
                 if (!v || owner(v) !== this.turn + 1) { this.sel = -1; return 'Pick one of your pieces.'; }
                 if (!this.legal.some((m) => m.path[0] === d.sq)) { this.sel = -1; return this.legal[0]?.caps.length ? 'You must capture with another piece.' : 'That piece cannot move.'; }
                 this.sel = d.sq;
                 return '';
             }
-            if (!sqOk(d.from) || !sqOk(d.to)) return 'Tap a piece, then where it goes.';
+            if (!sqOk(d.from, this.b.length) || !sqOk(d.to, this.b.length)) return 'Tap a piece, then where it goes.';
             let path;
             if (this.part) {
                 const at = this.part.path[this.part.path.length - 1];
@@ -282,17 +299,30 @@ export class Game {
         this.n += 1;
     }
 
+    /** the matrix's size (player.mjs): a 10 x 10 game needs at least 10 x 10 pixels */
+    size(w, h) {
+        this.w = w; this.h = h;
+        if (this.phase === 'idle') { this.rules = this.fit(this.s.rules); this.b = startBoard(this.rules); }   // the settings were read again
+    }
+    /** the rules a game can be played with on this matrix: on one under 10 pixels either way, the 10 x 10 game becomes the
+     * 8 x 8 international game */
+    fit(rules) { return rules === 'intl10' && (this.w < 10 || this.h < 10) ? 'intl' : rules; }
+
     start(now) {
         this.phase = 'playing'; this.turn = 0; this.waitEndsAt = null; this.turnEndsAt = now + this.s.turnSecs * 1000;
-        this.rules = this.s.rules;
+        if (!this.picked) this.rules = this.fit(this.s.rules);
+        this.b = startBoard(this.rules);
+        this.reps = new Map([[this.b.join('') + 1, 1]]); this.endKey = ''; this.endCount = 0;
         this.legal = legalMoves(this.b, 1, this.rules);
     }
 
     play(m, now) {
+        const v = this.b[m.path[0]];   // the piece that moves (a man or a king)
         this.b = applyMove(this.b, m);
         this.last = m.path.slice(); this.lastAt = now; this.n += 1;
         this.part = null; this.sel = -1; this.cpu = null;
-        this.quiet = m.caps.length ? 0 : this.quiet + 1;
+        // 10 x 10: the moves in a row with only kings and no capture (a man's move counts as a capture would)
+        this.quiet = m.caps.length || (this.rules === 'intl10' && v <= 2) ? 0 : this.quiet + 1;
         this.turn = 1 - this.turn;
         this.legal = legalMoves(this.b, this.turn + 1, this.rules);
         if (!this.legal.length) {
@@ -300,8 +330,32 @@ export class Game {
             this.finish(2 - this.turn, left ? `${this.players[this.turn]?.name} cannot move.` : '', now);
             return;
         }
-        if (this.quiet >= this.s.drawMoves) { this.finish(3, `${this.s.drawMoves} moves without a capture: a draw!`, now); return; }
+        if (this.rules === 'intl10') { const why = this.draw10(m, v); if (why) { this.finish(3, why, now); return; } }
+        else if (this.quiet >= this.s.drawMoves) { this.finish(3, `${this.s.drawMoves} moves without a capture: a draw!`, now); return; }
         this.turnEndsAt = now + this.s.turnSecs * 1000;
+    }
+
+    /** the international 10 x 10 game's draws, after a move (the side to move now has a move): '' or why it is a draw.
+     * The same position three times with the same side to move; 25 moves each with only kings, no capture and no man moved;
+     * a lone king against 3 pieces with a king among them: 16 moves each, against 1 or 2 pieces with a king: 5 moves each. */
+    draw10(m, v) {
+        if (m.caps.length || v <= 2) this.reps.clear();   // a capture or a man's move: no earlier position can come back
+        const key = this.b.join('') + (this.turn + 1), seen = (this.reps.get(key) ?? 0) + 1;
+        this.reps.set(key, seen);
+        if (seen >= 3) return 'The same position three times: a draw!';
+        if (this.quiet >= KING_MOVES10) return `${KING_MOVES10 / 2} moves each with only kings and no capture: a draw!`;
+        const men = [0, 0, 0], kings = [0, 0, 0];
+        for (const x of this.b) if (x) (x > 2 ? kings : men)[owner(x)] += 1;
+        let limit = 0;
+        for (const [a, o] of [[1, 2], [2, 1]]) {
+            if (kings[a] !== 1 || men[a] !== 0 || !kings[o]) continue;   // a lone king, against pieces with a king among them
+            const all = kings[o] + men[o];
+            limit = all === 3 ? 32 : all <= 2 ? 10 : 0;
+        }
+        const key2 = limit ? limit + ':' + men.join() + ':' + kings.join() : '';
+        if (key2 !== this.endKey) { this.endKey = key2; this.endCount = 0; } else if (limit) this.endCount += 1;
+        if (limit && this.endCount >= limit) return `${limit / 2} moves each in this ending: a draw!`;
+        return '';
     }
 
     /** how bright the game still is on the lights, 0 to 1 (player.mjs gives the lights back to the show at 0, and the phones
@@ -341,7 +395,7 @@ export class Game {
         if (!this.cpu) {
             const ctx = { nodes: 0, rules: this.rules, level: this.level, best: null, depth: 0 };
             if (this.level === 'easy' && Math.random() < 0.3) ctx.best = pick(this.legal);
-            this.cpu = { ctx, gen: ctx.best ? null : think(this.b, 2, this.rules, DEPTH[this.level] ?? 4, ctx), startAt: now, move: null, k: 0, nextAt: 0 };
+            this.cpu = { ctx, gen: ctx.best ? null : think(this.b, this.turn + 1, this.rules, DEPTH[this.level] ?? 4, ctx), startAt: now, move: null, k: 0, nextAt: 0 };
         }
         const c = this.cpu;
         if (!c.move) {
@@ -396,9 +450,9 @@ export class Game {
         const out = new Set();
         if (this.part) {
             const p = this.part.path, at = p[p.length - 1];
-            for (const m of this.legal) if (prefix(m.path, p)) out.add(at * 64 + m.path[p.length]);
-        } else for (const m of this.legal) out.add(m.path[0] * 64 + m.path[1]);
-        return [...out].map((k) => [Math.floor(k / 64), k % 64]);
+            for (const m of this.legal) if (prefix(m.path, p)) out.add(at * 128 + m.path[p.length]);
+        } else for (const m of this.legal) out.add(m.path[0] * 128 + m.path[1]);
+        return [...out].map((k) => [Math.floor(k / 128), k % 128]);
     }
 
     /** the squares that blink as places to go: the picked piece's landings (the computer: only the one it will play) */
@@ -413,12 +467,12 @@ export class Game {
         return { game: this.id, mode: this.mode, level: this.level, rules: this.rules || s.rules, board: Array.from(this.shown()).join(''), turn: this.turn, n: this.n,
             last: this.last, sel: this.sel, part: !!this.part, caps: this.part ? this.part.caps : [],
             steps: human ? this.steps().map(([f, t]) => f + '-' + t).join(',') : '',
-            quiet: this.quiet, drawMoves: s.drawMoves,
+            quiet: this.quiet, drawMoves: (this.rules || s.rules) === 'intl10' ? KING_MOVES10 : s.drawMoves, pickRules: s.pickRules,
             players: this.players.map((p) => ({ id: p.id, name: p.name })), turnEndsAt: this.turnEndsAt, waitEndsAt: this.waitEndsAt,
             winner: this.winner, colors: [s.color1, s.color2, s.colorDark, s.colorLight], cpu: s.cpu, friend: s.friend, levels: s.levels };
     }
 
-    /** the 8 x 8 board as big as fits, centred, with bars beside it in the colour of whose turn it is */
+    /** the board (8 x 8 or 10 x 10) as big as fits, centred, with bars beside it in the colour of whose turn it is */
     render(out, w, h, now) {
         const set = painter(out, w, h);
         const s = this.s, t = now / 1000;
@@ -433,8 +487,9 @@ export class Game {
             backdrop(out, w, h, t);   // a theme pack: its own things falling over it
             return;
         }
-        const cell = Math.max(1, Math.floor(Math.min(w, h) / N));
-        const bw = cell * N, ox = Math.floor((w - bw) / 2), oy = Math.floor((h - bw) / 2);
+        const n = sideOf(this.b);   // 8 x 8, or 10 x 10 (then a matrix needs 10 x 10 pixels for one per square)
+        const cell = Math.max(1, Math.floor(Math.min(w, h) / n));
+        const bw = cell * n, ox = Math.floor((w - bw) / 2), oy = Math.floor((h - bw) / 2);
         // whose turn: bars beside the board (above or below it on a tall matrix), on that player's half
         let tc = null, tk = 1, half = 0;
         if (this.phase === 'waiting') { tc = Math.floor(t * 2) % 2 ? c1 : c2; half = Math.floor(t * 2) % 2 ? 1 : 2; }
@@ -461,9 +516,9 @@ export class Game {
         const sel = this.sel >= 0 && b[this.sel] ? this.sel : this.part ? this.part.path[this.part.path.length - 1] : -1;
         const winBlink = this.phase === 'finished' && (this.winner === 1 || this.winner === 2) && Math.floor(t * 4) % 2 === 0;
         const r2 = (cell * 0.42) ** 2, rim = (cell * 0.32) ** 2, dot = (cell * (cell >= 6 ? 0.17 : 0.2)) ** 2, ring = (cell * 0.5) ** 2;
-        for (let sq = 0; sq < 64; sq++) {
-            const x0 = ox + (sq & 7) * cell, y0 = oy + (sq >> 3) * cell, v = b[sq];
-            let bg = isDark(sq) ? cd : cl, bk = 1;
+        for (let sq = 0; sq < n * n; sq++) {
+            const x0 = ox + (sq % n) * cell, y0 = oy + Math.floor(sq / n) * cell, v = b[sq];
+            let bg = isDark(sq, n) ? cd : cl, bk = 1;
             if (lastOn && this.last.includes(sq) && !v) { bg = LAST; bk = 0.35; }
             if (targets.has(sq)) { bg = HI; bk = blink ? 0.9 : 0.25; }
             let pc = v ? (owner(v) === 1 ? c1 : c2) : null, pk = 1;

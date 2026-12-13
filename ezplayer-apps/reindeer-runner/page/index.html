@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0d0a16">
+<title>Reindeer Runner</title>
+<style>
+  :root { color-scheme: dark; --bg: #0d0a16; --panel: #1a1428; --raise: #261d3a; --line: #3a2d52; --text: #fff; --dim: #bfb3d4; --accent: #ffc83c; --c1: #ff2a2a; --c2: #2a7bff; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); font: 16px/1.4 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  body { display: flex; flex-direction: column; align-items: center; padding: 12px 14px 24px; gap: 12px; min-height: 100dvh; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+  h1 { margin: 4px 0 0; font-size: 24px; text-align: center; }
+  .panel { width: 100%; max-width: 420px; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  label { color: var(--dim); font-size: 14px; }
+  input[type=text] { width: 100%; font: inherit; font-size: 18px; color: var(--text); background: var(--raise); border: 1px solid var(--line); border-radius: 12px; padding: 12px; user-select: text; -webkit-user-select: text; }
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+  .seg button, .grid button { min-height: 48px; border-radius: 12px; border: 2px solid var(--line); background: var(--raise); color: var(--text); font: 700 15px/1.2 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; cursor: pointer; }
+  .seg button[aria-pressed="true"] { border-color: var(--accent); background: #3a2f12; }
+  .btn { min-height: 54px; border-radius: 14px; border: 0; background: var(--accent); color: #1a1200; font: 800 18px/1 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; cursor: pointer; width: 100%; }
+  .btn.ghost { background: var(--raise); color: var(--text); border: 1px solid var(--line); min-height: 44px; font-size: 15px; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  #msg { text-align: center; font-weight: 700; font-size: 18px; min-height: 26px; max-width: 420px; }
+  #note { text-align: center; color: #ff9a9a; min-height: 20px; font-size: 15px; max-width: 420px; }
+  #timer { text-align: center; color: var(--dim); font-size: 14px; min-height: 18px; }
+  .panel, #msg, #note, button { overflow-wrap: anywhere; }   /* a long word (a name, a note) wraps instead of widening the page */
+  .players { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; }
+  .players span { flex: 1; text-align: center; padding: 6px; border-radius: 10px; border: 2px solid transparent; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .players span.turn { border-color: var(--accent); }
+  .big { text-align: center; font: 900 34px/1.1 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  .hidden { display: none !important; }
+  .jump { width: 100%; min-height: 40vh; border: 0; border-radius: 26px; background: linear-gradient(var(--fl-from, #7a4a22), var(--fl-to, #5a3416)); color: #fff; font: 900 44px/1.1 system-ui, sans-serif; cursor: pointer; touch-action: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; box-shadow: inset 0 -6px 0 rgba(0,0,0,.3); user-select: none; -webkit-user-select: none; }
+  .jump small { font-size: 16px; font-weight: 700; color: var(--fl-hint, #ffd9b0); }
+  .jump .nose { width: 46px; height: 46px; border-radius: 50%; background: var(--fl-nose, #ff2a2a); box-shadow: 0 0 22px var(--fl-nose, #ff2a2a); }
+  .jump.on { background: linear-gradient(var(--fl-onFrom, #9a6230), var(--fl-onTo, #7a4a22)); transform: scale(.985); }
+  .duck { width: 100%; min-height: 16vh; border: 3px solid #9fe6ff; border-radius: 22px; background: #10304a; color: #fff; font: 900 34px/1.1 system-ui, sans-serif; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .duck small { font-size: 15px; font-weight: 700; color: #bfefff; }
+  .duck.on { background: #1d5a85; transform: scale(.985); }
+  .score { display: flex; justify-content: space-around; gap: 8px; font-weight: 700; color: var(--dim); flex-wrap: wrap; }
+  .score span { display: flex; flex-direction: column; align-items: center; } .score b { color: var(--text); font-size: 22px; } .score .out { opacity: .45; }
+  #bodyWay { margin-top: 6px; }
+  .hint { color: var(--dim); font-size: 14px; line-height: 1.35; }
+  .inline { display: flex; flex-direction: column; gap: 8px; font-weight: 700; text-align: center; }
+
+</style>
+</head>
+<body>
+<h1>🏃 Reindeer Runner</h1>
+<div class="panel" id="namePanel">
+  <label for="name">Your name</label>
+  <input type="text" id="name" maxlength="16" placeholder="Your name" autocomplete="off">
+</div>
+<div class="panel" id="setup">
+  <div id="modeBox" class="hidden"><label>Run</label><div class="seg" id="modes"></div></div>
+  <label id="ctlLabel">Play with</label>
+  <div class="seg hidden" id="ctl"></div>
+  <div class="seg hidden" id="bodyWay"></div>
+  <div class="hint hidden" id="ctlInfo"></div>
+  <button class="btn" id="go" disabled>New game</button>
+  <button class="btn hidden" id="join">Join the race</button>
+  <button class="btn ghost hidden" id="alone">Start without a friend</button>
+  <div class="inline hidden" id="lineBox"><span id="lineText"></span> <button class="btn ghost" id="leave">Leave the line</button></div>
+</div>
+<div class="panel hidden" id="play">
+  <div class="score" id="racers"></div>
+  <button type="button" class="jump hidden" id="jump" aria-label="Jump"><span class="nose"></span><span id="jumpWord">JUMP!</span><small id="jumpHint">tap twice for a double jump</small></button>
+  <button type="button" class="duck hidden" id="duck" aria-label="Duck">⬇ <span id="duckWord">DUCK</span> <small>hold</small></button>
+  <div class="hint hidden" id="playHint"></div>
+  <button class="btn ghost hidden" id="quit">Stop</button>
+</div>
+
+<div id="timer"></div>
+<div id="msg">Connecting...</div>
+<div id="note"></div>
+<script>
+  const el = (id) => document.getElementById(id);
+  let app = null, status = { phase: 'idle', players: [] }, skew = 0, lastNoteText = '', lastNoteAt = 0;
+  try { el('name').value = localStorage.getItem('spName') || ''; } catch (e) {}
+  el('name').addEventListener('input', () => { try { localStorage.setItem('spName', el('name').value); } catch (e) {} });
+  const myName = () => el('name').value.trim();
+  const me = () => (app && (status.players || []).find((p) => p.id === app.clientId)) || null;
+  const meIndex = () => (app ? (status.players || []).findIndex((p) => p.id === app.clientId) : -1);
+  const nowMs = () => Date.now() + skew;
+  const say = (t) => { el('msg').textContent = t; };
+  const send = (o) => (app ? app.send(o).catch((e) => { el('note').textContent = 'Could not send: ' + e.message; lastNoteAt = Date.now(); }) : Promise.resolve());
+  function seg(box, list, cur, set) {
+    box.replaceChildren(...list.map(([v, t]) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.setAttribute('aria-pressed', String(v === cur));
+      b.addEventListener('click', () => { set(v); render(); }); return b;
+    }));
+  }
+  const secsLeft = (at) => Math.max(0, Math.ceil((at - nowMs()) / 1000));
+  let draw = () => {}, tickGame = () => '', onStatus = () => {};
+  // This code is copyrighted.  The copyright holder is determined as documented in the Github repository history.
+  // This code is licensed under the Affero General Public License, version 3.0 or later.  Other licenses may be available from the copyright holders.
+
+  // ---- the season (theme.mjs; empty for Christmas: the reindeer) ----
+// This code is copyrighted.  The copyright holder is determined as documented in the Github repository history.
+// This code is licensed under the Affero General Public License, version 3.0 or later.  Other licenses may be available from the copyright holders.
+
+// The theme of this app: empty for Christmas (a red-nosed reindeer running over snowy roofs, presents, snowmen,
+// chimneys, icicles, fir branches and garlands, golden bells, snow in the back, written in game.mjs and the phones' page).
+// A theme pack puts its own here (every key optional):
+//   runner, emoji, idle            the runner's name ("reindeer"), its emoji on the phone, the words between games
+//                                  ("Run, reindeer, run!")
+//   jumpWord, duckWord             the phone's two buttons ("JUMP!", "DUCK")
+//   small, smallDuck               the runner's picture, facing right: 4 x 3 rows standing and 5 x 2 ducking, of B body,
+//                                  H head, N nose (glows; the nose colour), A decoration (the deco colour), L legs (they
+//                                  run; darker body), . empty. They are also its shape for bumps: A never counts.
+//   big, bigDuck                   the same drawn on a big matrix or a screen: 8 x 6 and 10 x 4 (only drawn; the small
+//                                  ones are the shape)
+//   deco, head                     the A colour (hex) and a fixed head colour (hex; none: the body a little lighter)
+//   colors                         the settings' default colours: { colorDeer, colorDeer2, colorNose, colorLow, colorHigh,
+//                                  colorBell }
+//   low, long, high                what is in the way, from these kinds: low (jump over) 'present', 'snowman',
+//                                  'chimney', 'pumpkin', 'rock'; long (a double jump) 'presents', 'fence', 'logs';
+//                                  high (duck under) 'icicles', 'branch', 'garland', 'web'
+//   prize, prizeWord               what is picked up for points: 'bell', 'star', 'heart', 'coin' or 'candy'; its word
+//   back                           what drifts in the back: snow, bats, stars, confetti, petals, hearts, leaves or bubbles
+//   roofs, ground                  the far rooftops' colour (hex, or 'none'); the ground's colour (hex)
+//   endWinText, endLoseText, endRecordText    the ending's default words
+//   button                         the phone's big button: { from, to, onFrom, onTo, hint, nose } (CSS colours)
+const THEME = {};
+
+  const EMO = THEME.emoji || '🦌', RUNNER = THEME.runner || 'reindeer', JUMPW = THEME.jumpWord || 'JUMP!', DUCKW = THEME.duckWord || 'DUCK';
+  el('jumpWord').textContent = JUMPW; el('duckWord').textContent = DUCKW;
+  el('jump').setAttribute('aria-label', 'Make the ' + RUNNER + ' jump');
+  el('duck').setAttribute('aria-label', 'Make the ' + RUNNER + ' duck');
+  if (THEME.button) for (const [k, v] of Object.entries(THEME.button)) if (typeof v === 'string' && /^#?[0-9a-f]{3,8}$/i.test(v)) document.documentElement.style.setProperty('--fl-' + k, v[0] === '#' ? v : '#' + v);
+
+  // ---- how a visitor plays: 👆 tap (always), 📱 the phone's motion, 🧍 the body sensor (steps, or hops) ----
+  // Motion needs a phone with a motion sensor and the page opened in https (browsers keep the sensor from plain http
+  // pages); on an iPhone the visitor allows it once (asked when Motion or New game is tapped). The settings say which
+  // ways are offered; the body sensor shows only when it answers.
+  const CTL_NAMES = { tap: '👆 Tap', motion: '📱 Motion', body: '🧍 Body' };
+  const BODY_NAMES = { step: '👣 Steps', hop: '🦘 Hops' };
+  let ctl = 'tap', bodyWay = 'step';
+  try { ctl = localStorage.getItem('rrCtl') || 'tap'; bodyWay = localStorage.getItem('rrBody') === 'hop' ? 'hop' : 'step'; } catch (e) { /* private mode */ }
+  const motionOk = () => typeof window.DeviceMotionEvent !== 'undefined' && window.isSecureContext !== false;
+  const ctlList = (s) => {
+    const w = (s && s.ways) || {};
+    return ['tap', w.motion !== false && motionOk() && 'motion', w.body && s.sensor && s.sensor.ok && 'body'].filter(Boolean);
+  };
+  // a flick or a shake: the movement (without gravity) going over FLICK_HI is one jump; it must calm down under FLICK_LO
+  // and FLICK_MS must pass before the next. Tilting the phone forward (its top away from you) by TILT_DEG from the way it
+  // was held at the start is ducking, as long as it stays tilted.
+  const FLICK_HI = 12, FLICK_LO = 4, FLICK_MS = 280, TILT_DEG = 25;
+  const motion = { on: false, got: false, g: null, armed: true, last: 0, fb: null, cfb: null, tilted: false };
+  async function motionAsk() {
+    try {
+      for (const E of [window.DeviceMotionEvent, window.DeviceOrientationEvent]) {
+        if (E && typeof E.requestPermission === 'function') {
+          const r = await E.requestPermission();
+          if (r === 'denied') { el('note').textContent = 'The motion sensor was not allowed: play with a tap.'; lastNoteAt = Date.now(); ctl = 'tap'; render(); return false; }
+        }
+      }
+    } catch (e) { /* asked outside a tap, or not needed */ }
+    if (!motion.on) { addEventListener('devicemotion', onMotion); addEventListener('deviceorientation', onTilt); motion.on = true; }
+    return true;
+  }
+  function onMotion(e) {
+    let m = 0;
+    const a = e.acceleration;
+    if (a && a.x != null) m = Math.hypot(a.x, a.y || 0, a.z || 0);
+    else {   // only with gravity: what changes quickly is the movement
+      const g = e.accelerationIncludingGravity;
+      if (!g || g.x == null) return;
+      const v = [g.x, g.y || 0, g.z || 0];
+      if (!motion.g) motion.g = v.slice();
+      motion.g = motion.g.map((x, i) => x * 0.9 + v[i] * 0.1);
+      m = Math.hypot(v[0] - motion.g[0], v[1] - motion.g[1], v[2] - motion.g[2]);
+    }
+    motion.got = true;
+    const t = Date.now();
+    if (m < FLICK_LO) motion.armed = true;
+    if (myCtl() !== 'motion' || motion.tilted || !motion.armed || m < FLICK_HI || t - motion.last < FLICK_MS) return;
+    motion.armed = false; motion.last = t;
+    jump(true);
+  }
+  function onTilt(e) {
+    if (e.beta == null || e.gamma == null) return;
+    const a = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+    let fb = e.beta;
+    if (a === 90) fb = -e.gamma; else if (a === -90 || a === 270) fb = e.gamma;
+    motion.fb = fb;
+    if (motion.cfb === null) motion.cfb = fb;
+    const t = fb - motion.cfb < -TILT_DEG;
+    if (t !== motion.tilted) { motion.tilted = t; if (myCtl() === 'motion') duckHold('tilt', t); }
+  }
+  /** the way the phone is held now is upright (at the start of each run) */
+  function tiltCentre() { motion.cfb = motion.fb; motion.tilted = false; duckHold('tilt', false); }
+  function ctlDraw(s) {
+    const l = ctlList(s);
+    if (!l.includes(ctl)) ctl = 'tap';
+    if (ctl === 'motion' && !motion.on) motionAsk();   // Motion chosen before (kept on the phone): listen to the sensor now
+    el('ctl').classList.toggle('hidden', l.length < 2);
+    el('ctlLabel').classList.toggle('hidden', l.length < 2);
+    seg(el('ctl'), l.map((k) => [k, CTL_NAMES[k]]), ctl, (v) => { ctl = v; try { localStorage.setItem('rrCtl', v); } catch (e) { /* */ } if (v === 'motion') motionAsk(); });
+    el('bodyWay').classList.toggle('hidden', ctl !== 'body');
+    seg(el('bodyWay'), Object.entries(BODY_NAMES), bodyWay, (v) => { bodyWay = v; try { localStorage.setItem('rrBody', v); } catch (e) { /* */ } });
+    const info = ctl === 'motion' ? 'Flick the phone up (or shake it) to jump; tilt it forward to duck. The buttons work too.'
+      : ctl === 'body' && bodyWay === 'step' ? 'Stand in front of the lights. A quick step towards them is a jump; step back to duck, then come back.'
+      : ctl === 'body' ? 'Stand in front of the lights and jump on the spot to jump; step back to duck.' : '';
+    el('ctlInfo').textContent = info;
+    el('ctlInfo').classList.toggle('hidden', !info || l.length < 2);
+  }
+
+  // ---- the run ----
+  const choice = { mode: 'one' };
+  const myCtl = () => (me() || {}).ctl || ctl;
+  const running = () => !!me() && !me().out && ['ready', 'playing'].includes(status.phase);
+  function jump(moved) {
+    if (!running()) return;
+    if (moved && myCtl() !== 'motion') return;
+    try { navigator.vibrate && navigator.vibrate(12); } catch (e) {}
+    el('jump').classList.add('on'); setTimeout(() => el('jump').classList.remove('on'), 90);
+    send({ type: 'jump' });
+  }
+  // ducking: held while any of these holds it (the DUCK button, the down key, the tilt); said again every 0.6 s while
+  // held (the app lets go by itself if it hears nothing, so a lost "let go" never keeps the runner down)
+  const holds = new Set();
+  let duckT = null;
+  function duckHold(who, on) {
+    const was = holds.size > 0;
+    if (on) holds.add(who); else holds.delete(who);
+    const now = holds.size > 0;
+    el('duck').classList.toggle('on', now);
+    if (now === was) return;
+    clearInterval(duckT); duckT = null;
+    if (!running()) { if (!now) holds.clear(); return; }
+    send({ type: 'duck', on: now });
+    if (now) duckT = setInterval(() => { if (holds.size && running()) send({ type: 'duck', on: true }); else { clearInterval(duckT); duckT = null; } }, 600);
+  }
+  el('jump').addEventListener('pointerdown', (e) => { e.preventDefault(); jump(false); });
+  el('jump').addEventListener('contextmenu', (e) => e.preventDefault());
+  el('duck').addEventListener('pointerdown', (e) => { e.preventDefault(); try { el('duck').setPointerCapture(e.pointerId); } catch (x) {} duckHold('button', true); });
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) el('duck').addEventListener(ev, () => duckHold('button', false));
+  el('duck').addEventListener('contextmenu', (e) => e.preventDefault());
+  // a swipe down anywhere on the play panel (not starting on the JUMP button) is a short duck
+  let sy = 0, sx = 0, onJump = false;
+  el('play').addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; onJump = !!e.target.closest('#jump, #quit'); }, { passive: true });
+  el('play').addEventListener('touchend', (e) => {
+    if (onJump || !running()) return;
+    const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+    if (dy < 40 || Math.abs(dx) > dy) return;
+    send({ type: 'duck', on: true, ms: 700 });
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.target && /input|textarea/i.test(e.target.tagName)) return;
+    if ([' ', 'ArrowUp', 'Enter', 'w', 'W'].includes(e.key)) { if (!running()) return; e.preventDefault(); if (!e.repeat) jump(false); }
+    if (['ArrowDown', 's', 'S'].includes(e.key)) { if (!running()) return; e.preventDefault(); if (!e.repeat) duckHold('key', true); }
+  });
+  document.addEventListener('keyup', (e) => { if (['ArrowDown', 's', 'S'].includes(e.key)) duckHold('key', false); });
+
+  // ---- the waiting line: a phone in line says it is still there every 5 s (else it loses its turn) ----
+  const myPlace = () => (app ? (status.line || []).findIndex((x) => x.id === app.clientId) : -1);
+  setInterval(() => { if (myPlace() >= 0 && document.visibilityState !== 'hidden') send({ type: 'still' }); }, 5000);
+
+  const LEVEL = { little: 'Little kids', normal: 'Normal', hard: 'Hard' };
+  draw = () => {
+    const s = status, m = me(), i = meIndex(), place = myPlace();
+    const busy = ['waiting', 'ready', 'playing'].includes(s.phase);
+    const queued = (s.line || []).length > 0;
+    seg(el('modes'), [['one', EMO + ' Alone'], ['two', EMO + EMO + ' Race a friend']], choice.mode, (v) => { choice.mode = v; });
+    if (!s.two) choice.mode = 'one';
+    el('modeBox').classList.toggle('hidden', !s.two || (!!m && busy) || place >= 0);
+    const lineNext = s.useLine !== false && (busy || queued);
+    el('go').disabled = !app || s.phase === 'unconfigured' || (!!m && busy) || place >= 0 || (busy && s.useLine === false);
+    el('go').textContent = lineNext ? 'Get in line' : s.phase === 'over' && m ? 'Play again' : 'New game';
+    el('go').classList.toggle('hidden', place >= 0 || (!!m && busy));
+    el('join').classList.toggle('hidden', !(s.phase === 'waiting' && !m));
+    el('alone').classList.toggle('hidden', !(s.phase === 'waiting' && i === 0));
+    el('lineBox').classList.toggle('hidden', place < 0);
+    el('lineText').textContent = place === 0 ? 'You are next in line!' : 'You are number ' + (place + 1) + ' in line (' + place + ' before you).';
+    el('setup').classList.toggle('hidden', !!m && busy && s.phase !== 'waiting');
+    el('play').classList.toggle('hidden', s.phase === 'idle' || s.phase === 'unconfigured');
+    ctlDraw(s);
+    const way = myCtl(), run = !!m && !m.out && (s.phase === 'ready' || s.phase === 'playing');
+    el('jump').classList.toggle('hidden', !run || way === 'body');
+    el('duck').classList.toggle('hidden', !run || way === 'body');
+    el('quit').classList.toggle('hidden', !(m && busy));
+    el('quit').textContent = s.phase === 'waiting' ? 'Cancel' : 'Stop';
+    const start = s.phase === 'ready' && s.mode === 'one';
+    el('jumpHint').textContent = start ? 'tap to start running!' : way === 'motion' ? 'or flick the phone up' : 'tap twice for a double jump';
+    const hint = !run ? '' : way === 'body' ? (bodyWay === 'hop' || (m && m.body === 'hop') ? 'Jump on the spot to jump; step back to duck.' : 'A quick step towards the lights: jump. A step back: duck.')
+      + (s.sensor ? ' (' + (s.sensor.ok ? s.sensor.n + ' ' + (s.sensor.n === 1 ? 'person' : 'people') + ' seen' : 'the sensor is not answering') + ')' : '')
+      : way === 'motion' ? 'Flick up: jump. Tilt forward: duck.' : 'Swipe down or hold DUCK to duck. Keys: space, ↓.';
+    el('playHint').textContent = hint;
+    el('playHint').classList.toggle('hidden', !hint);
+    const ps = s.players || [];
+    el('racers').replaceChildren(...ps.map((p) => {
+      const sp = document.createElement('span'), n = document.createElement('small'), b = document.createElement('b'), l = document.createElement('small');
+      n.textContent = p.name + (app && p.id === app.clientId ? ' (you)' : '') + (p.bells ? ' 🔔' + p.bells : '');
+      b.textContent = p.score || 0;
+      l.textContent = p.out ? 'out' : s.livesMax > 1 ? '❤️'.repeat(Math.max(0, Math.min(3, p.lives || 0))) + '🤍'.repeat(Math.max(0, (s.livesMax || 1) - (p.lives || 0))) : '';
+      if (p.out) sp.className = 'out';
+      sp.append(n, b, l); return sp;
+    }), ...[['Best tonight', s.best, s.bestName], ['Record', s.record, s.recordName]].map(([k, v, nm]) => {
+      const sp = document.createElement('span'), n = document.createElement('small'), b = document.createElement('b'), l = document.createElement('small');
+      n.textContent = k; b.textContent = v || 0; l.textContent = nm || ''; sp.append(n, b, l); return sp;
+    }));
+    let t = s.message || '';
+    if (s.phase === 'waiting') t = m ? 'Waiting for a friend: ask them to open this page and tap Join the race.' : ((ps[0] || {}).name || 'Someone') + ' wants to race: tap Join the race!';
+    if (m && s.phase === 'ready') t = s.mode === 'two' ? EMO + ' Get ready! Watch the lights.' : EMO + ' Your turn! ' + (way === 'body' ? 'Jump (or step) to start running.' : 'Tap ' + JUMPW.replace(/!$/, '') + ' to start running.') + ' (' + (LEVEL[s.level] || 'Normal') + ')';
+    if (m && s.phase === 'playing') t = m.out ? 'Your ' + RUNNER + ' is out. Watch the race!' : EMO + ' Jump over, duck under, grab the bells!';
+    if (!m && (s.phase === 'ready' || s.phase === 'playing')) t = ps.map((p) => p.name + ': ' + (p.score || 0)).join(' – ') + (queued ? ' · ' + s.line.length + ' in line' : '');
+    if (m && s.phase === 'over' && s.mode === 'two' && ps.length === 2) t = s.winner === 2 ? '🤝 ' + t : s.winner === i ? '🎉 You win! ' + t : '😅 ' + t;
+    say(t);
+  };
+  tickGame = () => status.phase === 'ready' && status.startsAt ? 'Starts in ' + secsLeft(status.startsAt) + ' s'
+    : status.phase === 'waiting' && status.waitEndsAt ? 'Waiting ' + secsLeft(status.waitEndsAt) + ' s for a friend'
+    : status.phase === 'playing' && status.endsAt && secsLeft(status.endsAt) <= 30 ? secsLeft(status.endsAt) + ' s left' : '';
+  let cheered = 0, turnFor = 0;
+  onStatus = (o, s) => {
+    const k = meIndex();
+    if (k < 0) return;
+    if (s.game !== turnFor && ['ready', 'waiting'].includes(s.phase)) {   // a new run of mine: the phone is upright now
+      turnFor = s.game; tiltCentre();
+      try { navigator.vibrate && navigator.vibrate([150, 80, 150]); } catch (e) {}
+    }
+    const was = ((o.players || [])[k] || {}).lives, now = ((s.players || [])[k] || {}).lives;
+    if (o.game === s.game && typeof was === 'number' && typeof now === 'number' && now < was) { try { navigator.vibrate && navigator.vibrate([200, 60, 200]); } catch (e) {} }
+    if (s.phase === 'over' && cheered !== s.game && (s.winner === k || s.newBest || s.newRecord)) { cheered = s.game; try { navigator.vibrate && navigator.vibrate([120, 80, 120, 80, 300]); } catch (e) {} }
+  };
+  el('go').addEventListener('click', () => { el('go').disabled = true; if (ctl === 'motion') motionAsk(); send({ type: 'new', name: myName(), control: ctl, body: bodyWay, mode: choice.mode }); say('Starting…'); setTimeout(render, 1500); });
+  el('join').addEventListener('click', () => { if (ctl === 'motion') motionAsk(); send({ type: 'join', name: myName(), control: ctl, body: bodyWay }); say('Joining…'); });
+  el('alone').addEventListener('click', () => send({ type: 'start' }));
+  el('leave').addEventListener('click', () => send({ type: 'leave' }));
+  el('quit').addEventListener('click', () => { holds.clear(); send({ type: 'quit' }); });
+
+  function render() {
+    draw();
+    el('timer').textContent = tickGame() || '';
+    const n = app && status.notices && status.notices[app.clientId];
+    if (n && n !== lastNoteText) { lastNoteText = n; lastNoteAt = Date.now(); el('note').textContent = n; }
+    if (!n) lastNoteText = '';
+    if (Date.now() - lastNoteAt > 5000) el('note').textContent = '';
+  }
+  function init() {
+    app = EZApp.connect();
+    app.onStatus((s, snap) => {
+      if (!s) return;
+      if (snap && typeof snap.at === 'number') skew = snap.at - Date.now();
+      const old = status; status = s; onStatus(old, s);
+      render();
+    });
+    app.ready.then(render).catch((e) => say('Could not reach the player: ' + e.message));
+    setInterval(() => { el('timer').textContent = tickGame() || ''; }, 250);
+    // a game waiting for players: this phone says it is still here every few seconds, so a phone that was closed is
+    // taken out instead of keeping the game waiting
+    const hereNow = () => { if (['waiting', 'lobby'].includes(status.phase) && document.visibilityState !== 'hidden') send({ type: 'here' }); };
+    setInterval(hereNow, 5000);
+    document.addEventListener('visibilitychange', hereNow);
+    render();
+  }
+  // The player serves the SDK next to every app page, on the LAN and through the cloud.
+  const sdk = document.createElement('script');
+  sdk.src = '_sdk.js';
+  sdk.onload = () => { init(); const ac = document.createElement('script'); ac.src = 'access.js'; document.head.appendChild(ac); };   // + the "Access" note
+  sdk.onerror = () => say('Could not load the app SDK.');
+  document.head.appendChild(sdk);
+</script>
+</body>
+</html>

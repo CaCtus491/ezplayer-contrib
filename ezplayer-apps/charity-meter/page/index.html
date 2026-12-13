@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0d0a16">
+<title>Charity Meter</title>
+<style>
+  :root { color-scheme: dark; --bg: #0d0a16; --panel: #1a1428; --raise: #261d3a; --line: #3a2d52; --text: #fff; --dim: #bfb3d4; --accent: #ffc83c; --c1: #ff2a2a; --c2: #2a7bff; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); font: 16px/1.4 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  body { display: flex; flex-direction: column; align-items: center; padding: 12px 14px 24px; gap: 12px; min-height: 100dvh; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+  h1 { margin: 4px 0 0; font-size: 24px; text-align: center; }
+  .panel { width: 100%; max-width: 420px; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  label { color: var(--dim); font-size: 14px; }
+  input[type=text] { width: 100%; font: inherit; font-size: 18px; color: var(--text); background: var(--raise); border: 1px solid var(--line); border-radius: 12px; padding: 12px; user-select: text; -webkit-user-select: text; }
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+  .seg button, .grid button { min-height: 48px; border-radius: 12px; border: 2px solid var(--line); background: var(--raise); color: var(--text); font: 700 15px/1.2 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; cursor: pointer; }
+  .seg button[aria-pressed="true"] { border-color: var(--accent); background: #3a2f12; }
+  .btn { min-height: 54px; border-radius: 14px; border: 0; background: var(--accent); color: #1a1200; font: 800 18px/1 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; cursor: pointer; width: 100%; }
+  .btn.ghost { background: var(--raise); color: var(--text); border: 1px solid var(--line); min-height: 44px; font-size: 15px; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  #msg { text-align: center; font-weight: 700; font-size: 18px; min-height: 26px; max-width: 420px; }
+  #note { text-align: center; color: #ff9a9a; min-height: 20px; font-size: 15px; max-width: 420px; }
+  #timer { text-align: center; color: var(--dim); font-size: 14px; min-height: 18px; }
+  .panel, #msg, #note, button { overflow-wrap: anywhere; }   /* a long word (a name, a note) wraps instead of widening the page */
+  .players { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; }
+  .players span { flex: 1; text-align: center; padding: 6px; border-radius: 10px; border: 2px solid transparent; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .players span.turn { border-color: var(--accent); }
+  .big { text-align: center; font: 900 34px/1.1 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  .hidden { display: none !important; }
+  #meter { align-items: center; text-align: center; padding: 20px 14px; --fill: #ff2a4a; --tx: #ffd23f; }
+  .cmEmoji { font-size: 42px; line-height: 1; }
+  .cmCause { font: 900 26px/1.15 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; overflow-wrap: anywhere; }
+  .cmBar { width: 100%; height: 34px; border-radius: 17px; background: var(--raise); border: 2px solid var(--line); overflow: hidden; }
+  .cmBar span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--fill), #fff8 140%); border-radius: 15px; transition: width 1.2s ease-out; }
+  .cmNums { font: 800 22px/1.25 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: var(--tx); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .cmNums small { display: block; font-size: 15px; color: var(--dim); font-weight: 600; }
+  .cmParty { font: 900 22px/1.2 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: var(--tx); animation: cmPulse 0.9s ease-in-out infinite alternate; }
+  .cmWhereT { font-weight: 800; color: var(--dim); font-size: 15px; }
+  .cmWhere { font: 700 20px/1.3 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+  .cmCheer { max-width: 420px; min-height: 76px; font-size: 26px; background: #ff4fa0; color: #fff; }
+  .cmCheer.done { background: var(--raise); color: var(--text); font-size: 20px; }
+  #shakeBtn { max-width: 420px; }
+  #shakeBtn[aria-pressed="true"] { border-color: var(--accent); background: #3a2f12; }
+  .hint { color: var(--dim); font-size: 14px; text-align: center; max-width: 420px; }
+  .cmSafe { font-size: 13px; }
+  @keyframes cmPulse { from { transform: scale(0.96); } to { transform: scale(1.04); } }
+  @media (prefers-reduced-motion: reduce) { .cmParty { animation: none; } .cmBar span { transition: none; } }
+
+</style>
+</head>
+<body>
+<h1>💝 Charity Meter</h1>
+<div class="panel" id="namePanel">
+  <label for="name">Your name</label>
+  <input type="text" id="name" maxlength="16" placeholder="Your name" autocomplete="off">
+</div>
+<div class="panel" id="meter">
+  <div class="cmEmoji" id="emoji" aria-hidden="true">💝</div>
+  <div class="cmCause" id="cause"></div>
+  <div class="cmBar" id="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Progress to the goal"><span id="barFill"></span></div>
+  <div class="cmNums" id="nums" aria-live="polite"></div>
+  <div class="cmParty hidden" id="party" aria-live="polite"></div>
+</div>
+<div class="panel hidden" id="wherePanel">
+  <div class="cmWhereT">📍 Where to give</div>
+  <div class="cmWhere" id="where"></div>
+</div>
+<button class="btn cmCheer" id="cheer" type="button">💖 I gave!</button>
+<button class="btn ghost hidden" id="shakeBtn" type="button" aria-pressed="false">📱 Shake to cheer: off</button>
+<div class="hint" id="cheerHint"></div>
+<div class="hint cmSafe">No money goes through this page: give in person, where it says above. The cheer only makes the lights sparkle.</div>
+
+<div id="timer"></div>
+<div id="msg">Connecting...</div>
+<div id="note"></div>
+<script>
+  const el = (id) => document.getElementById(id);
+  let app = null, status = { phase: 'idle', players: [] }, skew = 0, lastNoteText = '', lastNoteAt = 0;
+  try { el('name').value = localStorage.getItem('spName') || ''; } catch (e) {}
+  el('name').addEventListener('input', () => { try { localStorage.setItem('spName', el('name').value); } catch (e) {} });
+  const myName = () => el('name').value.trim();
+  const me = () => (app && (status.players || []).find((p) => p.id === app.clientId)) || null;
+  const meIndex = () => (app ? (status.players || []).findIndex((p) => p.id === app.clientId) : -1);
+  const nowMs = () => Date.now() + skew;
+  const say = (t) => { el('msg').textContent = t; };
+  const send = (o) => (app ? app.send(o).catch((e) => { el('note').textContent = 'Could not send: ' + e.message; lastNoteAt = Date.now(); }) : Promise.resolve());
+  function seg(box, list, cur, set) {
+    box.replaceChildren(...list.map(([v, t]) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.setAttribute('aria-pressed', String(v === cur));
+      b.addEventListener('click', () => { set(v); render(); }); return b;
+    }));
+  }
+  const secsLeft = (at) => Math.max(0, Math.ceil((at - nowMs()) / 1000));
+  let draw = () => {}, tickGame = () => '', onStatus = () => {};
+  // ---- Charity Meter: the cause, the goal, the progress, where to give, and a cheer ----
+  // No money goes through this page: no amounts typed, no payment links. "💖 I gave!" (or a shake of the phone, when the
+  // settings allow it) only sends { type: 'cheer' }: a short sparkle on the lights. Nothing about the visitor is sent
+  // (no name), and the app keeps nothing about them. The motion sensor needs the page opened in https; on an iPhone the
+  // visitor allows Motion once.
+  // (what the status holds is checked before use: a broken status must not break the page)
+  el('namePanel').classList.add('hidden');
+  const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+  const txt = (v) => (typeof v === 'string' ? v : '');
+  const hexc = (v, d) => (typeof v === 'string' && /^[0-9a-f]{6}$/i.test(v) ? '#' + v : d);
+  const buzz = (ms) => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) { /* */ } };
+  let cheeredAt = 0, thanksUntil = 0;
+  const waitLeft = () => Math.max(0, Math.ceil((cheeredAt + (Number.isFinite(status.cheerWait) ? status.cheerWait : 30) * 1000 - Date.now()) / 1000));
+
+  function cheer(how) {
+    if (!app || status.phase === 'unconfigured' || !status.cheers || waitLeft() > 0) return;
+    cheeredAt = Date.now(); thanksUntil = Date.now() + 4000;
+    send({ type: 'cheer', how }); buzz([30, 40, 30]);
+    render();
+  }
+  el('cheer').addEventListener('click', () => cheer('tap'));
+
+  // 📱 shake to cheer (asked for on a tap: iPhones allow the sensor only then)
+  const motionOk = () => typeof window.DeviceMotionEvent !== 'undefined' && window.isSecureContext !== false;
+  let shakeOn = false, listening = false, lastShake = 0, gAvg = null;
+  async function motionAsk() {
+    try {
+      if (window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission === 'function') {
+        const r = await DeviceMotionEvent.requestPermission();
+        if (r === 'denied') { el('note').textContent = 'The motion sensor was not allowed: tap the button instead.'; lastNoteAt = Date.now(); return false; }
+      }
+    } catch (e) { /* asked outside a tap, or not needed */ }
+    if (!listening) { addEventListener('devicemotion', onShake); listening = true; }
+    return true;
+  }
+  function onShake(e) {
+    if (!shakeOn || !obj(status.ways).shake) return;
+    let m = 0;
+    const a = e.acceleration;
+    if (a && a.x != null) m = Math.hypot(a.x, a.y || 0, a.z || 0);
+    else {
+      const g = e.accelerationIncludingGravity; if (!g || g.x == null) return;
+      const v = [g.x, g.y || 0, g.z || 0];
+      if (!gAvg) gAvg = v.slice();
+      gAvg = gAvg.map((x, i) => x * 0.9 + v[i] * 0.1);
+      m = Math.hypot(v[0] - gAvg[0], v[1] - gAvg[1], v[2] - gAvg[2]);
+    }
+    if (m > 15 && Date.now() - lastShake > 1500) { lastShake = Date.now(); cheer('shake'); }
+  }
+  el('shakeBtn').addEventListener('click', async () => {
+    if (!shakeOn && !(await motionAsk())) return;
+    shakeOn = !shakeOn; render();
+  });
+
+  draw = () => {
+    const s = status, W = obj(s.words), C = obj(s.cols);
+    const meter = el('meter');
+    meter.style.setProperty('--fill', hexc(C.fill, '#ff2a4a'));
+    meter.style.setProperty('--tx', hexc(C.text, '#ffd23f'));
+    el('emoji').textContent = txt(W.emoji) || '💝';
+    el('cause').textContent = txt(s.cause) || txt(W.cause);
+    const pct = Number.isFinite(s.pct) ? Math.max(0, s.pct) : 0, shown = Math.floor(pct);
+    el('barFill').style.width = Math.min(100, pct) + '%';
+    el('bar').setAttribute('aria-valuenow', String(Math.min(100, shown)));
+    const nums = el('nums');
+    const amount = s.show !== 'percent' && txt(s.totalText) && txt(s.goalText);
+    nums.replaceChildren();
+    if (amount) nums.append(txt(s.totalText) + ' of ' + txt(s.goalText));
+    if (s.show !== 'amount' || !amount) {
+      const p = document.createElement(amount ? 'small' : 'span'); p.textContent = shown + '% ' + (txt(W.ofGoal) || 'of the goal'); nums.append(p);
+    }
+    const cel = obj(s.cel), party = el('party');
+    if (cel.kind) { party.textContent = (cel.kind === 'goal' ? '🎉 ' : '✨ ') + txt(cel.text); party.classList.remove('hidden'); }
+    else if (s.reached) { party.textContent = '🎉 ' + (txt(W.goalReached) || 'Goal reached!') + ' ' + txt(s.thanks); party.classList.remove('hidden'); }
+    else party.classList.add('hidden');
+    el('wherePanel').classList.toggle('hidden', !txt(s.where));
+    el('where').textContent = txt(s.where);
+    // the cheer
+    const b = el('cheer'), left = waitLeft(), off = !s.cheers || s.phase === 'unconfigured';
+    b.classList.toggle('hidden', !s.cheers);
+    b.disabled = !app || off || left > 0;
+    b.classList.toggle('done', left > 0);
+    b.textContent = left > 0 ? (Date.now() < thanksUntil ? '💖 Thank you! ✨' : '💖 Again in ' + left + ' s') : (txt(W.cheer) || '💖 I gave!');
+    const ways = obj(s.ways);
+    el('shakeBtn').classList.toggle('hidden', !s.cheers || !ways.shake || !motionOk());
+    el('shakeBtn').textContent = '📱 Shake to cheer: ' + (shakeOn ? 'on' : 'off'); el('shakeBtn').setAttribute('aria-pressed', String(shakeOn));
+    const tips = [];
+    if (s.cheers) tips.push('Gave? Tap the button: the lights sparkle for you.' + (Number.isFinite(s.cheerCount) && s.cheerCount > 0 ? ' 💖 ' + s.cheerCount + ' cheer' + (s.cheerCount === 1 ? '' : 's') + ' tonight.' : ''));
+    if (ways.body && obj(s.sensor).ok) tips.push('🧍 Or take a step towards the lights.');
+    el('cheerHint').textContent = tips.join(' ');
+    say(txt(s.message));
+  };
+  tickGame = () => {
+    const b = el('cheer');
+    if (b && waitLeft() >= 0 && status.cheers) {
+      const left = waitLeft(), want = left > 0 ? (Date.now() < thanksUntil ? '💖 Thank you! ✨' : '💖 Again in ' + left + ' s') : (txt(obj(status.words).cheer) || '💖 I gave!');
+      if (b.textContent !== want) { b.textContent = want; b.disabled = !app || left > 0 || status.phase === 'unconfigured'; b.classList.toggle('done', left > 0); }
+    }
+    return '';
+  };
+
+  function render() {
+    draw();
+    el('timer').textContent = tickGame() || '';
+    const n = app && status.notices && status.notices[app.clientId];
+    if (n && n !== lastNoteText) { lastNoteText = n; lastNoteAt = Date.now(); el('note').textContent = n; }
+    if (!n) lastNoteText = '';
+    if (Date.now() - lastNoteAt > 5000) el('note').textContent = '';
+  }
+  function init() {
+    app = EZApp.connect();
+    app.onStatus((s, snap) => {
+      if (!s) return;
+      if (snap && typeof snap.at === 'number') skew = snap.at - Date.now();
+      const old = status; status = s; onStatus(old, s);
+      render();
+    });
+    app.ready.then(render).catch((e) => say('Could not reach the player: ' + e.message));
+    setInterval(() => { el('timer').textContent = tickGame() || ''; }, 250);
+    // a game waiting for players: this phone says it is still here every few seconds, so a phone that was closed is
+    // taken out instead of keeping the game waiting
+    const hereNow = () => { if (['waiting', 'lobby'].includes(status.phase) && document.visibilityState !== 'hidden') send({ type: 'here' }); };
+    setInterval(hereNow, 5000);
+    document.addEventListener('visibilitychange', hereNow);
+    render();
+  }
+  // The player serves the SDK next to every app page, on the LAN and through the cloud.
+  const sdk = document.createElement('script');
+  sdk.src = '_sdk.js';
+  sdk.onload = () => { init(); const ac = document.createElement('script'); ac.src = 'access.js'; document.head.appendChild(ac); };   // + the "Access" note
+  sdk.onerror = () => say('Could not load the app SDK.');
+  document.head.appendChild(sdk);
+</script>
+</body>
+</html>

@@ -6,7 +6,7 @@
  * generic config/index.html) to replace it with _src/agenda.html, filled in with
  *   - the app's name and icon (from ezapp.json, so a theme pack's own name shows),
  *   - the colours of theme.mjs (const THEME),
- *   - the rules of plan.mjs (the "//@include plan.mjs" line, its "export " words removed).
+ *   - the rules of plan.mjs and auto.mjs (each "//@include <file>.mjs" line, its "export " words and "import" lines removed).
  *
  *   node _src/config.mjs [app folder]        (default: the folder above this file)
  */
@@ -21,12 +21,12 @@ const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 const man = JSON.parse(read('ezapp.json'));
 const { THEME } = await import(pathToFileURL(path.join(dir, 'theme.mjs')).href);
 const theme = { accent: THEME.accent, cols: THEME.cols };
-const plan = read('plan.mjs').replace(/^\/\/ This code is.*\n/gm, '').replace(/^export /gm, '');
+const inline = (f) => read(f).replace(/^\/\/ This code is.*\n/gm, '').replace(/^import .*\n/gm, '').replace(/^export /gm, '');
 let html = read('_src/agenda.html')
     .replace(/<title>[^<]*<\/title>/, `<title>${esc(man.name)} settings</title>`)
     .replace(/<h1>[^<]*<\/h1>/, `<h1>${esc(man.icon ?? '')} ${esc(man.name)} settings</h1>`)
     .replace(/const THEME = \{\};/, () => `const THEME = ${JSON.stringify(theme)};`)
-    .replace(/^[ \t]*\/\/@include plan\.mjs[ \t]*$/m, () => plan);
+    .replace(/^[ \t]*\/\/@include ([\w-]+\.mjs)[ \t]*$/gm, (_, f) => inline(f));
 fs.mkdirSync(path.join(dir, 'config'), { recursive: true });
 fs.writeFileSync(path.join(dir, 'config/index.html'), html);
 console.log('settings page written', path.join(dir, 'config/index.html'));

@@ -1,0 +1,17 @@
+<div class="panel" id="lobby">
+  <div class="big" id="head" style="font-size:24px"></div>
+  <div class="hint" id="info"></div>
+  <div class="line" id="line"></div>
+  <button class="btn" id="join" type="button">🎧 Turn on the decks</button>
+  <button class="btn ghost hidden" id="leave" type="button">Leave the line</button>
+</div>
+<div class="panel hidden" id="deck">
+  <div class="top"><div class="big" id="left"></div><div class="lamp" id="lamp" aria-hidden="true"></div><div class="bpm" id="bpmShow"></div><button class="btn ghost" id="done" type="button">I'm done</button></div>
+  <div class="pads" id="pads"></div>
+  <div class="sw" id="cols"></div>
+  <label for="int">⚡ Intensity</label>
+  <input type="range" id="int" min="0" max="100" value="70" aria-label="Intensity">
+  <div class="strip" id="strip" role="slider" aria-label="Sweep the colour across the lights" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span id="knob"></span>↔ Slide here to sweep the colour</div>
+  <div class="row3"><button class="btn ghost" id="tap" type="button">🥁 Tap tempo</button><button class="btn ghost hidden" id="moves" type="button" aria-pressed="false">📱 Moves: off</button><button class="btn ghost hidden" id="bodyBtn" type="button" aria-pressed="false">🧍 Body: off</button></div>
+  <div class="hint" id="deckHint"></div>
+</div>

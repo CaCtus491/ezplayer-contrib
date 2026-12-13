@@ -1,0 +1,14 @@
+  .kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .kinds button { min-height: 56px; border-radius: 14px; border: 2px solid var(--line); background: var(--raise); color: var(--text); font: 700 15px/1.2 system-ui, sans-serif; cursor: pointer; }
+  .kinds button[aria-pressed="true"] { border-color: var(--accent); background: #3a2f12; }
+  .kinds button span { display: block; font-size: 22px; }
+  .sw { display: flex; flex-wrap: wrap; gap: 8px; }
+  .sw button { width: 44px; height: 44px; border-radius: 50%; border: 3px solid transparent; cursor: pointer; }
+  .sw button[aria-pressed="true"] { border-color: #fff; outline: 2px solid #000; }
+  #map { width: 100%; border-radius: 12px; background: #050a1e; touch-action: none; image-rendering: auto; cursor: crosshair; }
+  #map:focus-visible { outline: 3px solid var(--accent); }
+  .hint { color: var(--dim); font-size: 14px; text-align: center; }
+  .booktitle { font-weight: 800; text-align: center; }
+  .names { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+  .names span { background: var(--raise); border-radius: 999px; padding: 6px 12px; font-weight: 700; font-size: 15px; }
+  .names .empty { color: var(--dim); background: none; font-weight: 400; }

@@ -76,7 +76,7 @@ export class Game {
         if (left > 0) return `You can write again in ${left} s.`;
         const name = plain(cleanName(d.name, '')).trim();
         if (!name) return 'Write your name first.';
-        const t = plain(String(d.text ?? '')).replace(/\s+/g, ' ').trim().slice(0, 40);
+        const t = plain(typeof d.text === 'string' ? d.text : '').replace(/\s+/g, ' ').trim().slice(0, 40);
         if (!t) return 'Write a few words first.';
         if (!this.s.free && !presetsOf(this.s).includes(t)) return 'Pick one of the notes.';
         if (isBad(name) || isBad(t)) return 'That cannot go in the book.';

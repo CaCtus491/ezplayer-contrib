@@ -3,7 +3,8 @@
 *Made by Gregório Ribeiro (coristina).*
 
 Checkers (draughts, "Damas") on a matrix of the show, played from phones: against the computer (easy, normal or hard)
-or against a friend whose phone joins from the same page. Anyone else who opens the page watches the game.
+or against a friend whose phone joins from the same page. Three rule sets: 8 x 8 international/Portuguese, 8 x 8
+simple/English and international draughts on a 10 x 10 board. Anyone else who opens the page watches the game.
 
 ## Install
 
@@ -26,7 +27,9 @@ shows it. It also carries the moves allowed now (`steps`), so the phone needs no
 
 ## Configure
 
-- **Matrix**: any model at least 8 x 8 pixels (one pixel per square, no border). On bigger matrices the squares grow
+- **Matrix**: any model at least 8 x 8 pixels (one pixel per square, no border); the 10 x 10 game needs at least
+  10 x 10 pixels (one pixel per square; 20 x 20 for 2 x 2 squares with round pieces, 30 x 30 for 3 x 3), and on a
+  matrix under 10 pixels either way the 8 x 8 international game is played instead. On bigger matrices the squares grow
   as big as fit, centred: from 2 x 2 squares the pieces are drawn as discs, kings get a gold dot and, on big squares,
   a gold crown; a bar beside the board (or above and below it on a tall matrix) pulses in the colour of whose turn it is.
 - **Rules**:
@@ -36,15 +39,27 @@ shows it. It also carries the moves allowed now (`steps`), so the phone needs no
     capture is not crowned.
   - *Simple / English style*: men move and capture forward only, kings move and capture one square in any direction,
     capturing is a must (any capture), and a man crowned while capturing stops there.
-  - In both a piece keeps jumping while it can (several pieces in one turn), and the jumped pieces are taken off at the
+  - *International 10 x 10* (the international draughts of the FMJD): a 10 x 10 board, 20 men each on the dark
+    squares of the first 4 rows, player 1 (white's role, at the bottom) moves first. Men move one square diagonally
+    forward and capture forwards and backwards; kings fly (move and capture along any distance of a diagonal); capturing
+    is a must and the sequence that takes the most pieces must be played (a king counts as one piece, like a man); the
+    jumped pieces are taken off only at the end of the move, and a piece cannot be jumped twice (the Turkish strike);
+    a man that passes the far row in the middle of a capture and does not end there stays a man. Its draws replace the
+    setting below: the same position three times with the same player to move; 25 moves each with only kings moving
+    and no capture (the phone counts them); a lone king against three pieces with a king among them: 16 moves each;
+    against one or two pieces with a king: 5 moves each.
+  - In all of them a piece keeps jumping while it can (several pieces in one turn), and the jumped pieces are taken off at the
     end of the move (a piece cannot be jumped twice).
+- **Let the player pick the rules on the phone** (off): the one who starts a game picks 8 x 8 international, 8 x 8 simple
+  or 10 x 10 international (the rules above are offered first); off, every game uses the rules above.
 - **Colours** of player 1 (red, moves first, starts at the bottom), player 2 or the computer (white, at the top), the
   dark squares (green) and the light squares (deep red).
 - **Against the computer** and/or **a friend**, and the computer **levels**: easy looks 2 moves ahead and sometimes
   plays at random, normal 4, hard 7 (all with alpha-beta and captures followed to the end). The computer thinks a slice
-  of at most 25 ms per frame, never more than 2.5 s in all, so the lights and the phones never stall.
+  of at most 25 ms per frame, never more than 2.5 s in all, so the lights and the phones never stall. The same on the
+  10 x 10 board (it then looks less far in the same time).
 - **Seconds for a move** (60; running out loses), **to wait for a friend** (90), **of party at the end** (8) and
-  **a draw after this many moves without a capture** (50, both players' moves counted).
+  **a draw after this many moves without a capture** (50, both players' moves counted; the 8 x 8 games).
 - **Frames per second** and **brightness**.
 
 ## Play
@@ -63,8 +78,9 @@ the matrix goes back to the show.
 
 ## Events
 
-The page sends `new` (`mode`, `level`, `name`), `join` (`name`), `pick` (`sq` 0-63 or -1, `game`, `n`), `move`
-(`from`, `to`: one landing, `game`, `n`), `quit`. Squares are numbered row by row from the top left.
+The page sends `new` (`mode`, `level`, `rules`: taken only when the settings let the player pick, `name`), `join`
+(`name`), `pick` (`sq` 0-63, 0-99 on the 10 x 10 board, or -1, `game`, `n`), `move` (`from`, `to`: one landing, `game`,
+`n`), `quit`. Squares are numbered row by row from the top left; the status's `board` has 64 or 100 squares.
 
 ## When someone wins or loses
 
@@ -93,3 +109,7 @@ or a player leaving does nothing.
   multi-jump captures step by step on the phone, the computer at three levels, a friend's phone, watching phones, the
   turn timer, the draw rule, and the shared parts of the other games (When someone wins or loses, statistics, the
   projector or screen display, Access).
+- **Version 2:** international draughts on a 10 x 10 board (FMJD rules: 20 men each, flying kings, the most pieces
+  must be taken, the Turkish strike, no crowning in the middle of a capture, and its draws: threefold repetition,
+  25 king moves each, the short endings of a lone king), as a third choice of the Rules setting, and an option to let
+  the player pick the rules on the phone. The 8 x 8 games and settings saved before play exactly as before.

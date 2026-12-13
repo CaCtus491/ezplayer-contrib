@@ -44,6 +44,8 @@ player; the lease is only open while something is on the lights), `main.mjs`.
 
 ## Changes
 
+- **Version 14:** bug fix: a note's words are only taken when the phone sends text (a phone sending something else no longer puts "[object Object]" or "NaN" in the book).
+
 - **Version 4:** 📊 statistics: each use by a visitor is reported to the host panel, which keeps them night by night (the most used apps of the night).
 
 - **Version 3:** bug fixes: no request to EZPlayer can freeze the game any more (each has a time limit, and the lease is opened again when frames are refused), and an error in one frame starts the game again instead of stopping the app; the word filter no longer blocks normal sentences ("as", "às", "kkkkk", "Nigeria"…) and catches "f*ck", "sh|t", "fu ck"; the book is never overwritten with an empty one when the player was not ready at start; faster: the book is not filtered again every frame. The overlay leases stay exclusive (PR #21).

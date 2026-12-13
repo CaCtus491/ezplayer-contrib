@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0d0a16">
+<title>Chess</title>
+<style>
+  :root { color-scheme: dark; --bg: #0d0a16; --panel: #1a1428; --raise: #261d3a; --line: #3a2d52; --text: #fff; --dim: #bfb3d4; --accent: #ffc83c; --c1: #ff2a2a; --c2: #2a7bff; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); font: 16px/1.4 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  body { display: flex; flex-direction: column; align-items: center; padding: 12px 14px 24px; gap: 12px; min-height: 100dvh; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+  h1 { margin: 4px 0 0; font-size: 24px; text-align: center; }
+  .panel { width: 100%; max-width: 420px; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  label { color: var(--dim); font-size: 14px; }
+  input[type=text] { width: 100%; font: inherit; font-size: 18px; color: var(--text); background: var(--raise); border: 1px solid var(--line); border-radius: 12px; padding: 12px; user-select: text; -webkit-user-select: text; }
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+  .seg button, .grid button { min-height: 48px; border-radius: 12px; border: 2px solid var(--line); background: var(--raise); color: var(--text); font: 700 15px/1.2 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; cursor: pointer; }
+  .seg button[aria-pressed="true"] { border-color: var(--accent); background: #3a2f12; }
+  .btn { min-height: 54px; border-radius: 14px; border: 0; background: var(--accent); color: #1a1200; font: 800 18px/1 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; cursor: pointer; width: 100%; }
+  .btn.ghost { background: var(--raise); color: var(--text); border: 1px solid var(--line); min-height: 44px; font-size: 15px; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  #msg { text-align: center; font-weight: 700; font-size: 18px; min-height: 26px; max-width: 420px; }
+  #note { text-align: center; color: #ff9a9a; min-height: 20px; font-size: 15px; max-width: 420px; }
+  #timer { text-align: center; color: var(--dim); font-size: 14px; min-height: 18px; }
+  .panel, #msg, #note, button { overflow-wrap: anywhere; }   /* a long word (a name, a note) wraps instead of widening the page */
+  .players { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; }
+  .players span { flex: 1; text-align: center; padding: 6px; border-radius: 10px; border: 2px solid transparent; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .players span.turn { border-color: var(--accent); }
+  .big { text-align: center; font: 900 34px/1.1 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  .hidden { display: none !important; }
+  .board { display: grid; grid-template-columns: repeat(8, 1fr); background: #111; padding: 4px; border-radius: 12px; width: 100%; touch-action: manipulation; }
+  .board div { aspect-ratio: 1; position: relative; display: flex; align-items: center; justify-content: center; background: var(--sl); }
+  .board div.d { background: var(--sd); }
+  .board div.last { box-shadow: inset 0 0 0 100px rgba(255, 210, 60, .38); }
+  .board div.chk { background: radial-gradient(circle, #ff3030 0%, #c00000 55%, transparent 80%), var(--sd); }
+  .board div.tgt::after { content: ''; position: absolute; width: 30%; height: 30%; border-radius: 50%; background: #50e6ff; opacity: .9; animation: pulse 1s infinite; }
+  .board div.tgt.occ::after { width: auto; height: auto; inset: 3px; background: none; border: 4px solid #50e6ff; border-radius: 50%; }
+  .board div.can::before { content: ''; position: absolute; inset: 2px; border: 2px dashed rgba(80, 230, 255, .55); border-radius: 4px; }
+  .board div.sel { box-shadow: inset 0 0 0 4px #50e6ff; }
+  .board div .co { position: absolute; font: 700 10px/1 system-ui, sans-serif; color: rgba(0, 0, 0, .55); pointer-events: none; }
+  .board div.d .co { color: rgba(255, 255, 255, .6); }
+  .board div .co.f { right: 2px; bottom: 1px; } .board div .co.r { left: 2px; top: 2px; }
+  .board i { font: 400 min(9.5vw, 42px)/1 'Segoe UI Symbol', 'Noto Sans Symbols 2', 'DejaVu Sans', system-ui, sans-serif; font-style: normal; pointer-events: none; z-index: 1; }
+  .board i.pw { color: #fff; text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 1px #000; }
+  .board i.pb { color: #111; text-shadow: 0 0 2px #fff, 0 0 1px #fff; }
+  .board.can div { cursor: pointer; }
+  .side { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 700; }
+  .side .who { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 4px 8px; border-radius: 10px; border: 2px solid transparent; }
+  .side .who.turn { border-color: var(--accent); }
+  .side .clk { font: 800 22px/1 ui-monospace, Consolas, monospace; padding: 6px 10px; border-radius: 10px; background: var(--raise); min-width: 78px; text-align: center; }
+  .side .clk.run { background: var(--accent); color: #1a1200; }
+  .side .clk.low { background: #c62828; color: #fff; }
+  .caps { min-height: 22px; font-size: 20px; line-height: 1; letter-spacing: 1px; color: var(--dim); }
+  .caps b { font-size: 14px; margin-left: 6px; color: var(--accent); }
+  .promo { display: grid; grid-template-columns: repeat(4, 1fr) 0.8fr; gap: 6px; }
+  .promo button { min-height: 60px; border-radius: 12px; border: 2px solid var(--accent); background: var(--raise); color: var(--text); font-size: 38px; cursor: pointer; }
+  .promo button.no { font-size: 16px; border-color: var(--line); }
+  .ask { text-align: center; font-weight: 700; color: var(--accent); }
+  .moves { max-height: 150px; overflow-y: auto; display: grid; grid-template-columns: 2.6em 1fr 1fr; gap: 2px 8px; font: 15px/1.35 ui-monospace, Consolas, monospace; background: var(--raise); border-radius: 10px; padding: 8px; user-select: text; }
+  .moves span.no { color: var(--dim); text-align: right; }
+  .moves:empty { display: none; }
+  .rules { text-align: center; color: var(--dim); font-size: 13px; }
+  @keyframes pulse { 50% { opacity: .3; } }
+
+</style>
+</head>
+<body>
+<h1>♟️ Chess</h1>
+<div class="panel" id="namePanel">
+  <label for="name">Your name</label>
+  <input type="text" id="name" maxlength="16" placeholder="Your name" autocomplete="off">
+</div>
+<div class="panel" id="setup">
+  <label>Play against</label>
+  <div class="seg" id="modes"></div>
+  <div id="levelBox"><label>How hard</label><div class="seg" id="levels"></div></div>
+  <label>Your pieces</label>
+  <div class="seg" id="sides"></div>
+  <button class="btn" id="go" disabled>New game</button>
+  <button class="btn hidden" id="join">Join the game</button>
+</div>
+<div class="panel hidden" id="play">
+  <div class="side"><span class="who" id="topWho"></span><span class="clk hidden" id="topClk"></span></div>
+  <div class="caps" id="topCaps"></div>
+  <div class="board" id="board" role="grid" aria-label="Chess board"></div>
+  <div class="caps" id="botCaps"></div>
+  <div class="side"><span class="who" id="botWho"></span><span class="clk hidden" id="botClk"></span></div>
+  <div class="hidden" id="promoBox"><div class="ask">Your pawn becomes…</div><div class="promo" id="promo"></div></div>
+  <div class="hidden" id="drawBox"><div class="ask" id="drawText"></div><div class="seg"><button type="button" id="drawYes">🤝 Accept the draw</button><button type="button" id="drawNo">No, play on</button></div></div>
+  <div class="seg hidden" id="acts"><button type="button" id="offer">🤝 Offer a draw</button><button type="button" id="resign">🏳️ Resign</button></div>
+  <div class="moves" id="moves" aria-label="Moves"></div>
+  <div class="rules" id="rules"></div>
+  <button class="btn ghost hidden" id="quit">Leave the game</button>
+</div>
+
+<div id="timer"></div>
+<div id="msg">Connecting...</div>
+<div id="note"></div>
+<script>
+  const el = (id) => document.getElementById(id);
+  let app = null, status = { phase: 'idle', players: [] }, skew = 0, lastNoteText = '', lastNoteAt = 0;
+  try { el('name').value = localStorage.getItem('spName') || ''; } catch (e) {}
+  el('name').addEventListener('input', () => { try { localStorage.setItem('spName', el('name').value); } catch (e) {} });
+  const myName = () => el('name').value.trim();
+  const me = () => (app && (status.players || []).find((p) => p.id === app.clientId)) || null;
+  const meIndex = () => (app ? (status.players || []).findIndex((p) => p.id === app.clientId) : -1);
+  const nowMs = () => Date.now() + skew;
+  const say = (t) => { el('msg').textContent = t; };
+  const send = (o) => (app ? app.send(o).catch((e) => { el('note').textContent = 'Could not send: ' + e.message; lastNoteAt = Date.now(); }) : Promise.resolve());
+  function seg(box, list, cur, set) {
+    box.replaceChildren(...list.map(([v, t]) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.setAttribute('aria-pressed', String(v === cur));
+      b.addEventListener('click', () => { set(v); render(); }); return b;
+    }));
+  }
+  const secsLeft = (at) => Math.max(0, Math.ceil((at - nowMs()) / 1000));
+  let draw = () => {}, tickGame = () => '', onStatus = () => {};
+// This code is copyrighted.  The copyright holder is determined as documented in the Github repository history.
+// This code is licensed under the Affero General Public License, version 3.0 or later.  Other licenses may be available from the copyright holders.
+
+// The theme of this app: empty for Christmas (its own colours and words, written in game.mjs and the page). A theme pack
+// puts its own here:
+//   colors      the default colours on the lights: [white pieces, black pieces, light squares, dark squares] (rrggbb)
+//   kindColours the colour of each kind of piece on the lights (the dot of a small piece, the accent of a drawn one):
+//               { K: king, Q: queen, R: rook, B: bishop, N: knight } (rrggbb)
+//   lastColour, checkColour, pickColour   the last move's squares, a king in check (flashing), the picked piece and
+//               where it can go
+//   phoneSquares [light, dark] the squares of the board on the phones (rrggbb)
+//   white, black  the names of the two sides (White, Black)
+//   cpu / cpuThe / cpuIcon  the computer's name; idle (the words between games); youWin (a phone that won)
+//   back        what falls in the party at the end: confetti, petals, bubbles, bats, leaves, stars or snow (none: the
+//               Christmas twinkle only)
+//   winText / loseText  the end words' defaults ("When someone wins or loses")
+//   endings     how a game ends, in words: { checkmate, stalemate, repetition, fifty, material, resigned, time, timeDraw,
+//               agreed, left } ({name} is the player's name where it fits)
+const THEME = {};
+
+  const LOOK = { cpuThe: THEME.cpuThe || 'The computer', cpuIcon: THEME.cpuIcon || '🤖', youWin: THEME.youWin || '🎉 You win! Watch the lights!',
+    sides: [THEME.white || 'White', THEME.black || 'Black'], squares: THEME.phoneSquares || ['eadbb8', '3f7a4a'] };
+  document.documentElement.style.setProperty('--sl', '#' + LOOK.squares[0]);
+  document.documentElement.style.setProperty('--sd', '#' + LOOK.squares[1]);
+  const GLYPH = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' }, VS = '︎';   // the text form, never the emoji
+  const NAMES = { k: 'king', q: 'queen', r: 'rook', b: 'bishop', n: 'knight', p: 'pawn' }, WORTH = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+  const choice = { mode: 'cpu', level: 'normal', side: 'w' };
+  const buzz = (ms) => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
+  const sqName = (sq) => 'abcdefgh'[sq & 7] + (8 - (sq >> 3));
+  let flip = false;   // this phone sees the board from black's side
+  const sqOf = (i) => (flip ? 63 - i : i);
+  const cells = [...Array(64)].map((_, i) => {
+    const d = document.createElement('div'); d.setAttribute('role', 'gridcell');
+    d.addEventListener('click', () => tap(sqOf(i))); el('board').append(d); return d;
+  });
+  let sel = -1, selFor = '';   // the piece picked on this phone, for the board it was picked on
+  let pend = null;   // a move sent and not yet confirmed: { game, n, at }; the board stays locked until the app answers
+  let promoFor = null;   // a pawn reaching the far row: { from, to, key } while the phone asks what it becomes
+  let resignArm = 0;
+  function myTurn() { const i = meIndex(); return !pend && i >= 0 && status.phase === 'playing' && status.turn === i; }
+  const stepsNow = () => (status.steps ? String(status.steps).split(',').map((x) => { const p = /p$/.test(x), [f, t] = x.replace(/p$/, '').split('-').map(Number); return [f, t, p]; }) : []);
+  const boardKey = () => status.game + ':' + status.n;
+  const pieceAt = (k) => { const c = String(status.board || '')[k] || '.'; return c === '.' ? null : { w: c === c.toUpperCase(), t: c.toLowerCase() }; };
+  function sendMove(from, to, promo) {
+    buzz(25);
+    pend = { game: status.game, n: status.n, at: Date.now() };
+    send({ type: 'move', from: from, to: to, promo: promo || '', game: status.game, n: status.n }).then(() => { if (pend && Date.now() - pend.at > 3000) pend = null; });
+    sel = -1; promoFor = null; render();
+  }
+  function tap(k) {
+    if (!myTurn()) return;
+    if (selFor !== boardKey()) { sel = -1; promoFor = null; }
+    const st = stepsNow();
+    const go = sel >= 0 && st.find(([f, t]) => f === sel && t === k);
+    if (go) {
+      if (go[2]) { promoFor = { from: sel, to: k, key: boardKey() }; buzz(12); render(); return; }
+      sendMove(sel, k, ''); return;
+    }
+    promoFor = null;
+    const p = pieceAt(k), mine = p && p.w === (meIndex() === 0);
+    if (mine) {
+      buzz(12);
+      sel = st.some(([f]) => f === k) ? k : -1; selFor = boardKey();
+      send({ type: 'pick', sq: k, game: status.game, n: status.n });
+    } else if (sel >= 0) { sel = -1; send({ type: 'pick', sq: -1, game: status.game, n: status.n }); }
+    render();
+  }
+  // a status from before the move (it crossed the move on its way) does not unlock the board; a newer one, or a refusal, does
+  const settle = (s) => { if (!pend) return; const refused = app && s.notices && s.notices[app.clientId];
+    if (refused || s.game !== pend.game || s.n !== pend.n || s.phase !== 'playing' || Date.now() - pend.at > 4000) pend = null; };
+  const glyph = (t, w) => { const i = document.createElement('i'); i.className = w ? 'pw' : 'pb'; i.textContent = GLYPH[t] + VS; return i; };
+  const clockText = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  function clocks() {
+    const s = status, on = s.clock > 0 && (s.phase === 'playing' || s.phase === 'finished') && Array.isArray(s.clocks);
+    const bottom = flip ? 1 : 0;
+    [['botClk', bottom], ['topClk', 1 - bottom]].forEach(([id, i]) => {
+      const c = el(id); c.classList.toggle('hidden', !on); if (!on) return;
+      const run = s.phase === 'playing' && s.turn === i && s.clockEndsAt;
+      const ms = run ? s.clockEndsAt - nowMs() : +s.clocks[i] || 0;
+      c.textContent = clockText(ms); c.className = 'clk' + (run ? ' run' : '') + (ms < 20000 ? ' low' : '');
+    });
+  }
+  function caps(box, i) {
+    const s = status, t = String((s.taken || [])[i] || ''), other = String((s.taken || [])[1 - i] || '');
+    const worth = (x) => [...x].reduce((a, c) => a + (WORTH[c] || 0), 0), up = worth(t) - worth(other);
+    const order = 'qrbnp';
+    box.replaceChildren(...[...t].sort((a, b) => order.indexOf(a) - order.indexOf(b)).map((c) => { const g = glyph(c, i === 1); g.style.fontSize = '20px'; return g; }));
+    if (up > 0) { const b = document.createElement('b'); b.textContent = '+' + up; box.append(b); }
+  }
+  draw = () => {
+    const s = status, m = me(), i = meIndex();
+    const modes = [s.cpu !== false && ['cpu', LOOK.cpuIcon + ' ' + LOOK.cpuThe], s.friend !== false && ['friend', '🧑‍🤝‍🧑 A friend']].filter(Boolean);
+    if (!modes.some(([v]) => v === choice.mode) && modes.length) choice.mode = modes[0][0];
+    seg(el('modes'), modes, choice.mode, (v) => { choice.mode = v; });
+    const levels = (s.levels || ['easy', 'normal', 'hard']).map((l) => [l, { easy: '😊 Easy', normal: '🙂 Normal', hard: '😈 Hard' }[l] || l]);
+    if (!levels.some(([v]) => v === choice.level) && levels.length) choice.level = levels[Math.min(1, levels.length - 1)][0];
+    seg(el('levels'), levels, choice.level, (v) => { choice.level = v; });
+    seg(el('sides'), [['w', '♔' + VS + ' ' + LOOK.sides[0]], ['b', '♚' + VS + ' ' + LOOK.sides[1]], ['any', '🎲 Either']], choice.side, (v) => { choice.side = v; });
+    el('levelBox').classList.toggle('hidden', choice.mode !== 'cpu');
+    const busy = s.phase === 'waiting' || s.phase === 'playing';
+    el('go').disabled = !app || busy || s.phase === 'unconfigured';
+    el('go').textContent = s.phase === 'finished' ? 'Play again' : 'New game';
+    el('join').classList.toggle('hidden', !(s.phase === 'waiting' && !m));
+    el('go').classList.toggle('hidden', s.phase === 'waiting' && !m);
+    el('setup').classList.toggle('hidden', !!m && busy);
+    el('quit').classList.toggle('hidden', !(m && s.phase === 'waiting'));
+    el('play').classList.toggle('hidden', s.phase === 'idle' || s.phase === 'unconfigured');
+    const on = s.phase === 'playing' || s.phase === 'finished';
+    flip = on && i === 1;
+    const ps = s.players || [], bottom = flip ? 1 : 0;
+    const who = (k) => { const p = on ? ps[k] : ps[0] && k === 0 ? ps[0] : null; return (k ? '♚' : '♔') + VS + ' ' + (p ? (p.id === 'cpu' ? LOOK.cpuThe : p.name) + (app && p.id === app.clientId ? ' (you)' : '') : s.phase === 'waiting' ? 'waiting…' : LOOK.sides[k]); };
+    [['botWho', bottom], ['topWho', 1 - bottom]].forEach(([id, k]) => { el(id).textContent = who(k); el(id).classList.toggle('turn', s.phase === 'playing' && s.turn === k); });
+    caps(el('botCaps'), bottom); caps(el('topCaps'), 1 - bottom);
+    clocks();
+    // the board
+    const mine = myTurn(), st = mine ? stepsNow() : [];
+    if (selFor !== boardKey()) { sel = -1; promoFor = null; }
+    const from = mine ? sel : s.sel;
+    const tg = new Set((mine ? st.filter(([f]) => f === from).map(([, t]) => t) : []));
+    const movable = new Set(mine && sel < 0 ? st.map(([f]) => f) : []);
+    const last = new Set(Array.isArray(s.last) ? s.last : []);
+    cells.forEach((d, n) => {
+      const k = sqOf(n), r = k >> 3, c = k & 7, p = pieceAt(k);
+      d.className = ((r + c) % 2 ? 'd' : '') + (last.has(k) ? ' last' : '') + (k === s.check && p && p.t === 'k' ? ' chk' : '') + (tg.has(k) ? ' tgt' + (p ? ' occ' : '') : '')
+        + (movable.has(k) ? ' can' : '') + (k === from && p ? ' sel' : '');
+      const kids = [];
+      if (n >= 56) { const f = document.createElement('span'); f.className = 'co f'; f.textContent = 'abcdefgh'[c]; kids.push(f); }
+      if (n % 8 === 0) { const f = document.createElement('span'); f.className = 'co r'; f.textContent = String(8 - r); kids.push(f); }
+      if (p) kids.push(glyph(p.t, p.w));
+      const key = (p ? (p.w ? 'w' : 'b') + p.t : '') + '|' + n;
+      if (d.dataset.k !== key) { d.dataset.k = key; d.replaceChildren(...kids); }
+      d.setAttribute('aria-label', sqName(k) + (p ? ', ' + (p.w ? 'white ' : 'black ') + NAMES[p.t] : ''));
+    });
+    el('board').classList.toggle('can', mine);
+    // promotion, a draw offer, the buttons
+    const promoOn = mine && promoFor && promoFor.key === boardKey();
+    el('promoBox').classList.toggle('hidden', !promoOn);
+    if (promoOn) el('promo').replaceChildren(...['q', 'r', 'b', 'n'].map((t) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = GLYPH[t] + VS; b.setAttribute('aria-label', NAMES[t]);
+      b.addEventListener('click', () => sendMove(promoFor.from, promoFor.to, t)); return b;
+    }).concat((() => { const b = document.createElement('button'); b.type = 'button'; b.className = 'no'; b.textContent = '✖'; b.setAttribute('aria-label', 'Cancel');
+      b.addEventListener('click', () => { promoFor = null; render(); }); return b; })()));
+    const playing = s.phase === 'playing' && i >= 0;
+    const asked = playing && s.drawOffer === 1 - i;
+    el('drawBox').classList.toggle('hidden', !asked);
+    if (asked) el('drawText').textContent = ((ps[1 - i] || {}).name || 'The other player') + ' offers a draw.';
+    el('acts').classList.toggle('hidden', !playing);
+    el('offer').disabled = s.drawOffer === i;
+    el('offer').textContent = s.drawOffer === i ? '🤝 Draw offered' : '🤝 Offer a draw';
+    if (resignArm && Date.now() - resignArm > 3000) resignArm = 0;
+    el('resign').textContent = resignArm ? 'Tap again to resign' : '🏳️ Resign';
+    // the moves written down
+    const mv = Array.isArray(s.moves) ? s.moves : [], box = el('moves'), was = box.dataset.n;
+    if (was !== String(mv.length) + ':' + s.game) {
+      box.dataset.n = String(mv.length) + ':' + s.game;
+      const out = [];
+      for (let k = 0; k < mv.length; k += 2) {
+        const no = document.createElement('span'); no.className = 'no'; no.textContent = (k / 2 + 1) + '.';
+        const a = document.createElement('span'); a.textContent = String(mv[k]);
+        const b = document.createElement('span'); b.textContent = mv[k + 1] !== undefined ? String(mv[k + 1]) : '';
+        out.push(no, a, b);
+      }
+      box.replaceChildren(...out); box.scrollTop = box.scrollHeight;
+    }
+    el('rules').textContent = s.phase === 'playing' || s.phase === 'finished' ? (s.clock > 0 ? s.clock + ' minutes each' : 'A time limit for each move') + (s.mode === 'cpu' && s.level ? ' · ' + LOOK.cpuThe + ': ' + s.level : '') : '';
+    let t = s.message || '';
+    if (s.phase === 'playing' && m) {
+      const chk = s.check >= 0 ? 'Check! ' : '';
+      t = mine ? chk + (promoOn ? 'Pick what your pawn becomes.' : sel >= 0 ? 'Now tap where it goes.' : 'Your turn! Tap one of your pieces.')
+        : (ps[s.turn] || {}).id === 'cpu' ? LOOK.cpuThe + ' is thinking…' : 'Waiting for ' + ((ps[s.turn] || {}).name || 'the other player') + '…';
+    }
+    if (s.phase === 'finished' && m) t = s.winner === 3 ? '🤝 ' + s.message : s.winner === i + 1 ? LOOK.youWin + ' ' + (s.reason || '') : '😅 ' + s.message;
+    if (s.phase === 'waiting' && m) t = 'Waiting for a friend: ask them to open this page and tap Join.';
+    say(t);
+  };
+  tickGame = () => {
+    clocks();
+    return status.phase === 'playing' && !(status.clock > 0) && status.turnEndsAt && ((status.players || [])[status.turn] || {}).id !== 'cpu' ? secsLeft(status.turnEndsAt) + ' s left for this move'
+      : status.phase === 'waiting' && status.waitEndsAt ? 'The game is open for ' + secsLeft(status.waitEndsAt) + ' s' : '';
+  };
+  let cheered = 0, turnSeen = '';
+  onStatus = (o, s) => {
+    settle(s); const i = meIndex();
+    if (s.phase === 'finished' && i >= 0 && s.winner === i + 1 && cheered !== s.game) { cheered = s.game; buzz([120, 80, 120, 80, 300]); }
+    const k = s.game + ':' + s.n; if (s.phase === 'playing' && i >= 0 && s.turn === i && turnSeen !== k) { turnSeen = k; buzz(s.check >= 0 ? [60, 60, 60] : 60); }
+  };
+  el('go').addEventListener('click', () => { el('go').disabled = true; buzz(15); send({ type: 'new', mode: choice.mode, level: choice.level, side: choice.side, name: myName() }); say('Starting…'); setTimeout(render, 1500); });
+  el('join').addEventListener('click', () => { buzz(15); send({ type: 'join', name: myName() }); say('Joining…'); });
+  el('quit').addEventListener('click', () => send({ type: 'quit' }));
+  el('offer').addEventListener('click', () => { buzz(15); send({ type: 'draw', act: 'offer', game: status.game }); });
+  el('drawYes').addEventListener('click', () => { buzz(15); send({ type: 'draw', act: 'accept', game: status.game }); });
+  el('drawNo').addEventListener('click', () => { send({ type: 'draw', act: 'decline', game: status.game }); });
+  el('resign').addEventListener('click', () => {
+    if (!resignArm) { resignArm = Date.now(); buzz(15); render(); setTimeout(render, 3100); return; }
+    resignArm = 0; buzz(40); send({ type: 'resign', game: status.game }); render();
+  });
+
+  function render() {
+    draw();
+    el('timer').textContent = tickGame() || '';
+    const n = app && status.notices && status.notices[app.clientId];
+    if (n && n !== lastNoteText) { lastNoteText = n; lastNoteAt = Date.now(); el('note').textContent = n; }
+    if (!n) lastNoteText = '';
+    if (Date.now() - lastNoteAt > 5000) el('note').textContent = '';
+  }
+  function init() {
+    app = EZApp.connect();
+    app.onStatus((s, snap) => {
+      if (!s) return;
+      if (snap && typeof snap.at === 'number') skew = snap.at - Date.now();
+      const old = status; status = s; onStatus(old, s);
+      render();
+    });
+    app.ready.then(render).catch((e) => say('Could not reach the player: ' + e.message));
+    setInterval(() => { el('timer').textContent = tickGame() || ''; }, 250);
+    // a game waiting for players: this phone says it is still here every few seconds, so a phone that was closed is
+    // taken out instead of keeping the game waiting
+    const hereNow = () => { if (['waiting', 'lobby'].includes(status.phase) && document.visibilityState !== 'hidden') send({ type: 'here' }); };
+    setInterval(hereNow, 5000);
+    document.addEventListener('visibilitychange', hereNow);
+    render();
+  }
+  // The player serves the SDK next to every app page, on the LAN and through the cloud.
+  const sdk = document.createElement('script');
+  sdk.src = '_sdk.js';
+  sdk.onload = () => { init(); const ac = document.createElement('script'); ac.src = 'access.js'; document.head.appendChild(ac); };   // + the "Access" note
+  sdk.onerror = () => say('Could not load the app SDK.');
+  document.head.appendChild(sdk);
+</script>
+</body>
+</html>
