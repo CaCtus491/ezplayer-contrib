@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>@TITLE@</title>
-<!-- The source of the host panel's settings page. _src/make_panel.mjs fills in @TITLE@, @ICON@, @ACCENT@ and DATA and
-     writes config/index.html; never edit config/index.html by hand. -->
+<!-- The source of the host panel's settings page. _src/make_panel.mjs fills in @TITLE@, @ICON@, @ACCENT@ and DATA, puts in
+     _src/projector.css, _src/projector.js, qr.mjs and projview.mjs, and writes config/index.html; never edit
+     config/index.html by hand. The same page opened as config/#projector is the 📽️ projector screen. -->
 <style>
   :root { color-scheme: dark; --bg: #0d0a16; --panel: #1a1428; --line: #3a2d52; --text: #fff; --dim: #bfb3d4; --accent: #@ACCENT@;
     --run: #39d353; --wait: #ffc83c; --bad: #ff4d4d; --off: #6f6585; --later: #2bb7ff; }
@@ -68,6 +69,7 @@
   .phone { font: inherit; font-size: 12px; font-weight: 600; color: var(--text); background: #2a2140; border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px; white-space: nowrap; cursor: pointer; }
   .phone i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; font-style: normal; }
   #log canvas { image-rendering: pixelated; border: 1px solid var(--line); border-radius: 4px; vertical-align: middle; background: #000; }
+/*@PROJCSS@*/
 </style>
 </head>
 <body>
@@ -85,6 +87,27 @@
   </div>
   <p class="hint">Switches on the apps of this theme and switches off the ShowPlay apps of the other themes. Other apps (this panel, the agenda, apps not from ShowPlay) are never touched.</p>
   <div id="plan" role="region" aria-live="polite"></div>
+
+  <h2>📽️ Projector screen</h2>
+  <div class="bar"><a class="btn" id="projOpen" href="#projector" target="_blank" rel="noopener">📽️ Open the projector screen</a></div>
+  <p class="hint">A big screen for a projector or a TV beside the lights: the app being played (its people, whose turn, the scores, the waiting line) with a big QR code to join, and the apps on tonight with their codes when nothing is played. Open it on the computer connected to the projector (usually the EZPlayer computer, over HDMI) at <b id="projLink"></b>, move the window to that display and press F11. It needs nothing else: it follows the show by itself.</p>
+  <details id="projBox">
+    <summary>Projector screen settings</summary>
+    <div class="grid">
+      <label for="pBase">The address phones open</label>
+      <div><input type="text" id="pBase" maxlength="200" spellcheck="false" autocomplete="off"><button class="ghost" id="pHere">Use this page's address</button></div>
+      <label for="pFollow">It shows</label>
+      <div><select id="pFollow"></select></div>
+      <label for="pTheme">Look</label>
+      <div><select id="pTheme"></select></div>
+      <label for="pModel">The lights' picture beside it</label>
+      <div><select id="pModel"></select></div>
+      <label for="pShape">Screen shape</label>
+      <div><select id="pShape"><option value="auto">Automatic (from the screen)</option><option value="wide">Wide, 16:9</option><option value="square">Square-ish, 4:3</option></select></div>
+    </div>
+    <div class="bar" style="margin-top:10px"><button id="pSave">Save</button></div>
+    <p class="hint">The QR codes open <i>address</i>/apps/<i>app</i>/: the player's address on the show's Wi-Fi as phones reach it (not 127.0.0.1, which only works on this computer). Empty: this page's own address. The lights' picture is EZPlayer's Virtual Matrix of that model (EZPlayer 0.7 or later, Settings, Virtual Matrix), shown beside the scores. Only what every phone already sees is shown: never the cards in a hand or anything private.</p>
+  </details>
 
   <h2>💬 Messages from visitors</h2>
   <div class="bar">
@@ -124,8 +147,10 @@
   </div>
   <div id="cards"></div>
 </div>
+<div id="proj" hidden><div id="pvBg"></div><div id="pvTop"><span class="grow" id="pvGreet"></span><span id="pvConn" hidden>⚠️ Reconnecting to the player…</span><span id="pvClock"></span></div><div id="pvBody"><div id="pvMx"></div><div id="pvMain"></div><div id="pvSide"></div></div></div>
 <script>
   /*@DATA@*/
+  /*@LIBS@*/
   const el = (id) => document.getElementById(id);
   const STATES = {
     running: ['Running', 'var(--run)'], starting: ['Starting', 'var(--wait)'], stopped: ['Stopped', 'var(--off)'],
@@ -478,7 +503,9 @@
     document.addEventListener('visibilitychange', () => { if (!document.hidden && app) loadLog(); });
   }
 
+/*@PROJJS@*/
   function init() {
+    projSettingsInit();
     initStats();
     initLog();
     for (const t of DATA.themes) el('theme').append(new Option(`${t.emoji} ${t.name}`, t.key));
@@ -504,13 +531,14 @@
     await refresh();
     loadStats();
     loadLog();
+    projSettingsLoad();
   }
-  init();
+  if (PROJ) projBoot(); else init();
   // The player serves the SDK next to every app page, on the LAN and through the cloud.
   const sdk = document.createElement('script');
   sdk.src = '_sdk.js';
-  sdk.onload = start;
-  sdk.onerror = () => { el('sum').textContent = ''; el('note').textContent = 'Could not load the app SDK.'; };
+  sdk.onload = PROJ ? projStart : start;
+  sdk.onerror = PROJ ? () => projRetry('Could not load the app SDK.') : () => { el('sum').textContent = ''; el('note').textContent = 'Could not load the app SDK.'; };
   document.head.appendChild(sdk);
 </script>
 </body>

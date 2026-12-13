@@ -4,7 +4,9 @@
 /**
  * Makes the host panel's settings page: config/index.html = _src/panel.html with the app's title and icon (from
  * _src/config.json), its accent colour and theme of the night (from theme.mjs), the 12 themes (from _tools/packs.json)
- * and the ids of every ShowPlay app (read from the folders now) put in. _tools/build.mjs always writes a field form into
+ * and the ids of every ShowPlay app (read from the folders now) put in, with the 📽️ projector screen: _src/projector.css,
+ * _src/projector.js, and the app's qr.mjs (a copy of photo-wall's) and projview.mjs, each in a block of its own with its
+ * "export " words removed. _tools/build.mjs always writes a field form into
  * config/index.html, so run this after it; it also removes the page/ folder build.mjs makes (no visitors' page here).
  *
  *   node ezplayer-apps/_tools/build.mjs ezplayer-apps/host-panel
@@ -50,16 +52,22 @@ async function makePanel(appDir, src) {
     const key = packs[THEME.key] ? THEME.key : 'christmas';
     const data = {
         theme: key,
-        themes: Object.entries(packs).map(([k, p]) => ({ key: k, name: p.name, emoji: p.emoji })),
+        themes: Object.entries(packs).map(([k, p]) => ({ key: k, name: p.name, emoji: p.emoji, colour: p.colour, cols: p.cols, back: p.back, greeting: p.greeting })),
         prefixes: keys,
         showplay,
     };
     const accent = /^[0-9a-f]{6}$/i.test(THEME.colour ?? '') ? THEME.colour : packs[key].colour;
+    // a module put into the page in a block of its own: what it exports becomes NAME.x, nothing else leaks into the page
+    const lib = (name, file, names) => `const ${name} = (() => {\n${read(path.join(SELF, file)).replace(/^export /gm, '')}\nreturn { ${names.join(', ')} };\n})();`;
+    const libs = [lib('QR', 'qr.mjs', ['qrCode']), lib('PV', 'projview.mjs', ['viewOf', 'activity', 'cleanProjector'])].join('\n');
     const html = read(src)
         .replaceAll('@TITLE@', esc(cfg.title ?? 'Host panel'))
         .replaceAll('@ICON@', esc(cfg.icon ?? '🎛️'))
         .replaceAll('@ACCENT@', accent)
-        .replace('/*@DATA@*/', () => `const DATA = ${JSON.stringify(data)};`);
+        .replace('/*@DATA@*/', () => `const DATA = ${JSON.stringify(data)};`)
+        .replace('/*@LIBS@*/', () => libs)
+        .replace('/*@PROJCSS@*/', () => read(path.join(SELF, '_src', 'projector.css')).trimEnd())
+        .replace('/*@PROJJS@*/', () => read(path.join(SELF, '_src', 'projector.js')).trimEnd());
     fs.mkdirSync(path.join(appDir, 'config'), { recursive: true });
     fs.writeFileSync(path.join(appDir, 'config', 'index.html'), html);
     fs.rmSync(path.join(appDir, 'page'), { recursive: true, force: true });
