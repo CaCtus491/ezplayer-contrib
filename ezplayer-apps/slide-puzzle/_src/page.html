@@ -1,0 +1,21 @@
+<div class="panel" id="setup">
+  <div id="modeBox" class="hidden"><label>Play</label><div class="seg" id="modes"></div></div>
+  <div id="sizeBox" class="hidden"><label>Tiles</label><div class="seg" id="sizes"></div></div>
+  <div id="galBox" class="hidden"><label>Pick a picture</label><div class="gal" id="gallery"></div></div>
+  <label id="ctlLabel">Play with</label>
+  <div class="seg hidden" id="ctl"></div>
+  <div class="hint hidden" id="ctlInfo"></div>
+  <button class="btn" id="go" disabled>New game</button>
+  <button class="btn hidden" id="join">Join the game</button>
+  <button class="btn ghost hidden" id="startNow">Start now</button>
+  <div class="inline hidden" id="lineBox"><span id="lineText"></span> <button class="btn ghost" id="leave">Leave the line</button></div>
+</div>
+<div class="panel hidden" id="play">
+  <div class="score" id="racers"></div>
+  <div class="stats" id="stats"></div>
+  <canvas id="board" width="320" height="160" role="img" aria-label="The board: tap a tile next to the gap, or swipe"></canvas>
+  <div class="row3"><button type="button" class="btn ghost" id="hint">💡 Hint</button><button type="button" class="btn ghost" id="peek">👀 Peek</button><button type="button" class="btn ghost" id="nums" aria-pressed="false">🔢 Numbers</button></div>
+  <div class="pad" id="pad"><button type="button" data-d="left" aria-label="Slide left">⬅</button><button type="button" data-d="up" aria-label="Slide up">⬆</button><button type="button" data-d="down" aria-label="Slide down">⬇</button><button type="button" data-d="right" aria-label="Slide right">➡</button></div>
+  <div class="hint hidden" id="playHint"></div>
+  <button class="btn ghost hidden" id="quit">Stop</button>
+</div>
