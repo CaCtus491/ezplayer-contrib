@@ -1,7 +1,7 @@
 {
     "id": "messages",
     "name": "Messages on the lights",
-    "version": "26",
+    "version": "27",
     "description": "Visitors put a message, an animated picture, an effect or their own drawing on the show from their phones, one after another: on one or more matrices and along the house's icicles (following the roofline), all at the same time, each place with its own line",
     "icon": "💬",
     "runtime": "node",

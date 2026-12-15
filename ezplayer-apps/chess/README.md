@@ -9,7 +9,8 @@ fifty-move rule and too few pieces to checkmate, with buttons to resign and to o
 
 ## Install
 
-In the player, open the Apps tile and install from the contrib repository, or point it at this folder (the one
+In the player (EZPlayer with the apps framework, 0.7+ built-in games), open the Apps tile and install from the contrib
+repository, or point it at this folder (the one
 holding `ezapp.json`). The player creates an instance and gives it a token. Open the instance's settings page (the
 gear on the Apps tile) on the home network so the models can be listed, pick the matrix and Save. Settings are saved
 to the instance's private `settings` document and re-read between games.
@@ -24,7 +25,7 @@ Plain Node (22+), no dependencies, in the same shape as the other ShowPlay game 
 - `player.mjs`: the part that talks to the player, the same in every ShowPlay game app (settings, the matrix, the
   phones' events, the overlay lease while a game is on, released between games, and the app's status);
 - `main.mjs`: starts the two together; `page/` is the phones' page and `config/` the settings page (both built from
-  `_src/` by `_tools/build.mjs`); `theme.mjs`: the colours and words a theme pack can change.
+  `_src/`); `theme.mjs`: the colours and words a theme pack can change.
 
 The status carries the moves allowed now (`steps`), so the phone needs no rules of its own, and `notices`: why a
 phone's last request was refused, keyed by its client id, so only that phone shows it.
@@ -54,7 +55,8 @@ phone's last request was refused, keyed by its client id, so only that phone sho
 - **How the pieces look on the lights** (see below), the **colours** of the white pieces (warm white), the black
   pieces (red, as black does not show on LEDs), the light squares and the dark squares.
 - **Seconds to wait for a friend** (90) and **of party at the end** (8).
-- **Frames per second** and **brightness**.
+- **Frame rate, brightness and who can use it** are set in the player: the frame rate under Options → Defaults for
+  apps, the model's own brightness, and the instance's exposure on the Apps card (public, unlisted or local).
 
 ## On the lights
 
@@ -143,3 +145,8 @@ in the party (`back`). Its header lists them all.
   play, promotion chosen on the phone, draw offers and resigning, a chess clock or a time for each move, the move list
   and the pieces taken, and the shared parts of the other games (When someone wins or loses, statistics, the projector
   or screen display, Access).
+- **Version 2:** Uses EZPlayer's apps framework: frame rate, brightness and exposure come from the player (the frame
+  rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the
+  settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are
+  ignored); a waiting player whose page is closed is taken out when the player says the page is gone (the phones no
+  longer say "here" every 5 s); the matrix and the model fields of the settings page use the player's model picker.

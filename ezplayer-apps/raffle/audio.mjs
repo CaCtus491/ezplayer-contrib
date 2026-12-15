@@ -115,7 +115,7 @@ export async function playSound(samples, rate, volume = 1, bus = 'immediate', on
                 const lead = Math.max(0, (r.play?.startsAt ?? r.now) - r.now);
                 onStart?.(lead);
                 const wait = lead + secs * 1000 + 200;
-                await new Promise((res) => setTimeout(res, wait));
+                await new Promise((res) => setTimeout(res, wait).unref());   // waiting for a sound never keeps a stopped app running
                 audioApi('DELETE', `/api/ezp/audio/leases/${l.id}/clips/${name}${q}`).catch(() => undefined);
                 return 'ezplayer';
             } catch (e) {

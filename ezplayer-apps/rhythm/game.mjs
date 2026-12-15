@@ -29,7 +29,7 @@ const COLS = THEME.cols ?? ['ff2a2a', '39d353', 'ffc83c', '2bb7ff'];   // the 4 
 const GREETING = THEME.greeting ?? 'Merry Christmas!';
 const TITLE = THEME.title ?? 'Rhythm on the lights';
 
-const DEFAULTS = { target: '', fps: 30, brightness: 100, bpm: 110, level: 'normal', secs: 60, maxPlayers: 4, waitSecs: 15, partySecs: 6,
+const DEFAULTS = { target: '', bpm: 110, level: 'normal', secs: 60, maxPlayers: 4, waitSecs: 15, partySecs: 6,
     sound: 'built', musicVolume: 70, musicBus: 'immediate', musicPi: '', musicPiKey: '', musicDelay: 0, musicFile: '', musicBpm: 120, musicStart: 0 };
 
 // a select gives its value as text ("110"); a number field as a number
@@ -39,8 +39,6 @@ function cleanGame(raw) {
     const s = { ...DEFAULTS };
     if (!raw || typeof raw !== 'object') return s;
     if (typeof raw.target === 'string') s.target = raw.target.trim();
-    s.fps = numOf(raw.fps, 5, 30, s.fps);
-    s.brightness = numOf(raw.brightness, 10, 100, s.brightness);
     s.bpm = numOf(raw.bpm, 60, 180, s.bpm);
     if (typeof raw.level === 'string' && Object.hasOwn(FALL_MS, raw.level)) s.level = raw.level;
     s.secs = numOf(raw.secs, 30, 120, s.secs);

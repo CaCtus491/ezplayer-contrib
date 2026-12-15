@@ -7,7 +7,8 @@ or steps in front of the body sensor turn the snake, which speeds up as it eats.
 
 ## Install
 
-In the player, open the Apps tile and install from the contrib repository, or point it at this folder (the one
+In the player (EZPlayer with the apps framework, 0.7+ built-in games), open the Apps tile and install from the contrib
+repository, or point it at this folder (the one
 holding `ezapp.json`). The player creates an instance and gives it a token. Open the instance's settings page (the
 gear on the Apps tile) on the home network so the models can be listed, pick the matrix and Save. Settings are saved
 to the instance's private `settings` document and re-read between games.
@@ -26,10 +27,12 @@ shows it.
 
 ## Configure
 
-- **Matrix**: any model at least 8 x 8 pixels. The board is square (10 squares a side by default, fewer if the matrix
-  is smaller) and drawn as big as fits.
+- **Matrix**: any model at least 8 x 8 pixels. The board is square, sized from the matrix by itself (squares of 3
+  pixels on LEDs: 10 a side on a 64 x 32 matrix, 6 to 20; on a projector or a screen 16 bigger squares) and drawn as big
+  as fits.
 - **Speed** (slow, normal, fast), **longest game** (5 minutes) and **seconds of result** (8).
-- **Frames per second** and **brightness**.
+- **Frame rate, brightness and who can use it** are set in the player: the frame rate under Options → Defaults for
+  apps, the model's own brightness, and the instance's exposure on the Apps card (public, unlisted or local).
 
 ## Play
 
@@ -117,3 +120,4 @@ Every part works on its own: only the sound, only the words, only the machine, o
 - **Version 17:** The shared player and phone page are ready for the "here" heartbeat of the games that wait for players (nothing changes in how this app works).
 - **Version 18:** 🌐 a new setting, **Where visitors can use it** (under Access): both (as before), only phones on the show's Wi-Fi, or only through the show's page on the internet. Phones on the other one see a note saying where to open it, and what they send is not taken.
 - **Version 19:** new ways to play, chosen on the phone before New game: 📱 tilting the phone towards a side turns the snake (back to the middle before the next turn), and 🧍 the body sensor (steps of about 30 cm left, right, away or nearer are turns; new **Body sensor** settings). The finger (arrows and swipes) stays the default. The `new` event carries `control`.
+- **Version 20:** Uses EZPlayer's apps framework: frame rate, brightness and exposure come from the player (the frame rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are ignored); the board's size follows the matrix by itself (the **Size** setting is gone); the matrix and the model fields of the settings page use the player's model picker.

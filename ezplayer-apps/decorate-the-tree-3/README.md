@@ -36,7 +36,8 @@ carries a hash of its owner (`owner.mjs`), which each phone works out for itself
 
 ## Install
 
-In the player, open the Apps tile and install from the contrib repository, or point it at this folder (the one
+In the player (EZPlayer with the apps framework, 0.7+ built-in games), open the Apps tile and install from the contrib
+repository, or point it at this folder (the one
 holding `ezapp.json`). Open the instance's settings page (the gear on the Apps tile) on the home network so the models
 can be listed, pick the tree and Save. Settings are saved to the instance's private `settings` document.
 
@@ -58,7 +59,7 @@ is the front of the real tree; in the 360° view, ◀ ▶ turns it.
 - `app.mjs`: the tree (the built-in game's shapes in `shapeAt`): where each pixel is on the phone's drawing, the decorations, the ghosts, the star, the party, the
   colour test; `colour.mjs`: the colour pipeline; `multi.mjs`: the talking to the player (shared with the apps that light
   props: settings, events, one exclusive overlay lease per model while it is lit, status, saved state);
-  `_src/`: the pages' sources (built with `_tools/build.mjs`; `_src/config.mjs` adds the front and colour-test controls
+  `_src/`: the pages' sources (built by the build step; `_src/config.mjs` adds the front and colour-test controls
   to the settings page).
 
 **From the phone to the tree.** The app asks EZPlayer for the real position of every pixel of the tree (overlay targets
@@ -82,8 +83,9 @@ view, the tree) puts them on the tree again where they were on the phones.
 - **Decorations on the tree** (30; 8 to 80): when there are this many, or no room is left for one more: the party.
 - **Space between decorations** (100 %: they just do not overlap; less lets them touch).
 - **Decorations visitors can hang**, **how many one phone can have on the tree at once** (3), **effects** (3 at once).
-- **Size of the decorations** (100 %; 50 to 200: bigger on a coarse tree, fewer fit), **visitors can choose the size**
-  and **which sizes** (Small, Medium, Large).
+- **The size of the decorations** is worked out from the tree's own pixels (no setting): as if the most decorations were
+  spread evenly over it, and bigger (up to 1.5 times) on a coarse tree, so each lights about 12 pixels. Visitors pick
+  Small, Medium or Large on the phone.
 - **Visitors placing at the same time** (3): ghosts on the tree at once.
 - **Each phone waits** between new decorations (30 s; changing, moving or taking off its own: no wait), **show the tree for** after each new or changed one (30 s), **all the time**.
 - **The tree between the decorations**: lit dim in **the tree's colour**, or **off** (the most contrast);
@@ -108,7 +110,7 @@ So every colour sent goes through `colour.mjs`:
    stays the same colour. The dim level is in % of light: 6 % looks about like the old "17 %" did on the phone
    (#1e9e3c → 0, 5, 1: green, not cyan).
 3. **Balance** per channel (R/G/B %): LEDs often look green or blue at full white; lower that channel.
-4. × 255, rounded. The app's brightness setting multiplies the result (light again).
+4. × 255, rounded. The model's own brightness, set in the player, applies after that.
 
 This applies to the decorations, the ghosts, the tree's colour, the star, the drawn trunk and star on a matrix, the
 party and the stripes.
@@ -164,3 +166,4 @@ The statistics count decorations hung, star and tree colours.
 - **Version 6:** The shared player and phone page are ready for the "here" heartbeat of the games that wait for players (nothing changes in how this app works).
 - **Version 7:** A model with a very big grid (a matrix or a custom model over 40,000 pixels) is shrunk to the pixel limit again: the limit had stopped working with the projector update, so such a model was drawn at full size, slowly.
 - **Version 8:** 🌐 a new setting, **Where visitors can use it** (under Access): both (as before), only phones on the show's Wi-Fi, or only through the show's page on the internet. Phones on the other one see a note saying where to open it, and what they send is not taken.
+- **Version 9:** Uses EZPlayer's apps framework: frame rate, brightness and exposure come from the player (the frame rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are ignored); the size of the decorations is worked out from the tree's own pixels (the **Size** setting is gone), and besides the matrices any model with enough pixels can be picked as the tree; the show's groups come from the player (`/api/ezp/overlays/targets?groups=1`) instead of the xLights layout file; the matrix and the model fields of the settings page use the player's model picker.

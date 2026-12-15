@@ -28,18 +28,15 @@ const SLED = ['sled', 'basket', 'bar'].includes(THEME.sled) ? THEME.sled : 'sled
 const BACK = THEME.back ?? 'snow';
 const SHAPES = Array.isArray(THEME.shapes) && THEME.shapes.length ? THEME.shapes : ['lake', 'snowflake', 'tree', 'garlands', 'igloo'];
 const BONUS = { wide: `↔️ Wide ${PADDLE}`, slow: '🐢 Slow ball', multi: THEME.multi ?? '⚪ Extra ball', life: '❤️ Extra life' };
-const DEFAULTS = { ...SENSOR_DEFAULTS, target: '', fps: 30, brightness: 100, speed: 'normal', lives: 3, rows: 5, bonuses: true, maxMinutes: 5, partySecs: 8,
+const DEFAULTS = { ...SENSOR_DEFAULTS, target: '', speed: 'normal', lives: 3, bonuses: true, maxMinutes: 5, partySecs: 8,
     iceColor: THEME.iceColor ?? 'a8e6ff', toughColor: THEME.toughColor ?? '2f6bff', sledColor: THEME.sledColor ?? 'ff3030', ballColor: THEME.ballColor ?? 'ffffff' };
 
 function cleanGame(raw) {
     const s = { ...DEFAULTS };
     if (!raw || typeof raw !== 'object') return s;
     if (typeof raw.target === 'string') s.target = raw.target.trim();
-    s.fps = num(raw.fps, 5, 30, s.fps);
-    s.brightness = num(raw.brightness, 10, 100, s.brightness);
     if (typeof raw.speed === 'string' && Object.hasOwn(SPEEDS, raw.speed)) s.speed = raw.speed;
     s.lives = num(raw.lives, 1, 9, s.lives);
-    s.rows = num(raw.rows, 2, 10, s.rows);
     if (typeof raw.bonuses === 'boolean') s.bonuses = raw.bonuses;
     s.maxMinutes = num(raw.maxMinutes, 1, 20, s.maxMinutes);
     s.partySecs = num(raw.partySecs, 3, 30, s.partySecs);
@@ -198,7 +195,8 @@ export class Game {
     /** the blocks of the level: { t: 1 ice | 2 thick | 3 present, hp } or null */
     build() {
         const maxRows = Math.max(1, Math.floor((this.H * 0.45 - this.top) / this.bh));
-        this.rows = Math.max(1, Math.min(this.s.rows, maxRows));
+        // the rows from the field's height (no setting): 5 on a 64 x 32 matrix, 2 to 10, never more than fit
+        this.rows = Math.max(1, Math.min(Math.max(2, Math.min(10, Math.round(this.H / 6))), maxRows));
         const p = pattern(this.level, this.cols, this.rows);
         this.grid = p.map((row) => row.map((t) => (t ? { t, hp: t === 2 ? 2 : 1 } : null)));
         if (this.s.bonuses) {

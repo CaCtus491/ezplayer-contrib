@@ -5,7 +5,6 @@
   12,
   8
  ],
- "fps": 30,
  "intro": "A prize draw on a matrix of the show. The entries are your list of names, ticket numbers, visitors who join from their phone with their name, or your list and the visitors. Only you start a draw: with the Draw now button below or a show button (the input \"draw\"). The names spin fast across the matrix, slow down and stop on the winner, shown big with sparkles. Pick the matrix and the entries, then Save.",
  "fields": [
   {"id": "display", "type": "select", "label": "📽️ How the matrix is seen", "options": [["auto", "Auto: a projector or screen when EZPlayer's Virtual Matrix shows it, else LED lights"], ["lights", "LED lights"], ["screen", "A projector or a screen (TV, monitor, LED panel software)"]], "default": "auto", "end": true, "hint": "To show it on a projector or a TV: in EZPlayer open Settings, Virtual Matrix, Add output, pick this matrix, Show: Full screen on the projector's display (HDMI), and Smooth for a wall. On a projector or a screen the app draws with more pixels and smooth letters instead of the square blocks that suit LEDs. Taken at the next game."},
@@ -500,10 +499,8 @@
     "endMachine": true
    },
    "fold": "🎉 When a winner is drawn"
-  },
-  {"section": "🌐 Access"},
-  {"id": "access", "type": "select", "label": "🌐 Where visitors can use it", "options": [["both", "Both: on the show's Wi-Fi and through the show's page on the internet"], ["lan", "🏠 Only on the show's Wi-Fi (phones on the same network as the player)"], ["cloud", "🌍 Only through the show's page on the internet (the cloud)"]], "default": "both", "hint": "Phones opening it from the other place see a note saying where to open it, and what they send is not taken. Taken within a few seconds."}
+  }
  ],
  "afterBuild": "raffle/_src/host.mjs",
- "basic": ["host", "entries", "names", "numFrom", "numTo", "perDraw", "removeWinners", "open", "display", "access"]
+ "basic": ["host", "entries", "names", "numFrom", "numTo", "perDraw", "removeWinners", "open", "display"]
 }

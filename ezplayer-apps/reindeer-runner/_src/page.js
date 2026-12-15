@@ -133,9 +133,8 @@
   });
   document.addEventListener('keyup', (e) => { if (['ArrowDown', 's', 'S'].includes(e.key)) duckHold('key', false); });
 
-  // ---- the waiting line: a phone in line says it is still there every 5 s (else it loses its turn) ----
+  // ---- the waiting line (a phone whose page is closed leaves it: the player tells the app) ----
   const myPlace = () => (app ? (status.line || []).findIndex((x) => x.id === app.clientId) : -1);
-  setInterval(() => { if (myPlace() >= 0 && document.visibilityState !== 'hidden') send({ type: 'still' }); }, 5000);
 
   const LEVEL = { little: 'Little kids', normal: 'Normal', hard: 'Hard' };
   draw = () => {

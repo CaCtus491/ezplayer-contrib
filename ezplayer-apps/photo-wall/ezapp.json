@@ -1,7 +1,7 @@
 {
     "id": "photo-wall",
     "name": "Photo wall",
-    "version": "8",
+    "version": "9",
     "description": "Visitors read a QR code and take a photo on their phone; it joins a wall of everyone's photos sliding across a matrix or LED screen, kept until the end of the season",
     "icon": "🖼️",
     "runtime": "node",

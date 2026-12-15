@@ -8,7 +8,8 @@ the show plays. The phones' page shows the latest notes too.
 
 ## Install
 
-In the player, open the Apps tile and install from the contrib repository, or point it at this folder (the one
+In the player (EZPlayer with the apps framework, 0.7+ built-in games), open the Apps tile and install from the contrib
+repository, or point it at this folder (the one
 holding `ezapp.json`). Open the instance's settings page on the home network, pick the matrix and Save.
 
 ## On the phone
@@ -35,7 +36,9 @@ Write your **name**, a **note** (up to 40 letters, or tap one of the ready notes
 - **Matrix**: any model at least 8 x 5.
 - **Title** shown before reading the book ("Our guestbook"; empty: no title) and its colour.
 - **Show each new note at once** (on), **read the book every … minutes** (5; 0: never), **how many of the latest
-  notes are read** (5), frames per second and brightness.
+  notes are read** (5).
+- **Frame rate, brightness and who can use it** are set in the player: the frame rate under Options → Defaults for
+  apps, the model's own brightness, and the instance's exposure on the Apps card (public, unlisted or local).
 
 ## How it is built
 
@@ -62,3 +65,4 @@ player; the lease is only open while something is on the lights), `main.mjs`.
 - **Version 11:** 🔍 from a test of everything: the settings page no longer shows or saves an odd saved matrix as "[object Object]", and long model names or long words no longer make the pages wider than a phone; notes signed while the player was starting are kept as the newest.
 - **Version 12:** The shared player and phone page are ready for the "here" heartbeat of the games that wait for players (nothing changes in how this app works).
 - **Version 13:** 🌐 a new setting, **Where visitors can use it** (under Access): both (as before), only phones on the show's Wi-Fi, or only through the show's page on the internet. Phones on the other one see a note saying where to open it, and what they send is not taken.
+- **Version 15:** Uses EZPlayer's apps framework: frame rate, brightness and exposure come from the player (the frame rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are ignored); the matrix and the model fields of the settings page use the player's model picker.

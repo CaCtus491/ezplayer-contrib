@@ -148,10 +148,6 @@
   el('join').addEventListener('click', () => { sendDj({ a: 'join', name: myName() }); say('Joining…'); });
   el('leave').addEventListener('click', () => sendDj({ a: 'leave' }));
   el('done').addEventListener('click', () => sendDj({ a: 'leave' }));
-  // this phone says it is still here while it plays or waits (a closed page or a locked phone passes the turn on)
-  const hereDj = () => { if ((isDj() || myPos() >= 0) && document.visibilityState !== 'hidden') sendDj({ a: 'here' }); };
-  setInterval(hereDj, 4000);
-  document.addEventListener('visibilitychange', hereDj);
 
   // the beat lamp: on every beat of the tempo the lights follow
   function lamp() {

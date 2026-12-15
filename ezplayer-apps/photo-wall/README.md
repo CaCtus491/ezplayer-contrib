@@ -9,7 +9,8 @@ shown big for a few seconds first. The photos are kept until the day you set (th
 
 ## Install
 
-In the player, open the Apps tile and install from the contrib repository, or point it at this folder (the one
+In the player (EZPlayer with the apps framework, 0.7+ built-in games), open the Apps tile and install from the contrib
+repository, or point it at this folder (the one
 holding `ezapp.json`). Open the instance's settings page (the gear on the Apps tile) on the home network so the
 models can be listed, pick the matrix or screen and Save. Then **print the QR code** from the bottom of the settings
 page and put it up by the screen.
@@ -23,17 +24,18 @@ page and put it up by the screen.
 
 ## It fits the screen by itself
 
-Every size is **automatic** unless you type one: the photos fill the height of the matrix or screen exactly (about 36
-pixels each; one big row on a small matrix), the detail each photo keeps follows the screen (48, 64 or 96 pixels a
-side: 96 on an LED screen of P5 or P4 panels, so a photo shown big stays sharp), and so do the frames and the QR code.
+Every size is **automatic**: the photos fill the height of the matrix or screen exactly (about 36 pixels each; one big
+row on a small matrix), the detail each photo keeps follows the screen (48, 64 or 96 pixels a side: 96 on an LED screen
+of P5 or P4 panels, so a photo shown big stays sharp), and so do the frames, the space between the photos (1 pixel on
+LEDs, a little more on a big screen) and the QR code.
 The wall uses the screen's full resolution, up to about 640 x 384.
 
 ## Configure
 
 - **✅ Approve each photo first** (off: photos go on the wall at once). Waiting photos show at the bottom of the
   settings page with ✅ and 🗑️; every photo on the wall is there too: tap one to delete it, or **Delete all the photos**.
-- **Size of each photo** (0: automatic), **the way they slide** (left, right, up, down) and **speed**, the space and
-  colour between them, and a **look** (natural, vivid, black and white, old photo).
+- **The way the photos slide** (left, right, up, down) and **speed**, the colour between them, and a **look** (natural,
+  vivid, black and white, old photo).
 - **🧩 Layout:** a grid of photos sliding; rows going opposite ways; a big photo (changing every few seconds) with the
   others sliding beside it; or the photos going round the edge like a picture frame, with the season's picture big in the
   middle.
@@ -79,3 +81,4 @@ its commands in "wall-cmd".
 - **Version 6:** 📸 sharper photos and no more cut heads. Each photo is kept at the matrix's own size (automatic: its height, up to 192 x 192; e.g. 80 x 80 on a 200 x 84 matrix, where it was 64 x 64 blown up), sent from the phone in parts and squeezed (an event is at most 64 KB). On the phone the visitor frames the photo: drag it to move it, pinch or the slider to zoom, "🙂 Fill the square", or "🖼️ Whole photo": a photo taken upright is shown whole, the sides filled with a blurred copy of it, so the top of the head and the chin are not cut. The settings offer 128, 160 and 192 too (fewer photos fit). Photos taken before are kept and shown as they were.
 - **Version 7:** 🔦 a new layout, **Automatic** (the new default): on a matrix much wider than high, like a garage matrix of 200 x 84, a big photo at the matrix's full height (changing every few seconds) with the others beside it, where a grid made each photo only about 36 pixels; on a squarer matrix the grid sliding, as before. A wall already set up keeps the layout it had.
 - **Version 8:** 🌐 a new setting, **Where visitors can use it** (under Access): both (as before), only phones on the show's Wi-Fi, or only through the show's page on the internet. Phones on the other one see a note saying where to open it, and what they send is not taken.
+- **Version 9:** Uses EZPlayer's apps framework: frame rate, brightness and exposure come from the player (the frame rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are ignored); every size follows the matrix or screen: the photos, the space between them, the wall's width, the frames and the QR code (those settings are gone); the matrix and the model fields of the settings page use the player's model picker.

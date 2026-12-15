@@ -1,7 +1,6 @@
 {"title": "Light DJ",
  "icon": "🎧",
  "min": [8, 4],
- "fps": 25,
  "target": "optional",
  "targetLabel": "A matrix that shows what the DJ does, like a spectrum (optional)",
  "afterBuild": "light-dj/_src/host_buttons.mjs",
@@ -14,7 +13,6 @@
   {"section": "Turns"},
   {"id": "turnSecs", "type": "number", "label": "Seconds of a turn on the decks", "min": 20, "max": 90, "default": 45},
   {"id": "queueMax", "type": "number", "label": "Most in line", "min": 1, "max": 50, "default": 20, "end": true},
-  {"id": "awaySecs", "type": "number", "label": "The turn passes on when the DJ's phone is quiet for (seconds)", "min": 5, "max": 60, "default": 15, "hint": "The phone says it is there every few seconds while the page is open: a locked phone or a closed page passes the turn on."},
   {"id": "applauseSecs", "type": "number", "label": "Seconds of applause at the end of a turn", "min": 2, "max": 10, "default": 4, "end": true},
   {"id": "host", "type": "djhost", "label": "During the show"},
   {"section": "The deck"},
@@ -39,8 +37,6 @@
   {"id": "sensorWidth", "type": "number", "label": "Width of the play area (metres)", "min": 0.5, "max": 8, "step": 0.1, "default": 3, "when": {"sensorUrl": true}},
   {"id": "sensorNear", "type": "number", "label": "The play area starts at (metres from the sensor)", "min": 0, "max": 6, "step": 0.1, "default": 0.5, "when": {"sensorUrl": true}},
   {"id": "sensorFar", "type": "number", "label": "and ends at (metres from the sensor)", "min": 0.5, "max": 8, "step": 0.1, "default": 4, "end": true, "when": {"sensorUrl": true}},
-  {"id": "sensorMirror", "type": "check", "text": "The sensor faces the players (their left is its right)", "default": true, "when": {"sensorUrl": true}},
-  {"section": "🌐 Access"},
-  {"id": "access", "type": "select", "label": "🌐 Where visitors can use it", "options": [["both", "Both: on the show's Wi-Fi and through the show's page on the internet"], ["lan", "🏠 Only on the show's Wi-Fi (phones on the same network as the player)"], ["cloud", "🌍 Only through the show's page on the internet (the cloud)"]], "default": "both", "hint": "Phones opening it from the other place see a note saying where to open it, and what they send is not taken. Taken within a few seconds."}
+  {"id": "sensorMirror", "type": "check", "text": "The sensor faces the players (their left is its right)", "default": true, "when": {"sensorUrl": true}}
  ],
- "basic": ["props", "picker", "turnSecs", "host", "pads", "bpm", "strobe", "maxFlash", "wayShake", "wayTilt", "wayBody", "sensorUrl", "display", "access"]}
+ "basic": ["props", "picker", "turnSecs", "host", "pads", "bpm", "strobe", "maxFlash", "wayShake", "wayTilt", "wayBody", "sensorUrl", "display"]}

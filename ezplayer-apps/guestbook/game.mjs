@@ -13,7 +13,7 @@ import { Text, PAL, hexRgb, plain, isBad, setBadExtra } from './lights.mjs';
 import { THEME } from './theme.mjs';
 
 export const minSize = { w: 8, h: 5 };
-const DEFAULTS = { target: '', fps: 25, brightness: 100, title: THEME.title ?? 'Our guestbook', titleColor: THEME.titleColor ?? 'ffd23f', free: true,
+const DEFAULTS = { target: '', title: THEME.title ?? 'Our guestbook', titleColor: THEME.titleColor ?? 'ffd23f', free: true,
     presets: THEME.presets ?? 'Merry Christmas!\nWe loved the lights!\nSee you next year!\nThank you!', badWords: '',
     showNew: true, everyMins: 5, readCount: 5, keep: 300, waitSecs: 120, book: 1 };
 
@@ -22,8 +22,6 @@ export function cleanSettings(raw) {
     if (!raw || typeof raw !== 'object') return s;
     s.loaded = true;      // the real settings: only then may a new book number empty the book
     if (typeof raw.target === 'string') s.target = raw.target.trim();
-    s.fps = num(raw.fps, 5, 30, s.fps);
-    s.brightness = num(raw.brightness, 10, 100, s.brightness);
     if (typeof raw.title === 'string') s.title = plain(raw.title).trim().slice(0, 40);
     if (typeof raw.titleColor === 'string' && /^#?[0-9a-fA-F]{6}$/.test(raw.titleColor)) s.titleColor = raw.titleColor.replace('#', '').toLowerCase();
     for (const k of ['free', 'showNew']) if (typeof raw[k] === 'boolean') s[k] = raw[k];

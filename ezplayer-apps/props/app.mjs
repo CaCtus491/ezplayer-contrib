@@ -13,7 +13,7 @@ import { num } from './multi-helpers.mjs';
 import { PALETTES, PROP_FX, FX_EMOJI, SPEEDS, MY_COLS, PropFx, coloursOf, propsOf, geomsFor } from './models.mjs';
 
 const DEFAULTS = {
-    fps: 20, brightness: 100, props: '',
+    props: '',
     secs: 20, waitSecs: 20, queue: true, queueMax: 5, fx: Object.keys(PROP_FX), pals: Object.keys(PALETTES), mine: true,
     photo: true, photoSecs: 12, photoBright: 85, photoCount: true,
 };
@@ -31,7 +31,7 @@ const COUNT_MS = 3000;
 export function cleanSettings(raw) {
     const s = { ...DEFAULTS, fx: [...DEFAULTS.fx], pals: [...DEFAULTS.pals] };
     if (!raw || typeof raw !== 'object') return s;
-    for (const [k, lo, hi] of [['fps', 5, 30], ['brightness', 10, 100], ['secs', 5, 120], ['waitSecs', 0, 600], ['queueMax', 1, 20], ['photoSecs', 5, 60], ['photoBright', 40, 100]]) s[k] = num(raw[k], lo, hi, s[k]);
+    for (const [k, lo, hi] of [['secs', 5, 120], ['waitSecs', 0, 600], ['queueMax', 1, 20], ['photoSecs', 5, 60], ['photoBright', 40, 100]]) s[k] = num(raw[k], lo, hi, s[k]);
     if (typeof raw.props === 'string') s.props = raw.props.slice(0, 6000);
     for (const k of ['queue', 'mine', 'photo', 'photoCount']) if (typeof raw[k] === 'boolean') s[k] = raw[k];
     if (Array.isArray(raw.fx)) { const f = Object.keys(PROP_FX).filter((k) => raw.fx.includes(k)); if (f.length) s.fx = f; }

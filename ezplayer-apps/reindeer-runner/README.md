@@ -19,7 +19,8 @@ wins.
 
 ## Install
 
-In the player, open the Apps tile and install from the contrib repository, or point it at this folder (the one
+In the player (EZPlayer with the apps framework, 0.7+ built-in games), open the Apps tile and install from the contrib
+repository, or point it at this folder (the one
 holding `ezapp.json`). The player creates an instance and gives it a token. Open the instance's settings page (the
 gear on the Apps tile) on the home network so the models can be listed, pick the matrix and Save. Settings are saved
 to the instance's private `settings` document and re-read between games.
@@ -80,8 +81,8 @@ other games) reads it 20 times a second during a body game and once a second oth
 
 ### The waiting line
 
-Up to 12 phones. A phone in line shows "You are number N in line" and a **Leave the line** button, and says it is still
-there every 5 seconds; a phone not heard for 20 seconds loses its turn. When a run ends (after the result), the first in
+Up to 12 phones. A phone in line shows "You are number N in line" and a **Leave the line** button; a phone whose page
+is closed (or locked) leaves the line within about 20 seconds (the player tells the app). When a run ends (after the result), the first in
 line starts by itself (its phone buzzes: "Your turn!"). A phone that asked to race starts a race waiting for a friend.
 
 ## How it is built
@@ -91,8 +92,9 @@ Plain Node (22+), no dependencies, the same parts as every ShowPlay game app:
 - `player.mjs`: the part that talks to the player (settings, the matrix, the phones' events, the overlay lease while a
   game is on, released between games, and the app's status);
 - `main.mjs`: starts the two together; `page/` is the phones' page and `config/` the settings page (both built from
-  `_src/` by `_tools/build.mjs`);
-- `theme.mjs`: everything that changes with the season (empty here: Christmas).
+  `_src/`);
+- `theme.mjs`: everything that changes with the season (empty here: Christmas);
+- `turns.mjs`: the waiting line (the same in every app where phones take turns).
 
 The world is measured in lane heights (a lane is 1 high, its bottom tenth the ground), so the game plays the same on any
 matrix. The runner's shape for bumps is its small picture (4 x 3 cells of a tenth of a lane standing, 5 x 2 ducking;
@@ -106,7 +108,7 @@ jump is applied the moment it reaches the app, and a jump just before landing is
 
 The page sends `new` (`name`, `control`: `tap`, `motion` or `body`, `body`: `step` or `hop`, `mode`: `one` or `two`;
 while someone runs it puts the phone in line), `join`, `start` (a race starts alone), `jump`, `duck` (`on`: true / false;
-`ms`: a short duck), `still` (in line, still here), `leave` (the line), `quit`. The status carries `players` (score,
+`ms`: a short duck), `leave` (the line), `quit`. The status carries `players` (score,
 bells, lives, out, ducking), `line`, `two`, `ways`, `best`, `record` and `sensor`.
 
 ## When someone wins or loses
@@ -132,3 +134,9 @@ buttons. The rules, settings and ways to play stay the same.
   bumps, the best of the night and the record, a waiting line, two runners racing on two lanes, colours, snow and
   rooftops, the projector or screen mode and the 🎉 ending; ways to play: 👆 tap, 📱 the phone's motion (flick to
   jump, tilt to duck) and 🧍 the body sensor (steps or hops).
+- **Version 2:** Uses EZPlayer's apps framework: frame rate, brightness and exposure come from the player (the frame
+  rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the
+  settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are
+  ignored); a phone in line whose page is closed (or locked) leaves the line within about 20 s, the player tells the
+  app, instead of the page saying "still here" every 5 s (`turns.mjs`, the same in every app where phones take turns);
+  the matrix and the model fields of the settings page use the player's model picker.

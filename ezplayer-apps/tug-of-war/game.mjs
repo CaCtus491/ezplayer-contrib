@@ -26,7 +26,7 @@ import { bigGlyph } from './lights.mjs';
 import { sensor, cleanSensor, SENSOR_DEFAULTS } from './sensor.mjs';
 
 export const minSize = { w: 8, h: 4 };
-const DEFAULTS = { target: '', fps: 25, brightness: 100, color1: 'ff2a2a', color2: '2a7bff', name1: '', name2: '',
+const DEFAULTS = { target: '', color1: 'ff2a2a', color2: '2a7bff', name1: '', name2: '',
     maxPlayers: 16, lobbySecs: 20, roundSecs: 30, strength: 'normal', cpu: 'normal', ...SENSOR_DEFAULTS };
 const STRENGTH = { easy: 0.6, normal: 1, hard: 1.6 };     // taps needed: hard asks for more
 const CPU = { off: 0, easy: 3.5, normal: 5, hard: 6.5 };    // the computer's taps a second
@@ -42,8 +42,6 @@ function cleanGame(raw) {
     const s = { ...DEFAULTS };
     if (!raw || typeof raw !== 'object') return s;
     if (typeof raw.target === 'string') s.target = raw.target.trim();
-    s.fps = num(raw.fps, 5, 30, s.fps);
-    s.brightness = num(raw.brightness, 10, 100, s.brightness);
     s.color1 = hex(raw.color1, s.color1);
     s.color2 = hex(raw.color2, s.color2);
     for (const k of ['name1', 'name2']) if (typeof raw[k] === 'string') s[k] = cleanName(raw[k], '');

@@ -1,11 +1,10 @@
 {"title": "Jokes",
  "icon": "😂",
  "min": [16, 8],
- "fps": 20,
  "target": "required",
  "targetLabel": "The matrix: each line of the joke scrolls here (and the characters with no model are drawn here)",
  "intro": "Visitors tap \"Tell me a joke!\" on their phone. A narrator introduces the joke, then two characters tell it (the set-up, the reply, the punchline) and everybody laughs. Each line scrolls on the matrix in the speaker's colour while the speaker's mouth moves. A character can be a singing model of the show (a face in xLights: its mouth moves), any other model or group (it glows while it speaks), or nobody: then it is drawn on the matrix, looking like its voice (a woman, a man, a girl, a boy, Santa, an elf, a robot). With no models at all, all three are drawn on the matrix. Each line is also said out loud on the show's speakers, every character in its own voice (a woman, a man, a girl, a boy, Santa, an elf, a robot). Pick the matrix, then Save; the rest can wait.",
- "basic": ["propA", "pickA", "propB", "pickB", "propN", "pickN", "jokesLang", "source", "voice", "voiceA", "accentA", "voiceB", "accentB", "voiceN", "accentN", "display", "access"],
+ "basic": ["propA", "pickA", "propB", "pickB", "propN", "pickN", "jokesLang", "source", "voice", "voiceA", "accentA", "voiceB", "accentB", "voiceN", "accentN", "display"],
  "fields": [
   {"id": "display", "type": "select", "label": "📽️ How the matrix is seen", "options": [["auto", "Auto: a projector or screen when EZPlayer's Virtual Matrix shows it, else LED lights"], ["lights", "LED lights"], ["screen", "A projector or a screen (TV, monitor, LED panel software)"]], "default": "auto", "end": true, "hint": "To show it on a projector or a TV: in EZPlayer open Settings, Virtual Matrix, Add output, pick this matrix, Show: Full screen on the projector's display (HDMI), and Smooth for a wall. On a projector or a screen the app draws with more pixels and smooth letters instead of the square blocks that suit LEDs. Taken at the next game."},
   {"section": "Who tells the jokes (empty: drawn on the matrix)"},
@@ -49,7 +48,5 @@
   {"section": "Visitors"},
   {"id": "waitSecs", "type": "number", "label": "Each phone waits before asking again (seconds)", "min": 0, "max": 3600, "default": 60},
   {"id": "queueMax", "type": "number", "label": "Most jokes waiting", "min": 1, "max": 20, "default": 5},
-  {"id": "everyMins", "type": "number", "label": "Tell a joke by itself every … minutes (0: only when asked)", "min": 0, "max": 240, "default": 0, "end": true},
-  {"section": "🌐 Access"},
-  {"id": "access", "type": "select", "label": "🌐 Where visitors can use it", "options": [["both", "Both: on the show's Wi-Fi and through the show's page on the internet"], ["lan", "🏠 Only on the show's Wi-Fi (phones on the same network as the player)"], ["cloud", "🌍 Only through the show's page on the internet (the cloud)"]], "default": "both", "hint": "Phones opening it from the other place see a note saying where to open it, and what they send is not taken. Taken within a few seconds."}
+  {"id": "everyMins", "type": "number", "label": "Tell a joke by itself every … minutes (0: only when asked)", "min": 0, "max": 240, "default": 0, "end": true}
  ]}

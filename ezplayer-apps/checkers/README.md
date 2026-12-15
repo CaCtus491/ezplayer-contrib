@@ -8,7 +8,8 @@ simple/English and international draughts on a 10 x 10 board. Anyone else who op
 
 ## Install
 
-In the player, open the Apps tile and install from the contrib repository, or point it at this folder (the one
+In the player (EZPlayer with the apps framework, 0.7+ built-in games), open the Apps tile and install from the contrib
+repository, or point it at this folder (the one
 holding `ezapp.json`). The player creates an instance and gives it a token. Open the instance's settings page (the
 gear on the Apps tile) on the home network so the models can be listed, pick the matrix and Save. Settings are saved
 to the instance's private `settings` document and re-read between games.
@@ -20,7 +21,7 @@ Plain Node (22+), no dependencies, in the same shape as the other ShowPlay game 
 - `player.mjs`: the part that talks to the player, the same in every ShowPlay game app (settings, the matrix, the
   phones' events, the overlay lease while a game is on, released between games, and the app's status);
 - `main.mjs`: starts the two together; `page/` is the phones' page and `config/` the settings page (both built from
-  `_src/` by `_tools/build.mjs`).
+  `_src/`).
 
 The status carries `notices`: why a phone's last request was refused, keyed by its client id, so only that phone
 shows it. It also carries the moves allowed now (`steps`), so the phone needs no rules of its own.
@@ -60,7 +61,8 @@ shows it. It also carries the moves allowed now (`steps`), so the phone needs no
   10 x 10 board (it then looks less far in the same time).
 - **Seconds for a move** (60; running out loses), **to wait for a friend** (90), **of party at the end** (8) and
   **a draw after this many moves without a capture** (50, both players' moves counted; the 8 x 8 games).
-- **Frames per second** and **brightness**.
+- **Frame rate, brightness and who can use it** are set in the player: the frame rate under Options → Defaults for
+  apps, the model's own brightness, and the instance's exposure on the Apps card (public, unlisted or local).
 
 ## Play
 
@@ -113,3 +115,8 @@ or a player leaving does nothing.
   must be taken, the Turkish strike, no crowning in the middle of a capture, and its draws: threefold repetition,
   25 king moves each, the short endings of a lone king), as a third choice of the Rules setting, and an option to let
   the player pick the rules on the phone. The 8 x 8 games and settings saved before play exactly as before.
+- **Version 3:** Uses EZPlayer's apps framework: frame rate, brightness and exposure come from the player (the frame
+  rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the
+  settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are
+  ignored); a waiting player whose page is closed is taken out when the player says the page is gone (the phones no
+  longer say "here" every 5 s); the matrix and the model fields of the settings page use the player's model picker.

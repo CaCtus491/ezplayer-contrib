@@ -1,7 +1,6 @@
 {"title": "Sing",
  "icon": "🎤",
  "min": [8, 8],
- "fps": 20,
  "target": "optional",
  "targetLabel": "A matrix that sings with a drawn face (optional)",
  "intro": "Visitors record a song on their phone (up to 10 seconds), pick who sings it and send it. It plays on the show's speakers through EZPlayer while a singing model moves its mouth, a prop glows with the voice, or a matrix shows a singing face. Phones only allow the microphone on a secure page, so visitors use the show's cloud link (https).",
@@ -21,8 +20,6 @@
   {"section": "Limits"},
   {"id": "maxSecs", "type": "number", "label": "Longest recording (seconds)", "min": 3, "max": 10, "default": 10},
   {"id": "gap", "type": "number", "label": "Each phone waits (seconds) between songs", "min": 0, "max": 600, "default": 20},
-  {"id": "queueMax", "type": "number", "label": "Most songs waiting", "min": 1, "max": 20, "default": 6},
-  {"section": "🌐 Access"},
-  {"id": "access", "type": "select", "label": "🌐 Where visitors can use it", "options": [["both", "Both: on the show's Wi-Fi and through the show's page on the internet"], ["lan", "🏠 Only on the show's Wi-Fi (phones on the same network as the player)"], ["cloud", "🌍 Only through the show's page on the internet (the cloud)"]], "default": "both", "hint": "Phones opening it from the other place see a note saying where to open it, and what they send is not taken. Taken within a few seconds."}
+  {"id": "queueMax", "type": "number", "label": "Most songs waiting", "min": 1, "max": 20, "default": 6}
  ],
- "basic": ["faces", "props", "hidden", "soundBus", "volume", "picker", "display", "access"]}
+ "basic": ["faces", "props", "hidden", "soundBus", "volume", "picker", "display"]}

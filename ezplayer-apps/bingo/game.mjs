@@ -32,15 +32,13 @@ export const LOOK = {
     sparkle: THEME.sparkle ?? ['ffffff', 'ffd23f', 'ff2a2a', '39d353'],
     back: THEME.back ?? '0a1030',
 };
-const DEFAULTS = { target: '', fps: 25, brightness: 100, title: '', format: 'b90', customBalls: 50, customRows: 4, customCols: 4, drawMode: 'auto', drawSecs: 10, prizes: 'both', claim: 'auto', joinUntil: 10,
+const DEFAULTS = { target: '', title: '', format: 'b90', customBalls: 50, customRows: 4, customCols: 4, drawMode: 'auto', drawSecs: 10, prizes: 'both', claim: 'auto', joinUntil: 10,
     maxPlayers: 1000, showSecs: 10, callVoice: true, callVoiceName: '', callLang: 'en', callText: 'Number {n}', callVolume: 90, badWords: '', qr: true, qrUrl: '' };
 
 function cleanGame(raw) {
     const s = { ...DEFAULTS };
     if (!raw || typeof raw !== 'object') return s;
     if (typeof raw.target === 'string') s.target = raw.target.trim();
-    s.fps = num(raw.fps, 5, 30, s.fps);
-    s.brightness = num(raw.brightness, 10, 100, s.brightness);
     if (typeof raw.title === 'string') s.title = plain(raw.title).trim().slice(0, 30);
     if (['b90', 'b75', 'b30', 'custom'].includes(raw.format)) s.format = raw.format;
     for (const [k, lo, hi] of [['customBalls', 4, 99], ['customRows', 2, 5], ['customCols', 2, 9]]) s[k] = num(raw[k], lo, hi, s[k]);

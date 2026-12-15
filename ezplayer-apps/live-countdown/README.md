@@ -32,7 +32,9 @@ countdown, and an old Start/Stop/Reset is not done again.
 
 ## Settings
 
-- **Matrix** (at least 17 x 5 pixels), frames per second (20), brightness.
+- **Matrix** (at least 17 x 5 pixels).
+- **Frame rate, brightness and who can use it** are set in the player: the frame rate under Options → Defaults for
+  apps, the model's own brightness, and the instance's exposure on the Apps card (public, unlisted or local).
 - **Show the countdown on the lights from … minutes before** (10), or **all the time** (the show does not play on
   that matrix while it shows); **seconds of celebration** (30).
 - **Words under the countdown** (empty: the theme's, e.g. "to Christmas!"): they scroll under the clock, or, on a
@@ -66,7 +68,7 @@ colours, effect); `player.mjs`, `lights.mjs`, `ending.mjs`, `audio.mjs`, `machin
 inputs through (they have no phone). The status gives the phones `target` (the moment, in ms of the player's clock),
 `paused`, `partyUntil`, `when`, `label`, `greeting`, `emoji`, `colour`, `colour2`.
 
-The settings page is built like the others (`node _tools/build.mjs live-countdown`), then the Start / Stop / Reset
+The settings page is built like the others, then the Start / Stop / Reset
 buttons are added by `node live-countdown/_src/timer_buttons.mjs` (each pack version: `node <its folder>/_src/timer_buttons.mjs`).
 Without that step the page shows a plain box in their place and only the show input starts a countdown.
 
@@ -86,3 +88,4 @@ Without that step the page shows a plain box in their place and only the show in
 - **Version 11:** 🔍 from a test of everything: the settings page no longer shows or saves an odd saved matrix as "[object Object]", and long model names or long words no longer make the pages wider than a phone.
 - **Version 12:** The shared player and phone page are ready for the "here" heartbeat of the games that wait for players (nothing changes in how this app works).
 - **Version 13:** 🌐 a new setting, **Where visitors can use it** (under Access): both (as before), only phones on the show's Wi-Fi, or only through the show's page on the internet. Phones on the other one see a note saying where to open it, and what they send is not taken.
+- **Version 14:** Uses EZPlayer's apps framework: frame rate, brightness and exposure come from the player (the frame rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are ignored); the matrix and the model fields of the settings page use the player's model picker.

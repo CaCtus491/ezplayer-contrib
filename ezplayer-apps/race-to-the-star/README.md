@@ -13,7 +13,8 @@ has its lights back. When another app has the track, the race says who and does 
 
 ## Install
 
-In the player, open the Apps tile and install from the contrib repository, or point it at this folder
+In the player (EZPlayer with the apps framework, 0.7+ built-in games), open the Apps tile and install from the contrib
+repository, or point it at this folder
 (the one holding `ezapp.json`). The player creates an instance and gives it a token.
 
 ## Configure
@@ -31,7 +32,9 @@ be listed.
 - **Star** (optional): a prop (model or submodel) that stays dim during the race, shows the leader's
   color faintly, and lights in the winner's color with a sparkle for 8 seconds at the finish. Without
   one, the top 6 % of the track becomes the star.
-- **Frames per second**, **brightness**, how the **climbers look** (a little figure with moving legs
+- **Frame rate, brightness and who can use it** are set in the player: the frame rate under Options → Defaults for
+  apps, the model's own brightness, and the instance's exposure on the Apps card (public, unlisted or local).
+- How the **climbers look** (a little figure with moving legs
   on tracks 50 pixels tall or more, a rope filled to the height on shorter ones) and the **track
   background** (dim lane colors, or off).
 - **Waiting room**: how long it stays open after the first player opens a race (30 s by default), and
@@ -128,3 +131,4 @@ Every part works on its own: only the sound, only the words, only the machine, o
 - **Version 12:** 📽️ a projector or a screen: the new setting "How the matrix is seen" (Auto, LED lights, a projector or a screen). When EZPlayer's Virtual Matrix (EZPlayer 0.7 and later: Settings, Virtual Matrix) shows the matrix as a picture, on a projector or a TV over HDMI, a window for LED panel software or a browser, Auto sees it by itself; the app then draws with more pixels and with smooth letters instead of the square blocks that suit LEDs.
 - **Version 13:** 🔍 from a test of everything: the settings page copes with odd saved settings (it kept unknown values and stopped on a settings document that was not an object).
 - **Version 14:** 🌐 a new setting, **Where visitors can use it** (under Access): both (as before), only phones on the show's Wi-Fi, or only through the show's page on the internet. Phones on the other one see a note saying where to open it, and what they send is not taken.
+- **Version 15:** Uses EZPlayer's apps framework: frame rate, brightness and exposure come from the player (the frame rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are ignored); the matrix and the model fields of the settings page use the player's model picker.

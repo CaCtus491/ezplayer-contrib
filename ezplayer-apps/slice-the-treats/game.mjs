@@ -40,15 +40,13 @@ const LEVELS = {
     normal: { g: 0.7, every: 1.25, coal: 0.18, burst: 3 },
     hard: { g: 0.9, every: 0.95, coal: 0.24, burst: 4 },
 };
-const DEFAULTS = { ...SENSOR_DEFAULTS, target: '', fps: 30, brightness: 100, level: 'normal', secs: 60, lives: 5, coal: true, stars: true, missLoses: false,
+const DEFAULTS = { ...SENSOR_DEFAULTS, target: '', level: 'normal', secs: 60, lives: 5, coal: true, stars: true, missLoses: false,
     friend: true, waitSecs: 60, partySecs: 6, color1: 'ff3c3c', color2: '3c8cff' };
 
 function cleanGame(raw) {
     const s = { ...DEFAULTS };
     if (!raw || typeof raw !== 'object') return s;
     if (typeof raw.target === 'string') s.target = raw.target.trim();
-    s.fps = num(raw.fps, 5, 30, s.fps);
-    s.brightness = num(raw.brightness, 10, 100, s.brightness);
     if (typeof raw.level === 'string' && Object.hasOwn(LEVELS, raw.level)) s.level = raw.level;
     s.secs = num(raw.secs, 20, 300, s.secs);
     s.lives = num(raw.lives, 1, 9, s.lives);

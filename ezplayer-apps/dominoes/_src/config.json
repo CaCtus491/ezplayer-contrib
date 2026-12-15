@@ -5,7 +5,6 @@
   16,
   16
  ],
- "fps": 15,
  "intro": "Double-six dominoes for 2, 3 or 4 phones, or two pairs: a guest opens a table from the visitors' page, friends take seats from their phones and the computer takes the empty seats. Each player's tiles are on their own phone; the line of play, whose turn, the tiles each holds and the score are on the matrix. Pick the matrix, then Save.",
  "fields": [
   {
@@ -600,30 +599,6 @@
    "when": {
     "endMachine": true
    }
-  },
-  {
-   "section": "🌐 Access"
-  },
-  {
-   "id": "access",
-   "type": "select",
-   "label": "🌐 Where visitors can use it",
-   "options": [
-    [
-     "both",
-     "Both: on the show's Wi-Fi and through the show's page on the internet"
-    ],
-    [
-     "lan",
-     "🏠 Only on the show's Wi-Fi (phones on the same network as the player)"
-    ],
-    [
-     "cloud",
-     "🌍 Only through the show's page on the internet (the cloud)"
-    ]
-   ],
-   "default": "both",
-   "hint": "Phones opening it from the other place see a note saying where to open it, and what they send is not taken. Taken within a few seconds."
   }
  ],
  "basic": [
@@ -633,7 +608,6 @@
   "pairs",
   "turnSecs",
   "level",
-  "display",
-  "access"
+  "display"
  ]
 }

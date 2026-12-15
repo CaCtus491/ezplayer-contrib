@@ -23,14 +23,12 @@ export const LOOK = {
     felt: THEME.felt ?? '0b3d1c',
     back: THEME.back ?? 'b01c2e',
 };
-const DEFAULTS = { target: '', fps: 15, brightness: 100, level: 'normal', variant: 'b3', players: 'both', wins: 4, turnSecs: 40, waitSecs: 60, partySecs: 10, four: true, felt: '', cardBack: '' };
+const DEFAULTS = { target: '', level: 'normal', variant: 'b3', players: 'both', wins: 4, turnSecs: 40, waitSecs: 60, partySecs: 10, four: true, felt: '', cardBack: '' };
 
 function cleanGame(raw) {
     const s = { ...DEFAULTS };
     if (!raw || typeof raw !== 'object') return s;
     if (typeof raw.target === 'string') s.target = raw.target.trim();
-    s.fps = num(raw.fps, 5, 30, s.fps);
-    s.brightness = num(raw.brightness, 10, 100, s.brightness);
     if (LEVELS.includes(raw.level)) s.level = raw.level;   // how well the computer plays: easy, normal (the default), hard
     if (raw.variant === 'b3' || raw.variant === 'b9') s.variant = raw.variant;
     if (['both', '2', '4'].includes(raw.players)) s.players = raw.players;

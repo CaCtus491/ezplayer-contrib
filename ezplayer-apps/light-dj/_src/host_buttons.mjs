@@ -3,10 +3,9 @@
 
 /**
  * Adds the host's ⏭ Next DJ and ⏹ Stop buttons to the built settings page (config/index.html): the shared settings
- * page has no buttons, so the field { "type": "djhost" } of _src/config.json is drawn here. build.mjs runs it after
+ * page has no buttons, so the field { "type": "djhost" } of _src/config.json is drawn here. The build step runs it after
  * every build (the "afterBuild" of _src/config.json); by hand:
  *
- *   node _tools/build.mjs light-dj        (runs this too)
  *   node light-dj/_src/host_buttons.mjs [app folder]
  *
  * The buttons write the private "host" document { cmd: 'next' | 'stop', n }; the app reads it twice a second

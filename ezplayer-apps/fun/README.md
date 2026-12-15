@@ -20,7 +20,8 @@ back to the show.
 
 ## Install
 
-In the player, open the Apps tile and install from the contrib repository, or point it at this folder (the one
+In the player (EZPlayer with the apps framework, 0.7+ built-in games), open the Apps tile and install from the contrib
+repository, or point it at this folder (the one
 holding `ezapp.json`). The player creates an instance and gives it a token. Open the instance's settings page (the
 gear on the Apps tile) on the home network so the models can be listed, pick the model and Save. Settings are saved
 to the instance's private `settings` document and re-read every few seconds.
@@ -50,7 +51,9 @@ listeners too). When the player has no audio API, it plays them on the computer 
 Each extra has an **On** box, and most have **each phone waits** (seconds).
 - **Sound of the bell and the songs**: EZPlayer's show speakers at once, mixed with the show's music, or this
   computer's own speaker.
-- **Matrix**: any model at least 8 x 8 pixels; **frames per second**, **brightness**.
+- **Matrix**: any model at least 8 x 8 pixels.
+- **Frame rate, brightness and who can use it** are set in the player: the frame rate under Options → Defaults for
+  apps, the model's own brightness, and the instance's exposure on the Apps card (public, unlisted or local).
 - **Photo frame**: the frames offered, seconds the frame stays.
 - **Wheel**: the slices, one a line (2 to 12): `fx: snowfall`, `text: Merry Christmas!`, `colour: ff2a2a` or
   `again`; seconds the prize shows.
@@ -276,7 +279,7 @@ Every part works on its own: only the sound, only the words, only the machine, o
 
 - **Version 8:** the overlay leases are **exclusive** again, with the app token, as PR #21 made them (a later upload had undone it: "Could not light …: overlay: mode must be 'exclusive' or 'layer'"). A model another app is using is refused with that app's name. The machine's lease (DMX through EZPlayer) too.
 
-- **Version 7:** ready for the theme packs (New Year, wedding, baptism, Easter, Halloween, Thanksgiving; later also Carnival, Valentine's Day, birthday, Children's Day and 4th of July, with a "Stars and stripes" photo frame): a `theme.mjs` next to the app (empty here, so this Christmas app looks and plays exactly as before) and the small pictures of `sprites.mjs`. The packs are made from this app by `_themes/make_pack.py`.
+- **Version 7:** ready for the theme packs (New Year, wedding, baptism, Easter, Halloween, Thanksgiving; later also Carnival, Valentine's Day, birthday, Children's Day and 4th of July, with a "Stars and stripes" photo frame): a `theme.mjs` next to the app (empty here, so this Christmas app looks and plays exactly as before) and the small pictures of `sprites.mjs`.
 
 - **Version 6:** 🔈 sounds can also play on **a Raspberry Pi on the network** running the ShowPlay speaker (see `pi-speaker/`): pick it in "Where it plays" and put in the Pi's IP address (and its key, if you set one). If the Pi does not answer, the sound plays on this computer.
 
@@ -300,3 +303,4 @@ Every part works on its own: only the sound, only the words, only the machine, o
 - **Version 19:** The shared player and phone page are ready for the "here" heartbeat of the games that wait for players (nothing changes in how this app works).
 - **Version 20:** 🌐 a new setting, **Where visitors can use it** (under Access): both (as before), only phones on the show's Wi-Fi, or only through the show's page on the internet. Phones on the other one see a note saying where to open it, and what they send is not taken.
 - **Version 21:** 📸 the photo frame is drawn like Photo in pixels' frames: on a big matrix real shapes (snowflakes, hearts, stars, holly in Santa's corners, the theme packs' leaves, flowers, pumpkins, sparkles, confetti), on a middle one little motifs, instead of a pattern of single squares that looked like noise.
+- **Version 22:** Uses EZPlayer's apps framework: frame rate, brightness and exposure come from the player (the frame rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are ignored); the matrix and the model fields of the settings page use the player's model picker.

@@ -3,15 +3,14 @@
 
 /**
  * Makes the host panel's settings page: config/index.html = _src/panel.html with the app's title and icon (from
- * _src/config.json), its accent colour and theme of the night (from theme.mjs), the 12 themes (from _tools/packs.json)
- * and the ids of every ShowPlay app (read from the folders now) put in, with the 📽️ projector screen: _src/projector.css,
- * _src/projector.js, and the app's qr.mjs (a copy of photo-wall's) and projview.mjs, each in a block of its own with its
- * "export " words removed. _tools/build.mjs always writes a field form into
- * config/index.html, so run this after it; it also removes the page/ folder build.mjs makes (no visitors' page here).
+ * _src/config.json), its accent colour and theme of the night (from theme.mjs), the themes (from the theme-pack list
+ * of the build step, which is not part of this repository) and the ids of every ShowPlay app (read from the folders
+ * now) put in, with the 📽️ projector screen: _src/projector.css, _src/projector.js, and the app's qr.mjs (a copy of
+ * photo-wall's) and projview.mjs, each in a block of its own with its "export " words removed. The build step writes a
+ * field form into config/index.html, so run this after it; it also removes the page/ folder the build makes (no
+ * visitors' page here). The built config/index.html is complete: nothing needs building to use the app.
  *
- *   node ezplayer-apps/_tools/build.mjs ezplayer-apps/host-panel
  *   node ezplayer-apps/host-panel/_src/make_panel.mjs              this app
- *   node ezplayer-apps/_tools/make_pack.mjs host-panel
  *   node ezplayer-apps/host-panel/_src/make_panel.mjs --packs      every pack version (ezplayer-apps-<pack>/<pack>-host-panel)
  *
  * Run it again whenever a ShowPlay app is added, so the theme of the night knows its id.
@@ -83,7 +82,7 @@ if (args[0] === '--packs') {
     for (const k of Object.keys(packs).filter((k) => k !== 'christmas')) {
         const dir = path.join(apps, '..', `ezplayer-apps-${k}`, `${k}-${sh}`);
         if (fs.existsSync(dir)) await makePanel(dir, src);
-        else console.log(`no ${dir} (run make_pack.mjs host-panel first)`);
+        else console.log(`no ${dir} (build the pack version first)`);
     }
 } else {
     await makePanel(args[0] ? path.resolve(args[0]) : SELF, src);

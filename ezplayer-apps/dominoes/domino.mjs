@@ -2,7 +2,7 @@
 // This code is licensed under the Affero General Public License, version 3.0 or later.  Other licenses may be available from the copyright holders.
 
 /**
- * The tiles of a double-six set and the line of play, shared by the app and the phone page (build.mjs: a line
+ * The tiles of a double-six set and the line of play, shared by the app and the phone page (the build step: a line
  * "//@include domino.mjs" in _src/page.js), so nothing here is imported and nothing talks to the player.
  *
  * A tile is a 2-character string of its two numbers, the smaller first: "00" (double blank) … "36" … "66" (double six).

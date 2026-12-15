@@ -7,7 +7,8 @@ of the season, after a "3, 2, 1, flash!". One photo after another; in between, t
 
 ## Install
 
-In the player, open the Apps tile and install from the contrib repository, or point it at this folder (the one
+In the player (EZPlayer with the apps framework, 0.7+ built-in games), open the Apps tile and install from the contrib
+repository, or point it at this folder (the one
 holding `ezapp.json`). Open the instance's settings page (the gear on the Apps tile) on the home network so the
 models can be listed, pick the matrix and Save.
 
@@ -33,7 +34,9 @@ models can be listed, pick the matrix and Save.
 - **Looks**: Natural colours (a little brighter and more colourful, as LEDs look pale), Pop art (few, bright colours),
   Black and white, Old photo (warm).
 - **"3, 2, 1" and a flash** before each photo (on), **seconds a photo stays** (12), **each phone waits** before
-  another photo (60 s), **most photos waiting** (6), frames per second and brightness.
+  another photo (60 s), **most photos waiting** (6).
+- **Frame rate, brightness and who can use it** are set in the player: the frame rate under Options → Defaults for
+  apps, the model's own brightness, and the instance's exposure on the Apps card (public, unlisted or local).
 
 ## How it is built
 
@@ -61,3 +64,4 @@ photo is on), `main.mjs` (starts the two). The frames are the same as fun's phot
 - **Version 13:** 🌐 a new setting, **Where visitors can use it** (under Access): both (as before), only phones on the show's Wi-Fi, or only through the show's page on the internet. Phones on the other one see a note saying where to open it, and what they send is not taken.
 - **Version 14:** 📸 sharper photos and real frames: the phone now sends the photo with as many squares as the inside of the frame has (up to 192 a side; it was at most 40), so faces are much clearer on a big matrix. On a frame 4 squares thick or more, the frames are drawn with real shapes (snowflakes, hearts, stars, holly in Santa's corners, and the theme packs' leaves, flowers, pumpkins, sparkles, confetti) instead of a pattern of single squares that looked like noise on a big matrix, and the phone's preview shows the frame picked, just as the lights will.
 - **Version 15:** 🖼️ frames of 2 or 3 squares (a matrix of about 18 to 35 squares on its short side) are a band with little motifs (crosses, little hearts, sparkles) instead of a pattern of single squares that looked like noise; Santa and the rainbow keep their own look. On the phone, **Whole photo** shows the whole photo (nothing cut off) on a blurred copy of itself; it is picked by itself for a photo of a very different shape from the lights (an upright selfie on a wide matrix), and the zoom starts at 1 so foreheads and chins are no longer cut.
+- **Version 16:** Uses EZPlayer's apps framework: frame rate, brightness and exposure come from the player (the frame rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are ignored); the matrix and the model fields of the settings page use the player's model picker.

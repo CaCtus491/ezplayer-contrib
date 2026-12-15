@@ -48,7 +48,7 @@ const WHEEL_COLS = ['ff2a2a', 'ffd23f', '39d353', '2bb7ff', '9b5cff', 'ff7a1a', 
 const BUSY = 'The lights are busy. Try again in a moment.';
 const COLOUR_NAMES = { ff2a2a: 'Red', '39d353': 'Green', '2bb7ff': 'Blue', ffd23f: 'Gold', ffffff: 'White', '9b5cff': 'Purple', ff7a1a: 'Orange', ff4fd8: 'Pink' };
 const DEFAULTS = {
-    target: '', fps: 25, brightness: 100,
+    target: '',
     photo: true, photoFrames: FRAMES.map(([k]) => k), photoHold: 8, photoEvery: 30,
     wheel: true, wheelSlices: THEME.wheelSlices ?? 'fx: snowfall\ntext: Merry Christmas!\ncolour: ff2a2a\nfx: fireworks\nagain\nfx: twinkle\ncolour: 39d353\ntext: Ho ho ho!', wheelResult: 12, wheelEvery: 30,
     animal: true, animals: ANIMALS.map(([k]) => k), animalCross: 6, animalEvery: 20,
@@ -69,7 +69,7 @@ function cleanGame(raw) {
     if (!raw || typeof raw !== 'object') return s;
     if (typeof raw.target === 'string') s.target = raw.target.trim();
     for (const k of KEYS.concat(['bellFlash', 'snowCube', 'huntOrder'])) if (typeof raw[k] === 'boolean') s[k] = raw[k];
-    for (const [k, lo, hi] of [['fps', 5, 30], ['brightness', 10, 100], ['photoHold', 3, 30], ['photoEvery', 0, 600], ['wheelResult', 4, 60], ['wheelEvery', 0, 600],
+    for (const [k, lo, hi] of [['photoHold', 3, 30], ['photoEvery', 0, 600], ['wheelResult', 4, 60], ['wheelEvery', 0, 600],
         ['animalCross', 3, 20], ['animalEvery', 0, 600], ['paintHold', 5, 60], ['paintEvery', 0, 600], ['bellVolume', 5, 100], ['bellEvery', 0, 600],
         ['snowRun', 2, 120], ['snowGap', 10, 3600], ['snowNight', 1, 500], ['snowFrom', 0, 23], ['snowTo', 0, 24],
         ['songClip', 3, 15], ['songRounds', 3, 10], ['songAnswer', 6, 30], ['songVolume', 5, 100]]) s[k] = num(raw[k], lo, hi, s[k]);

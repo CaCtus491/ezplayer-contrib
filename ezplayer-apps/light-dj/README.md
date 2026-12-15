@@ -51,7 +51,8 @@ and moves of the pad, with falling peaks, the sweep as a tall band, flashes and 
 
 ## Install
 
-In the player (EZPlayer 0.7 or later), open the Apps tile and install from the contrib repository, or point it at
+In the player (EZPlayer with the apps framework, 0.7+ built-in games), open the Apps tile and install from the contrib
+repository, or point it at
 this folder (the one holding `ezapp.json`). The player creates an instance and gives it a token. Open the instance's
 settings page (the gear on the Apps tile) on the home network, so the models can be listed, pick the models, and Save.
 Settings are saved to the instance's private `settings` document and re-read every few seconds.
@@ -60,20 +61,22 @@ Settings are saved to the instance's private `settings` document and re-read eve
 
 - **Models to play**: lines of `icon name | models or groups`, as in the props app; tap the show's models and groups
   under the box. Up to 128 models. **A matrix** (optional) for the spectrum; **how the matrix is seen**.
-- **Seconds of a turn** (20 to 90, 45), **most in line** (20), **the turn passes on** when the DJ's phone is quiet for
-  15 s (a locked phone or a closed page), **seconds of applause** (4).
+- **Seconds of a turn** (20 to 90, 45), **most in line** (20), **seconds of applause** (4). A phone whose page is
+  closed (or locked) leaves the line, or passes its turn on, within about 20 s: the player tells the app.
 - **Pads on the phone** (all 8), the **6 colours** (Christmas: red, green, white, gold, ice blue, purple), **beats a
   minute** (120), **tap tempo** on or off.
 - **Safety**: flashes and strobes on or off, **most flashes a second** (1 to 3).
 - **Ways to play**: 📱 shake, 📱 tilt, 🧍 the body sensor (each on or off; the pads always work), and the body
   sensor's address and play area.
-- **Where visitors can use it** (Access).
+- **Frame rate, brightness and who can use it** are set in the player: the frame rate under Options → Defaults for
+  apps, the model's own brightness, and the instance's exposure on the Apps card (public, unlisted or local).
 
 ## How it is built
 
 Plain Node (22+), no dependencies.
 - `game.mjs`: the game: the turns and the line, the deck, the beat, the effects of every pixel, the safety, the
   matrix's spectrum (`render`), the host's buttons (`onLive`); no player API;
+- `turns.mjs`: the line and the turn on the decks (the same in every app where phones take turns);
 - `app.mjs`: the game on the show's models: where each pixel is (`models.mjs`, as the props app), and the frames;
 - `multi.mjs`: the part that talks to the player, the same as in the props apps: settings, the phones' events, one
   exclusive overlay lease per model while a turn is on (closed when the decks are free), the status, and the private
@@ -98,3 +101,10 @@ the lights is the drop.
 
 - **Version 1:** the first version: a DJ turn on the show's models with 8 pads, colours, intensity, a sweep strip, tap
   tempo, shake and tilt, the body sensor, a spectrum on an optional matrix, the strobe safety and the host's buttons.
+- **Version 2:** Uses EZPlayer's apps framework: frame rate, brightness and exposure come from the player (the frame
+  rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the
+  settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are
+  ignored); the **away seconds** setting is gone: a DJ or a phone in line whose page is closed (or locked) leaves within
+  about 20 s, the player tells the app (`turns.mjs`, the same in every app where phones take turns); the show's groups
+  come from the player (`/api/ezp/overlays/targets?groups=1`) instead of the xLights layout file; the matrix and the
+  model fields of the settings page use the player's model picker.

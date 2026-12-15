@@ -11,20 +11,23 @@ import { sensor, SENSOR_DEFAULTS, cleanSensor, StepTurns } from './sensor.mjs';
 export const minSize = { w: 8, h: 8 };
 const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];            // up, right, down, left
 const SPEEDS = { slow: [800, 420], normal: [560, 260], fast: [400, 170] };   // ms per step: at the start, at the fastest
-const DEFAULTS = { target: '', fps: 20, brightness: 100, size: 10, speed: 'normal', maxMinutes: 5, partySecs: 8, ...SENSOR_DEFAULTS };
+const DEFAULTS = { target: '', speed: 'normal', maxMinutes: 5, partySecs: 8, ...SENSOR_DEFAULTS };
 
 function cleanGame(raw) {
     const s = { ...DEFAULTS };
     if (!raw || typeof raw !== 'object') return s;
     if (typeof raw.target === 'string') s.target = raw.target.trim();
-    s.fps = num(raw.fps, 5, 30, s.fps);
-    s.brightness = num(raw.brightness, 10, 100, s.brightness);
-    s.size = num(raw.size, 6, 32, s.size);
     if (typeof raw.speed === 'string' && Object.hasOwn(SPEEDS, raw.speed)) s.speed = raw.speed;
     s.maxMinutes = num(raw.maxMinutes, 1, 20, s.maxMinutes);
     s.partySecs = num(raw.partySecs, 3, 30, s.partySecs);
     cleanSensor(raw, s);
     return s;
+}
+
+/** squares a side for a w x h matrix (screen: a projector or a screen, drawn with more pixels) */
+export function boardOf(w, h, screen = false) {
+    const m = Math.min(w, h), cell = screen ? Math.max(3, Math.floor(m / 16)) : 3;
+    return Math.max(6, Math.min(20, Math.floor(m / cell)));
 }
 
 const ctlOf = (d) => (d && (d.control === 'tilt' || d.control === 'body') ? d.control : 'finger');
@@ -35,9 +38,11 @@ export const END_TEXTS = {"endWinText": "{winner} made it to the end!", "endLose
 export function cleanSettings(raw) { return cleanEnd(raw, cleanGame(raw), END_TEXTS); }
 
 export class Game {
-    constructor(s) { this.s = s; this.id = 0; this.best = 0; this.n = s.size; this.statusMs = 300; this.reset(); }
+    constructor(s) { this.s = s; this.id = 0; this.best = 0; this.n = 10; this.statusMs = 300; this.reset(); }
 
-    size(w, h) { this.n = Math.max(6, Math.min(this.s.size, w, h)); }
+    /** the board from the matrix (no setting): squares of 3 pixels on LEDs (10 a side on a 64 x 32 matrix), of a sixteenth
+     * of the shorter side on a projector or a screen; 6 to 20 squares a side */
+    size(w, h) { this.n = boardOf(w, h, !!globalThis.ezpScreen); }
 
     reset() {
         this.phase = 'idle';

@@ -26,15 +26,13 @@ export const LOOK = {
     win: THEME.win ?? 'ffd23f',
 };
 export const LEVELS = ['easy', 'normal', 'hard'];
-const DEFAULTS = { target: '', fps: 15, brightness: 100, seats: 3, maxSeats: 6, handSize: 7, deckSize: 52, aceHigh: true, autoDraw: true, noStock: 'any', endAt: 'donkey',
+const DEFAULTS = { target: '', seats: 3, maxSeats: 6, handSize: 7, deckSize: 52, aceHigh: true, autoDraw: true, noStock: 'any', endAt: 'donkey',
     level: 'normal', suits: 'two', turnSecs: 30, waitSecs: 45, partySecs: 10, feltColour: '' };
 
 function cleanGame(raw) {
     const s = { ...DEFAULTS };
     if (!raw || typeof raw !== 'object') return s;
     if (typeof raw.target === 'string') s.target = raw.target.trim();
-    s.fps = num(raw.fps, 5, 30, s.fps);
-    s.brightness = num(raw.brightness, 10, 100, s.brightness);
     for (const [k, lo, hi] of [['seats', 2, 6], ['maxSeats', 2, 6], ['turnSecs', 15, 180], ['waitSecs', 10, 300], ['partySecs', 3, 30]]) s[k] = num(raw[k], lo, hi, s[k]);
     const n = (v) => (v === '' || v === null || typeof v === 'boolean' ? NaN : Number(v));
     if ([5, 7, 10].includes(n(raw.handSize))) s.handSize = n(raw.handSize);

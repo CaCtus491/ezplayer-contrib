@@ -26,7 +26,7 @@ const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];            // up, right, down, 
 const SPEEDS = { slow: 250, normal: 195, fast: 150 };       // ms the elf takes for one tile at level 1
 // a theme pack's colour ("rrggbb") or the Christmas one
 const tc = (v, d) => (typeof v === 'string' && /^[0-9a-f]{6}$/i.test(v) ? hexRgb(v) : d);
-const DEFAULTS = { ...SENSOR_DEFAULTS, target: '', fps: 20, brightness: 100, mazeSize: 31, speed: 'normal', lives: 3, snowmen: 4, maxMinutes: 5, partySecs: 8,
+const DEFAULTS = { ...SENSOR_DEFAULTS, target: '', speed: 'normal', lives: 3, snowmen: 4, maxMinutes: 5, partySecs: 8,
     elfColor: hex(THEME.heroColor, '20ff40'), wallColor: hex(THEME.wallColor, 'd01030') };
 // the snowmen: each its own way of chasing, its own tint (white to ice blue) and scarf (a theme pack: its own names and colours)
 const SNOWMEN = [
@@ -49,9 +49,6 @@ function cleanGame(raw) {
     const s = { ...DEFAULTS };
     if (!raw || typeof raw !== 'object') return s;
     if (typeof raw.target === 'string') s.target = raw.target.trim();
-    s.fps = num(raw.fps, 5, 30, s.fps);
-    s.brightness = num(raw.brightness, 10, 100, s.brightness);
-    s.mazeSize = num(raw.mazeSize, 15, 61, s.mazeSize);
     if (typeof raw.speed === 'string' && Object.hasOwn(SPEEDS, raw.speed)) s.speed = raw.speed;
     s.lives = num(raw.lives, 1, 5, s.lives);
     s.snowmen = num(raw.snowmen, 2, 4, s.snowmen);
@@ -75,9 +72,13 @@ const DIR_STEP = ['down', 'right', 'up', 'left'];
 const rnd = (n) => Math.floor(Math.random() * n);
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
-/** the maze's size in tiles for a w x h matrix: as many as fit, at most `limit` on the longer side (then each tile is
- * several pixels), the width 3 more than a multiple of 4 (so the middle column is a path) and both at least 11 */
-export function mazeDims(w, h, limit) {
+// the most tiles on the longer side of the maze: a bigger matrix (or a projector) gets bigger tiles, not a longer maze
+export const MAZE_TILES = 31;
+
+/** the maze's size in tiles for a w x h matrix (its own shape, no setting): as many as fit, at most `limit` on the longer
+ * side (then each tile is several pixels), the width 3 more than a multiple of 4 (so the middle column is a path) and
+ * both at least 11 */
+export function mazeDims(w, h, limit = MAZE_TILES) {
     let k = Math.max(1, Math.ceil(Math.max(w, h) / limit));
     k = Math.max(1, Math.min(k, Math.floor(Math.min(w, h) / 11)));
     let W = Math.floor(w / k), H = Math.floor(h / k);
@@ -149,7 +150,7 @@ export class Game {
         this.mw = Math.floor(w); this.mh = Math.floor(h);
         const m = this.maze;
         if (!m || (this.phase !== 'ready' && this.phase !== 'playing')) return;
-        const d = mazeDims(this.mw, this.mh, this.s.mazeSize);
+        const d = mazeDims(this.mw, this.mh);
         // a game made for another size (the lease is a different size than the settings said): a maze that fits
         if (d.W !== m.W || d.H !== m.H) { this.newMaze(); this.resetActors(this.phase === 'ready' ? this.go : Date.now()); }
     }
@@ -173,7 +174,7 @@ export class Game {
     }
 
     newMaze() {
-        const d = mazeDims(this.mw, this.mh, this.s.mazeSize);
+        const d = mazeDims(this.mw, this.mh);
         const m = this.maze = makeMaze(d.W, d.H);
         this.start = [m.c, m.H - 2];
         this.dots = new Uint8Array(m.W * m.H);

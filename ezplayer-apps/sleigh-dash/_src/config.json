@@ -1,7 +1,6 @@
 {"title": "Sleigh Dash",
  "icon": "🛷",
  "min": [9, 12],
- "fps": 20,
  "intro": "A snowy road scrolls down the matrix and a visitor steers a sleigh between its lanes with the big left and right buttons on their phone (or swipes), by tilting the phone, or by walking left and right in front of the lights with the optional body sensor: dodge the trees, snowmen and rocks, grab the presents. A friend can join from a second phone and race a second sleigh. The lanes are cut from the matrix size, portrait or landscape. Pick the matrix, then Save.",
  "fields": [
   {"id": "display", "type": "select", "label": "📽️ How the matrix is seen", "options": [["auto", "Auto: a projector or screen when EZPlayer's Virtual Matrix shows it, else LED lights"], ["lights", "LED lights"], ["screen", "A projector or a screen (TV, monitor, LED panel software)"]], "default": "auto", "end": true, "hint": "To show it on a projector or a TV: in EZPlayer open Settings, Virtual Matrix, Add output, pick this matrix, Show: Full screen on the projector's display (HDMI), and Smooth for a wall. On a projector or a screen the app draws with more pixels and smooth letters instead of the square blocks that suit LEDs. Taken at the next game."},
@@ -52,8 +51,6 @@
   {"id": "endWinSecs", "type": "number", "label": "Seconds for a win", "min": 1, "max": 60, "default": 5, "fold": "🎉 When someone wins or loses", "when": {"endMachine": true}},
   {"id": "endLoseCh", "type": "text", "label": "DMX for a loss (empty: the machine stays off; e.g. only a red light 5=255, 6=255)", "default": "", "fold": "🎉 When someone wins or loses", "when": {"endMachine": true, "endHow": ["ezp", "ddp", "artnet", "e131"]}},
   {"id": "endLoseSecs", "type": "number", "label": "Seconds for a loss", "min": 1, "max": 60, "default": 3, "fold": "🎉 When someone wins or loses", "when": {"endMachine": true}},
-  {"id": "endGap", "type": "number", "label": "The machine rests between two (seconds)", "min": 0, "max": 600, "default": 20, "end": true, "hint": "Every other DMX channel is 0, and all go back to 0 at the end. The fun README explains each way of reaching a machine, and DMX channels.", "fold": "🎉 When someone wins or loses", "when": {"endMachine": true}},
-  {"section": "🌐 Access"},
-  {"id": "access", "type": "select", "label": "🌐 Where visitors can use it", "options": [["both", "Both: on the show's Wi-Fi and through the show's page on the internet"], ["lan", "🏠 Only on the show's Wi-Fi (phones on the same network as the player)"], ["cloud", "🌍 Only through the show's page on the internet (the cloud)"]], "default": "both", "hint": "Phones opening it from the other place see a note saying where to open it, and what they send is not taken. Taken within a few seconds."}
+  {"id": "endGap", "type": "number", "label": "The machine rests between two (seconds)", "min": 0, "max": 600, "default": 20, "end": true, "hint": "Every other DMX channel is 0, and all go back to 0 at the end. The fun README explains each way of reaching a machine, and DMX channels.", "fold": "🎉 When someone wins or loses", "when": {"endMachine": true}}
  ],
- "basic": ["speed", "lives", "twoPlayer", "maxMinutes", "sensorUrl", "display", "access"]}
+ "basic": ["speed", "lives", "twoPlayer", "maxMinutes", "sensorUrl", "display"]}

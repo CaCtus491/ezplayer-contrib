@@ -39,12 +39,8 @@
 <div id="matrixBlock">
 <h2>The matrix</h2>
 <label for="target">The matrix</label>
-<select id="target"><option value="">Loading models...</option></select>
+<div id="target"></div>
 <p class="hint" id="targetsNote"></p>
-</div>
-<div class="row">
-  <div class="off"><label for="fps">Frames per second (5 to 30)</label><input id="fps" type="number" min="5" max="30" step="1" value="15"></div>
-  <div><label for="brightness">Brightness (%)</label><input id="brightness" type="number" min="10" max="100" step="5" value="100"></div>
 </div>
 <div id="fields"></div>
 <button id="save" disabled>Save</button><span id="note"></span>
@@ -55,19 +51,42 @@
 <script>
   const el = (id) => document.getElementById(id);
   const MIN = { w: 16, h: 16 };
-  const FIELDS = [{"id": "display", "type": "select", "label": "📽️ How the matrix is seen", "options": [["auto", "Auto: a projector or screen when EZPlayer's Virtual Matrix shows it, else LED lights"], ["lights", "LED lights"], ["screen", "A projector or a screen (TV, monitor, LED panel software)"]], "default": "auto", "end": true, "hint": "To show it on a projector or a TV: in EZPlayer open Settings, Virtual Matrix, Add output, pick this matrix, Show: Full screen on the projector's display (HDMI), and Smooth for a wall. On a projector or a screen the app draws with more pixels and smooth letters instead of the square blocks that suit LEDs. Taken at the next game."}, {"id": "mode", "type": "select", "label": "When no tile fits", "options": [["draw", "🦴 Draw: take from the boneyard until a tile fits (pass when it is empty)"], ["block", "✋ Block: pass (no boneyard)"], ["choose", "The phone that opens the table picks Draw or Block"]], "default": "draw"}, {"id": "goal", "type": "select", "label": "The match is played to", "options": [[50, "50 points"], [100, "100 points"], [150, "150 points"]], "default": 100, "end": true}, {"section": "Players"}, {"id": "seats", "type": "number", "label": "Players at a table, at first (the phone that opens it can change it: 2 to 4)", "min": 2, "max": 4, "default": 4}, {"id": "pairs", "type": "check", "text": "🤝 With four: may be played in two pairs (partners sit opposite; the phone that opens the table picks)", "default": true}, {"id": "lobbySecs", "type": "number", "label": "Seconds friends have to take a seat (then the computer takes the empty seats)", "min": 15, "max": 300, "step": 5, "default": 60}, {"id": "turnSecs", "type": "number", "label": "Seconds for a turn (then the computer plays it)", "min": 10, "max": 120, "step": 5, "default": 30}, {"id": "awayAfter", "type": "number", "label": "Turns run out in a row before the computer takes over the seat", "min": 1, "max": 5, "default": 2}, {"id": "onLeave", "type": "select", "label": "When a player leaves the table", "options": [["cpu", "🤖 The computer plays on for them (a visitor can take the seat)"], ["end", "🏁 The match ends"]], "default": "cpu", "end": true}, {"id": "level", "type": "select", "label": "🤖 How well the computer plays", "options": [["easy", "😊 Easy: often any tile that fits"], ["normal", "🙂 Normal: gets rid of heavy tiles and doubles, keeps tiles that fit"], ["hard", "😈 Hard: remembers who passed on which numbers and counts the tiles, blocks the others and helps its partner"]], "default": "normal", "end": true}, {"section": "🎨 The look and the phones"}, {"id": "pipColours", "type": "check", "text": "🌈 Coloured pips: each number its own colour, on the lights and the phones", "default": true}, {"id": "shake", "type": "check", "text": "📱 Shake the phone to shuffle: between hands, a shake deals the next hand (a button does it too)", "default": true}, {"id": "scoreSecs", "type": "number", "label": "Seconds the score shows between hands", "min": 3, "max": 30, "default": 10}, {"id": "partySecs", "type": "number", "label": "Seconds of party at the end", "min": 3, "max": 30, "default": 10, "end": true}, {"section": "🎉 When someone wins or loses", "fold": "🎉 When someone wins or loses"}, {"id": "endWin", "type": "check", "text": "🏆 When someone wins", "default": true, "fold": "🎉 When someone wins or loses"}, {"id": "endLose", "type": "check", "text": "😢 When someone loses (or the computer wins)", "default": true, "fold": "🎉 When someone wins or loses"}, {"id": "endSound", "type": "select", "label": "🔊 Sound", "options": [["off", "Off"], ["built", "Built in: a fanfare for a win, a \"wah wah\" for a loss"], ["files", "My own WAV files"]], "default": "off", "fold": "🎉 When someone wins or loses"}, {"id": "endVolume", "type": "number", "label": "Volume (5 to 100)", "min": 5, "max": 100, "default": 80, "fold": "🎉 When someone wins or loses", "when": {"endSound": ["built", "files"]}}, {"id": "endBus", "type": "select", "label": "Where it plays", "options": [["immediate", "The show's speakers (EZPlayer)"], ["main", "Mixed with the show's music (EZPlayer)"], ["local", "This computer's speaker"], ["pi", "A Raspberry Pi on the network (ShowPlay speaker)"]], "default": "immediate", "end": true, "fold": "🎉 When someone wins or loses", "when": {"endSound": ["built", "files"]}}, {"id": "endPi", "type": "text", "label": "Raspberry Pi: its IP address (add :port if not 8765)", "default": "", "placeholder": "192.168.1.70", "fold": "🎉 When someone wins or loses", "when": {"endSound": ["built", "files"], "endBus": ["pi"]}}, {"id": "endPiKey", "type": "text", "label": "Raspberry Pi: its key (only if you set one)", "default": "", "end": true, "fold": "🎉 When someone wins or loses", "when": {"endSound": ["built", "files"], "endBus": ["pi"]}}, {"id": "endWinWav", "type": "text", "label": "My own sound for a win (a WAV file on this computer)", "default": "", "placeholder": "C:\\Sounds\\win.wav", "fold": "🎉 When someone wins or loses", "when": {"endSound": ["files"]}}, {"id": "endLoseWav", "type": "text", "label": "My own sound for a loss", "default": "", "placeholder": "C:\\Sounds\\lose.wav", "end": true, "fold": "🎉 When someone wins or loses", "when": {"endSound": ["files"]}}, {"id": "endVoice", "type": "check", "text": "🗣️ Say the words out loud (the computer's own voice, after the sound)", "default": false, "fold": "🎉 When someone wins or loses"}, {"id": "endVoiceLang", "type": "text", "label": "Voice language (en, pt, es…; the computer must have that voice)", "default": "en", "placeholder": "en", "fold": "🎉 When someone wins or loses", "when": {"endVoice": true}}, {"id": "endBanner", "type": "check", "text": "🔤 Write the words across the lights", "default": false, "fold": "🎉 When someone wins or loses"}, {"id": "endWinText", "type": "text", "label": "Words when a person (or a pair) wins: {winner}, {colour}, {score}", "default": "{winner} win the dominoes! {score}", "fold": "🎉 When someone wins or loses", "when": [{"endVoice": true}, {"endBanner": true}]}, {"id": "endLoseText", "type": "text", "label": "Words when the computer wins", "default": "The computer wins the dominoes!", "end": true, "fold": "🎉 When someone wins or loses", "when": [{"endVoice": true}, {"endBanner": true}]}, {"id": "endMachine", "type": "check", "text": "🫧 A machine for a few seconds (bubbles, fog, snow, lights…)", "default": false, "fold": "🎉 When someone wins or loses"}, {"id": "endHow", "type": "select", "label": "How the app reaches the machine", "options": [["url", "Web address (smart plug, relay, Shelly, Tasmota)"], ["ezp", "DMX through EZPlayer (a model in the layout)"], ["ddp", "DMX by DDP (WLED or a board with a DMX output)"], ["artnet", "DMX by Art-Net (a DMX node)"], ["e131", "DMX by E1.31 / sACN (a DMX node)"]], "default": "url", "end": true, "fold": "🎉 When someone wins or loses", "when": {"endMachine": true}}, {"id": "endOnUrl", "type": "text", "label": "Web address: for on", "default": "", "placeholder": "http://192.168.1.50/relay/0?turn=on", "fold": "🎉 When someone wins or loses", "when": {"endMachine": true, "endHow": ["url"]}}, {"id": "endOffUrl", "type": "text", "label": "Web address: for off", "default": "", "placeholder": "http://192.168.1.50/relay/0?turn=off", "fold": "🎉 When someone wins or loses", "when": {"endMachine": true, "endHow": ["url"]}}, {"id": "endLoseUrl", "type": "check", "text": "Web address: also when someone loses", "default": false, "end": true, "fold": "🎉 When someone wins or loses", "when": {"endMachine": true, "endHow": ["url"]}}, {"id": "endHost", "type": "text", "label": "DMX by DDP / Art-Net / E1.31: the board's IP address", "default": "", "placeholder": "192.168.1.60", "fold": "🎉 When someone wins or loses", "when": {"endMachine": true, "endHow": ["ddp", "artnet", "e131"]}}, {"id": "endUniverse", "type": "number", "label": "Art-Net / E1.31: universe", "min": 0, "max": 63999, "default": 1, "end": true, "fold": "🎉 When someone wins or loses", "when": {"endMachine": true, "endHow": ["artnet", "e131"]}}, {"id": "endPicker", "type": "models", "for": "endModel", "single": true, "label": "DMX through EZPlayer: the show's models (tap the machine's model)", "fold": "🎉 When someone wins or loses", "when": {"endMachine": true, "endHow": ["ezp"]}}, {"id": "endModel", "type": "text", "label": "DMX through EZPlayer: the model", "default": "", "placeholder": "BubbleMachine", "end": true, "fold": "🎉 When someone wins or loses", "when": {"endMachine": true, "endHow": ["ezp"]}}, {"id": "endWinCh", "type": "text", "label": "DMX for a win: channel=value (e.g. 1=255, 2=180, 3=220, 5=255, 9=255)", "default": "1=255", "fold": "🎉 When someone wins or loses", "when": {"endMachine": true, "endHow": ["ezp", "ddp", "artnet", "e131"]}}, {"id": "endWinSecs", "type": "number", "label": "Seconds for a win", "min": 1, "max": 60, "default": 5, "fold": "🎉 When someone wins or loses", "when": {"endMachine": true}}, {"id": "endLoseCh", "type": "text", "label": "DMX for a loss (empty: the machine stays off; e.g. only a red light 5=255, 6=255)", "default": "", "fold": "🎉 When someone wins or loses", "when": {"endMachine": true, "endHow": ["ezp", "ddp", "artnet", "e131"]}}, {"id": "endLoseSecs", "type": "number", "label": "Seconds for a loss", "min": 1, "max": 60, "default": 3, "fold": "🎉 When someone wins or loses", "when": {"endMachine": true}}, {"id": "endGap", "type": "number", "label": "The machine rests between two (seconds)", "min": 0, "max": 600, "default": 20, "end": true, "hint": "Every other DMX channel is 0, and all go back to 0 at the end. The fun README explains each way of reaching a machine, and DMX channels.", "fold": "🎉 When someone wins or loses", "when": {"endMachine": true}}, {"section": "🌐 Access"}, {"id": "access", "type": "select", "label": "🌐 Where visitors can use it", "options": [["both", "Both: on the show's Wi-Fi and through the show's page on the internet"], ["lan", "🏠 Only on the show's Wi-Fi (phones on the same network as the player)"], ["cloud", "🌍 Only through the show's page on the internet (the cloud)"]], "default": "both", "hint": "Phones opening it from the other place see a note saying where to open it, and what they send is not taken. Taken within a few seconds."}];
+  const FIELDS = [{"id": "display", "type": "select", "label": "📽️ How the matrix is seen", "options": [["auto", "Auto: a projector or screen when EZPlayer's Virtual Matrix shows it, else LED lights"], ["lights", "LED lights"], ["screen", "A projector or a screen (TV, monitor, LED panel software)"]], "default": "auto", "end": true, "hint": "To show it on a projector or a TV: in EZPlayer open Settings, Virtual Matrix, Add output, pick this matrix, Show: Full screen on the projector's display (HDMI), and Smooth for a wall. On a projector or a screen the app draws with more pixels and smooth letters instead of the square blocks that suit LEDs. Taken at the next game."}, {"id": "mode", "type": "select", "label": "When no tile fits", "options": [["draw", "🦴 Draw: take from the boneyard until a tile fits (pass when it is empty)"], ["block", "✋ Block: pass (no boneyard)"], ["choose", "The phone that opens the table picks Draw or Block"]], "default": "draw"}, {"id": "goal", "type": "select", "label": "The match is played to", "options": [[50, "50 points"], [100, "100 points"], [150, "150 points"]], "default": 100, "end": true}, {"section": "Players"}, {"id": "seats", "type": "number", "label": "Players at a table, at first (the phone that opens it can change it: 2 to 4)", "min": 2, "max": 4, "default": 4}, {"id": "pairs", "type": "check", "text": "🤝 With four: may be played in two pairs (partners sit opposite; the phone that opens the table picks)", "default": true}, {"id": "lobbySecs", "type": "number", "label": "Seconds friends have to take a seat (then the computer takes the empty seats)", "min": 15, "max": 300, "step": 5, "default": 60}, {"id": "turnSecs", "type": "number", "label": "Seconds for a turn (then the computer plays it)", "min": 10, "max": 120, "step": 5, "default": 30}, {"id": "awayAfter", "type": "number", "label": "Turns run out in a row before the computer takes over the seat", "min": 1, "max": 5, "default": 2}, {"id": "onLeave", "type": "select", "label": "When a player leaves the table", "options": [["cpu", "🤖 The computer plays on for them (a visitor can take the seat)"], ["end", "🏁 The match ends"]], "default": "cpu", "end": true}, {"id": "level", "type": "select", "label": "🤖 How well the computer plays", "options": [["easy", "😊 Easy: often any tile that fits"], ["normal", "🙂 Normal: gets rid of heavy tiles and doubles, keeps tiles that fit"], ["hard", "😈 Hard: remembers who passed on which numbers and counts the tiles, blocks the others and helps its partner"]], "default": "normal", "end": true}, {"section": "🎨 The look and the phones"}, {"id": "pipColours", "type": "check", "text": "🌈 Coloured pips: each number its own colour, on the lights and the phones", "default": true}, {"id": "shake", "type": "check", "text": "📱 Shake the phone to shuffle: between hands, a shake deals the next hand (a button does it too)", "default": true}, {"id": "scoreSecs", "type": "number", "label": "Seconds the score shows between hands", "min": 3, "max": 30, "default": 10}, {"id": "partySecs", "type": "number", "label": "Seconds of party at the end", "min": 3, "max": 30, "default": 10, "end": true}, {"section": "🎉 When someone wins or loses", "fold": "🎉 When someone wins or loses"}, {"id": "endWin", "type": "check", "text": "🏆 When someone wins", "default": true, "fold": "🎉 When someone wins or loses"}, {"id": "endLose", "type": "check", "text": "😢 When someone loses (or the computer wins)", "default": true, "fold": "🎉 When someone wins or loses"}, {"id": "endSound", "type": "select", "label": "🔊 Sound", "options": [["off", "Off"], ["built", "Built in: a fanfare for a win, a \"wah wah\" for a loss"], ["files", "My own WAV files"]], "default": "off", "fold": "🎉 When someone wins or loses"}, {"id": "endVolume", "type": "number", "label": "Volume (5 to 100)", "min": 5, "max": 100, "default": 80, "fold": "🎉 When someone wins or loses", "when": {"endSound": ["built", "files"]}}, {"id": "endBus", "type": "select", "label": "Where it plays", "options": [["immediate", "The show's speakers (EZPlayer)"], ["main", "Mixed with the show's music (EZPlayer)"], ["local", "This computer's speaker"], ["pi", "A Raspberry Pi on the network (ShowPlay speaker)"]], "default": "immediate", "end": true, "fold": "🎉 When someone wins or loses", "when": {"endSound": ["built", "files"]}}, {"id": "endPi", "type": "text", "label": "Raspberry Pi: its IP address (add :port if not 8765)", "default": "", "placeholder": "192.168.1.70", "fold": "🎉 When someone wins or loses", "when": {"endSound": ["built", "files"], "endBus": ["pi"]}}, {"id": "endPiKey", "type": "text", "label": "Raspberry Pi: its key (only if you set one)", "default": "", "end": true, "fold": "🎉 When someone wins or loses", "when": {"endSound": ["built", "files"], "endBus": ["pi"]}}, {"id": "endWinWav", "type": "text", "label": "My own sound for a win (a WAV file on this computer)", "default": "", "placeholder": "C:\\Sounds\\win.wav", "fold": "🎉 When someone wins or loses", "when": {"endSound": ["files"]}}, {"id": "endLoseWav", "type": "text", "label": "My own sound for a loss", "default": "", "placeholder": "C:\\Sounds\\lose.wav", "end": true, "fold": "🎉 When someone wins or loses", "when": {"endSound": ["files"]}}, {"id": "endVoice", "type": "check", "text": "🗣️ Say the words out loud (the computer's own voice, after the sound)", "default": false, "fold": "🎉 When someone wins or loses"}, {"id": "endVoiceLang", "type": "text", "label": "Voice language (en, pt, es…; the computer must have that voice)", "default": "en", "placeholder": "en", "fold": "🎉 When someone wins or loses", "when": {"endVoice": true}}, {"id": "endBanner", "type": "check", "text": "🔤 Write the words across the lights", "default": false, "fold": "🎉 When someone wins or loses"}, {"id": "endWinText", "type": "text", "label": "Words when a person (or a pair) wins: {winner}, {colour}, {score}", "default": "{winner} win the dominoes! {score}", "fold": "🎉 When someone wins or loses", "when": [{"endVoice": true}, {"endBanner": true}]}, {"id": "endLoseText", "type": "text", "label": "Words when the computer wins", "default": "The computer wins the dominoes!", "end": true, "fold": "🎉 When someone wins or loses", "when": [{"endVoice": true}, {"endBanner": true}]}, {"id": "endMachine", "type": "check", "text": "🫧 A machine for a few seconds (bubbles, fog, snow, lights…)", "default": false, "fold": "🎉 When someone wins or loses"}, {"id": "endHow", "type": "select", "label": "How the app reaches the machine", "options": [["url", "Web address (smart plug, relay, Shelly, Tasmota)"], ["ezp", "DMX through EZPlayer (a model in the layout)"], ["ddp", "DMX by DDP (WLED or a board with a DMX output)"], ["artnet", "DMX by Art-Net (a DMX node)"], ["e131", "DMX by E1.31 / sACN (a DMX node)"]], "default": "url", "end": true, "fold": "🎉 When someone wins or loses", "when": {"endMachine": true}}, {"id": "endOnUrl", "type": "text", "label": "Web address: for on", "default": "", "placeholder": "http://192.168.1.50/relay/0?turn=on", "fold": "🎉 When someone wins or loses", "when": {"endMachine": true, "endHow": ["url"]}}, {"id": "endOffUrl", "type": "text", "label": "Web address: for off", "default": "", "placeholder": "http://192.168.1.50/relay/0?turn=off", "fold": "🎉 When someone wins or loses", "when": {"endMachine": true, "endHow": ["url"]}}, {"id": "endLoseUrl", "type": "check", "text": "Web address: also when someone loses", "default": false, "end": true, "fold": "🎉 When someone wins or loses", "when": {"endMachine": true, "endHow": ["url"]}}, {"id": "endHost", "type": "text", "label": "DMX by DDP / Art-Net / E1.31: the board's IP address", "default": "", "placeholder": "192.168.1.60", "fold": "🎉 When someone wins or loses", "when": {"endMachine": true, "endHow": ["ddp", "artnet", "e131"]}}, {"id": "endUniverse", "type": "number", "label": "Art-Net / E1.31: universe", "min": 0, "max": 63999, "default": 1, "end": true, "fold": "🎉 When someone wins or loses", "when": {"endMachine": true, "endHow": ["artnet", "e131"]}}, {"id": "endPicker", "type": "models", "for": "endModel", "single": true, "label": "DMX through EZPlayer: the show's models (tap the machine's model)", "fold": "🎉 When someone wins or loses", "when": {"endMachine": true, "endHow": ["ezp"]}}, {"id": "endModel", "type": "text", "label": "DMX through EZPlayer: the model", "default": "", "placeholder": "BubbleMachine", "end": true, "fold": "🎉 When someone wins or loses", "when": {"endMachine": true, "endHow": ["ezp"]}}, {"id": "endWinCh", "type": "text", "label": "DMX for a win: channel=value (e.g. 1=255, 2=180, 3=220, 5=255, 9=255)", "default": "1=255", "fold": "🎉 When someone wins or loses", "when": {"endMachine": true, "endHow": ["ezp", "ddp", "artnet", "e131"]}}, {"id": "endWinSecs", "type": "number", "label": "Seconds for a win", "min": 1, "max": 60, "default": 5, "fold": "🎉 When someone wins or loses", "when": {"endMachine": true}}, {"id": "endLoseCh", "type": "text", "label": "DMX for a loss (empty: the machine stays off; e.g. only a red light 5=255, 6=255)", "default": "", "fold": "🎉 When someone wins or loses", "when": {"endMachine": true, "endHow": ["ezp", "ddp", "artnet", "e131"]}}, {"id": "endLoseSecs", "type": "number", "label": "Seconds for a loss", "min": 1, "max": 60, "default": 3, "fold": "🎉 When someone wins or loses", "when": {"endMachine": true}}, {"id": "endGap", "type": "number", "label": "The machine rests between two (seconds)", "min": 0, "max": 600, "default": 20, "end": true, "hint": "Every other DMX channel is 0, and all go back to 0 at the end. The fun README explains each way of reaching a machine, and DMX channels.", "fold": "🎉 When someone wins or loses", "when": {"endMachine": true}}];
   const TARGET = "required";   // 'required', 'optional' (a matrix is not needed) or 'none' (no matrix at all)
-  if (TARGET === 'none') el('matrixBlock').querySelectorAll('h2, label, select, .hint').forEach((x) => x.style.display = 'none');
+  const ANY_NODES = 0;   // > 0: any other model with at least this many pixels can be the target too (a tree decorated by where its pixels are)
+  if (TARGET === 'none') el('matrixBlock').style.display = 'none';
   let app;
-  // a list of the show's models and groups: a click adds the name to the field it serves, at the cursor
+  let targetPick = null, savedTarget = '';
+  // the show's models and groups for the boxes of several models, from the player (targets?groups=1): models -> [names],
+  // groups -> { name: [models and "Model/Submodel" members] }
+  async function showModels() {
+    const out = { models: [], groups: {} };
+    if (!app || app.apiBase === null) return out;
+    try {
+      const r = await fetch(`${app.apiBase}/api/ezp/overlays/targets?groups=1`);
+      if (r.ok) {
+        const j = await r.json();
+        out.models = (j.targets || []).map((t) => t.model);
+        for (const g of j.groups || []) if (g && g.name) out.groups[g.name] = [...(g.models || []), ...(g.subModels || [])];
+      }
+    } catch (e) { /* listed only on the home network */ }
+    return out;
+  }
+  // a field of one model: the player's model picker; a tap puts the name in the field it serves (the same setting as before)
+  function singlePicker(f) {
+    const t = el('f_' + f.for);
+    const p = EZApp.modelPicker(el('pk_' + f.id), { value: t.value.trim(), placeholder: 'Search models', submodels: !!f.submodels, min: f.minNodes ? { nodes: f.minNodes } : undefined,
+      onChange: (v) => { t.value = v; t.dispatchEvent(new Event('input', { bubbles: true })); } });
+    t.addEventListener('input', () => { if (p.value !== t.value.trim()) p.value = t.value.trim(); });   // a name typed in the box shows in the list
+  }
+  // the boxes of several models (prop lines): a list of the show's models and groups, a click adds the name to the field it
+  // serves, at the cursor
+  // TODO: player chip picker (the player's picker takes one model and no groups; these boxes take several and groups)
   async function fillPickers() {
     const pk = FIELDS.filter((f) => f.type === 'models');
-    if (!pk.length) return;
-    let models = [], groups = {};
-    try {
-      if (app.apiBase !== null) { const r = await fetch(`${app.apiBase}/api/ezp/overlays/targets`); if (r.ok) models = ((await r.json()).targets || []).map((t) => t.model); }
-    } catch (e) { /* listed only on the home network */ }
-    try { groups = (await app.get('private', 'groups')) || {}; } catch (e) { /* the app writes the groups once it has read the show */ }
+    for (const f of pk) if (f.single) singlePicker(f);
+    if (!pk.some((f) => !f.single)) return;
+    const { models, groups } = await showModels();
     // a box of prop lines ("icon name | models | ..."): a tap on an empty line makes a whole prop line, with an icon and
     // a name guessed from the model or group; a tap on a line that has one adds the model or group to it
     const ICONS = [[/wing|butterfl/, '🦋'], [/\bbats?\b|bat \d|bat_/, '🦇'], [/spider|web|widow/, '🕷️'], [/ghost|boo\b/, '👻'], [/skull|tomb|grave/, '💀'],
@@ -88,7 +107,7 @@
       else { const parts = line.split('|'); const ms = parts[1].trim(); if (ms.split(',').map((x) => x.trim()).includes(n)) return; parts[1] = ' ' + (ms ? ms + ', ' : '') + n + (parts.length > 2 ? ' ' : ''); nl = parts.join('|'); }
       t.value = v.slice(0, s0) + nl + v.slice(e0); t.focus(); t.selectionStart = t.selectionEnd = s0 + nl.length;
     }
-    for (const f of pk) {
+    for (const f of pk.filter((x) => !x.single)) {
       const box = el('pk_' + f.id), q = el('pq_' + f.id);
       if (f.lines && el('nl_' + f.id)) el('nl_' + f.id).addEventListener('click', () => {   // a new prop: an empty line at the end
         const t = el('f_' + f.for); t.value = t.value.replace(/\s*$/, '') + (t.value.trim() ? '\n' : ''); t.focus(); t.selectionStart = t.selectionEnd = t.value.length;
@@ -100,7 +119,6 @@
           const b = document.createElement('button'); b.type = 'button'; b.textContent = (g ? '👥 ' : '') + n; if (g) b.className = 'g';
           b.title = g ? 'Group: ' + groups[n].join(', ') : 'Model';
           b.addEventListener('click', () => {
-            if (f.single) { el('f_' + f.for).value = n; return; }   // a box for one model: the name replaces what was there
             if (f.lines) { addToLine(el('f_' + f.for), n); return; }
             const t = el('f_' + f.for), at = t.selectionStart ?? t.value.length, before = t.value.slice(0, at), after = t.value.slice(at);
             const sep = !before || /[|,\n]\s*$/.test(before) ? (/[|,]$/.test(before) ? ' ' : '') : ', ';
@@ -114,7 +132,7 @@
     }
   }
   // the settings shown at first ("basic" in the app's _src/config.json); every other one folds away under ⚙️ More settings
-  const BASIC = ["mode","goal","seats","pairs","turnSecs","level","display","access"];
+  const BASIC = ["mode", "goal", "seats", "pairs", "turnSecs", "level", "display"];
   function build() {
     const root = el('fields');
     let box = root, row = null, more = null, sec = '', secIn = new Set(), last = root;
@@ -127,7 +145,6 @@
       more = document.createElement('details'); more.className = 'more';
       const sm = document.createElement('summary'); sm.textContent = '⚙️ More settings'; more.append(sm);
       root.after(more);
-      more.append(el('fps').closest('.row'));   // brightness (the frames per second are the app's own): rarely changed
     }
     for (const f of FIELDS) {
       if (f.section) { sec = f.section; secIn = new Set(); row = null; if (!BASIC && !f.fold) { const h = document.createElement('h2'); h.textContent = f.section; box.append(h); } continue; }
@@ -149,6 +166,14 @@
       }
       if (f.type === 'models') {
         const wrap = document.createElement('div');
+        if (f.single) {   // one model: the player's picker (filled in fillPickers)
+          const l = document.createElement('label'); l.textContent = f.label;
+          const pkb = document.createElement('div'); pkb.id = 'pk_' + f.id;
+          wrap.append(l, pkb); box.append(wrap); row = null;
+          if (f.hint) { const p = document.createElement('p'); p.className = 'hint'; p.textContent = f.hint; wrap.append(p); }
+          if (f.when) WHEN.push([wrap, f.when]);
+          continue;
+        }
         const l = document.createElement('label'); l.textContent = f.label; l.htmlFor = 'pq_' + f.id;
         const q = document.createElement('input'); q.type = 'text'; q.id = 'pq_' + f.id; q.placeholder = 'Search models and groups (👥)…';
         const pkb = document.createElement('div'); pkb.className = 'picker'; pkb.id = 'pk_' + f.id; pkb.textContent = 'Loading…';
@@ -203,8 +228,6 @@
     return typeof saved === 'string' || (typeof saved === 'number' && Number.isFinite(saved));
   }
   function fill(s) {
-    if (typeof s.fps === 'number') el('fps').value = s.fps;
-    if (typeof s.brightness === 'number') el('brightness').value = s.brightness;
     for (const f of FIELDS) {
       if (f.section || f.type === 'models') continue;
       const v = s[f.id] !== undefined && fitsSaved(f, s[f.id]) ? s[f.id] : f.default;   // a value of the wrong type: the default
@@ -216,7 +239,7 @@
   }
   function gather() {
     const clamp = (i, lo, hi, st = 1) => { const n = i.value.trim() === '' ? NaN : Number(i.value), x = Math.min(hi, Math.max(lo, Number.isFinite(n) ? n : lo)), v = Math.round(Math.round(x / st) * st * 1000) / 1000; i.value = v; return v; };
-    const out = { target: el('target').value, fps: clamp(el('fps'), 5, 30), brightness: clamp(el('brightness'), 10, 100) };
+    const out = { target: targetPick ? targetPick.value : savedTarget };
     for (const f of FIELDS) {
       if (f.section || f.type === 'models') continue;
       if (f.type === 'checks') out[f.id] = [...document.querySelectorAll(`[data-f="${f.id}"]:checked`)].map((c) => c.value);
@@ -227,33 +250,40 @@
     }
     return out;
   }
+  // which models make a matrix of at least min.w x min.h: a grid, or a custom model drawn as a grid (a garage door, a panel)
+  // when its pixels fill at least half of its render buffer (a star or an outline has a buffer too, but is no matrix).
+  // The player's picker lists the models without their buffers: detail=submodels gives them, read once.
+  let shapesP = null;
+  function shapes() {
+    if (!shapesP) shapesP = (async () => {
+      const m = new Map();
+      if (!app || app.apiBase === null) return m;
+      try {
+        const res = await fetch(`${app.apiBase}/api/ezp/overlays/targets?detail=submodels`);
+        if (res.ok) for (const t of (await res.json()).targets || []) if (!t.subModel && t.model && !m.has(t.model)) m.set(t.model, t);
+      } catch (e) { /* the picker says what went wrong */ }
+      return m;
+    })();
+    return shapesP;
+  }
+  /** { fits(row) for the picker's filter, none: the show has models but none fits } */
+  async function matrixFilter(min, anyNodes = 0) {
+    const sh = await shapes();
+    const isMatrix = (t) => {
+      const s = sh.get(t.model) || t;
+      const w = s.width || (s.buffer && s.nodeCount >= 0.5 * s.buffer.width * s.buffer.height ? s.buffer.width : 0), h = s.width ? s.height : s.buffer?.height;
+      return w >= min.w && h >= min.h;
+    };
+    const fits = (t) => !t.subModel && (isMatrix(t) || (anyNodes > 0 && t.nodeCount >= anyNodes));
+    return { fits, none: sh.size > 0 && ![...sh.values()].some(fits) };
+  }
   async function loadTargets(current) {
     if (typeof current !== 'string') current = '';   // a saved target that is not a model name (a number, an object): none
-    if (app.apiBase === null) {
-      el('target').replaceChildren(new Option(current || 'Open this page on the home network to pick a matrix', current || ''));
-      el('target').disabled = true;
-      el('targetsNote').textContent = 'The list of models is only available on the home network; the other settings can still be saved.';
-      return;
-    }
-    // detail=submodels also gives each model's render buffer, so a custom model drawn as a grid (a garage door, a panel)
-    // can be picked too: when its pixels fill at least half of its buffer (a star or an outline has a buffer too, but is no matrix)
-    const res = await fetch(`${app.apiBase}/api/ezp/overlays/targets?detail=submodels`);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const { targets = [] } = await res.json();
-    const whole = targets.filter((t) => !t.subModel && t.model && (t.target ?? t.model) === t.model);
-    const dense = (t) => t.width || (t.buffer && t.nodeCount >= 0.5 * t.buffer.width * t.buffer.height);
-    const seen = new Set();
-    const rows = whole.filter((t) => dense(t) && !seen.has(t.model) && seen.add(t.model))
-      .map((t) => ({ name: t.model, width: t.width ?? t.buffer?.width, height: t.height ?? t.buffer?.height }))
-      .filter((t) => t.width >= MIN.w && t.height >= MIN.h)
-      .map((t) => ({ name: t.name, label: `${t.name} (${t.width} x ${t.height})` }))
-      .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
-    const sel = el('target');
-    sel.replaceChildren(new Option(TARGET === 'optional' ? 'None' : 'Pick a matrix...', ''));
-    for (const r of rows) sel.append(new Option(r.label, r.name));
-    if (current && !rows.some((r) => r.name === current)) sel.append(new Option(`${current} (not in this layout)`, current));
-    sel.value = current || '';
-    if (!rows.length) el('targetsNote').textContent = `No matrix found: the show has no model at least ${MIN.w} x ${MIN.h} pixels.`;
+    savedTarget = current;
+    if (app.apiBase === null) el('targetsNote').textContent = 'The list of models is only available on the home network; the other settings can still be saved.';
+    const { fits, none } = await matrixFilter(MIN, ANY_NODES);
+    targetPick = EZApp.modelPicker(el('target'), { value: current, allowNone: TARGET === 'optional', noneLabel: 'None', placeholder: 'Search the matrices', filter: fits });
+    if (none) el('targetsNote').textContent = ANY_NODES ? 'No model found in the show.' : `No matrix found: the show has no model at least ${MIN.w} x ${MIN.h} pixels.`;
   }
   async function init() {
     build();
@@ -281,10 +311,16 @@
     }
     el('save').disabled = false;
   });
-  // The player serves the SDK next to every app page, on the LAN and through the cloud.
+  // The player serves the SDK and the model picker next to every app page, on the LAN and through the cloud.
   const sdk = document.createElement('script');
   sdk.src = '_sdk.js';
-  sdk.onload = init;
+  sdk.onload = () => {   // and the model picker, which needs the SDK first
+    const pick = document.createElement('script');
+    pick.src = '_picker.js';
+    pick.onload = init;
+    pick.onerror = () => { el('note').textContent = 'Could not load the model picker.'; };
+    document.head.appendChild(pick);
+  };
   sdk.onerror = () => { el('note').textContent = 'Could not load the app SDK.'; };
   document.head.appendChild(sdk);
 </script>

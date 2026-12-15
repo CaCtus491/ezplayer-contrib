@@ -255,22 +255,20 @@ function frameColour(style, i, n, t, plain) {
     return plain;
 }
 
-const DEFAULTS = { target: '', fps: 20, brightness: 100, approve: false, tile: 0, gap: 1, dir: 'left', speed: 6, bg: '000000',
-    photoSize: 0, look: 'natural', layout: THEME.layout ?? 'auto', spotSecs: 5, emptyShow: true, emptyText: THEME.emptyText ?? 'Take a photo for the wall!', emptyColor: THEME.emptyColor ?? 'ffd23f', wallFrame: THEME.wallFrame ?? 'lights', wallWidth: 0, centre: 'none', centreSize: 60, tileFrame: THEME.tileFrame ?? 'lights', frameWidth: 0, newBig: true, newSecs: 6, when: 'always', afterSecs: 120, keepUntil: '', maxPhotos: 1000, full: 'oldest',
-    waitSecs: 60, perPhone: 5, qr: false, qrUrl: '', qrCorner: 'br', qrScale: 0, frame: THEME.frame ?? 'ffffff' };
+const DEFAULTS = { target: '', approve: false, dir: 'left', speed: 6, bg: '000000',
+    photoSize: 0, look: 'natural', layout: THEME.layout ?? 'auto', spotSecs: 5, emptyShow: true, emptyText: THEME.emptyText ?? 'Take a photo for the wall!', emptyColor: THEME.emptyColor ?? 'ffd23f', wallFrame: THEME.wallFrame ?? 'lights', centre: 'none', centreSize: 60, tileFrame: THEME.tileFrame ?? 'lights', newBig: true, newSecs: 6, when: 'always', afterSecs: 120, keepUntil: '', maxPhotos: 1000, full: 'oldest',
+    waitSecs: 60, perPhone: 5, qr: false, qrUrl: '', qrCorner: 'br', frame: THEME.frame ?? 'ffffff' };
 
 export function cleanSettings(raw) {
     const s = { ...DEFAULTS };
     if (!raw || typeof raw !== 'object') return s;
     s.loaded = true;
     if (typeof raw.target === 'string') s.target = raw.target.trim();
-    s.fps = num(raw.fps, 5, 30, s.fps);
-    s.brightness = num(raw.brightness, 10, 100, s.brightness);
     for (const k of ['approve', 'newBig', 'qr', 'emptyShow']) if (typeof raw[k] === 'boolean') s[k] = raw[k];
     if (typeof raw.emptyText === 'string') s.emptyText = raw.emptyText.replace(/\s+/g, ' ').trim().slice(0, 80);
     if (typeof raw.emptyColor === 'string' && /^#?[0-9a-fA-F]{6}$/.test(raw.emptyColor)) s.emptyColor = raw.emptyColor.replace('#', '').toLowerCase();
-    for (const [k, lo, hi] of [['tile', 0, 96], ['gap', 0, 6], ['speed', 0, 60], ['newSecs', 2, 30], ['afterSecs', 10, 3600],
-        ['maxPhotos', 20, MAX_PHOTOS], ['waitSecs', 0, 3600], ['perPhone', 0, 100], ['qrScale', 0, 6]]) s[k] = num(raw[k], lo, hi, s[k]);
+    for (const [k, lo, hi] of [['speed', 0, 60], ['newSecs', 2, 30], ['afterSecs', 10, 3600],
+        ['maxPhotos', 20, MAX_PHOTOS], ['waitSecs', 0, 3600], ['perPhone', 0, 100]]) s[k] = num(raw[k], lo, hi, s[k]);
     if (DIRS.includes(raw.dir)) s.dir = raw.dir;
     if (LOOKS.includes(raw.look)) s.look = raw.look;
     if (CORNERS.includes(raw.qrCorner)) s.qrCorner = raw.qrCorner;
@@ -280,9 +278,7 @@ export function cleanSettings(raw) {
     if (CENTRES.includes(raw.centre)) s.centre = raw.centre;
     if (LAYOUTS.includes(raw.layout)) s.layout = raw.layout;
     s.spotSecs = num(raw.spotSecs, 2, 60, s.spotSecs);
-    s.wallWidth = num(raw.wallWidth, 0, 8, s.wallWidth);
     s.centreSize = num(raw.centreSize, 20, 100, s.centreSize);
-    s.frameWidth = num(raw.frameWidth, 0, 4, s.frameWidth);
     if (raw.when === 'always' || raw.when === 'after') s.when = raw.when;
     if (raw.full === 'oldest' || raw.full === 'refuse') s.full = raw.full;
     for (const k of ['bg', 'frame']) if (typeof raw[k] === 'string' && /^#?[0-9a-fA-F]{6}$/.test(raw[k])) s[k] = raw[k].replace('#', '').toLowerCase();
@@ -345,7 +341,7 @@ export class Game {
 
     size(w, h) { this.w = w; this.h = h; }
 
-    // ---- automatic sizes (0 in the settings): from the matrix or screen in use ----
+    // ---- sizes from the matrix or screen in use (no settings: the photos, the frames, the gaps and the QR code follow its pixels) ----
     /** the detail a new photo keeps: enough to be sharp when shown big on this screen */
     /** automatic: the size a new photo is shown big on this matrix or screen (its height, less the frame), so nothing is
      * blown up into blocks; at least 48, at most 192 */
@@ -363,12 +359,12 @@ export class Game {
         if (cut) { this.photos.splice(0, cut); this.touch(0); }
     }
     /** the frame round the whole wall: about 1 pixel for every 48 of the screen */
-    wallWidth(w, h) { return this.s.wallFrame === 'none' ? 0 : Math.min(this.s.wallWidth || Math.max(1, Math.round(Math.min(w, h) / 48)), Math.floor(Math.min(w, h) / 6)); }
-    /** the photos' lanes across the wall: automatic fills it exactly with photos of about 36 pixels (fewer and bigger on a
-     * small matrix); a size typed in keeps it and centres the lanes */
-    layout(across) {
-        const g = this.s.gap;
-        if (this.s.tile) { const t = Math.max(4, Math.min(this.s.tile, across)), lanes = Math.max(1, Math.floor((across + g) / (t + g))); return { t, lanes, off: Math.floor((across - (lanes * (t + g) - g)) / 2) }; }
+    wallWidth(w, h) { return this.s.wallFrame === 'none' ? 0 : Math.min(Math.max(1, Math.round(Math.min(w, h) / 48)), Math.floor(Math.min(w, h) / 6)); }
+    /** the space between two photos: 1 pixel on LEDs, about 1 for every 120 pixels of a screen (at most 4) */
+    gapOf(w, h) { return Math.max(1, Math.min(4, Math.round(Math.min(w, h) / 120))); }
+    /** the photos' lanes across the wall (g: the gap between them): fills it exactly with photos of about 36 pixels (fewer
+     * and bigger on a small matrix) */
+    layout(across, g) {
         const lanes = Math.max(1, Math.round(across / 36));
         const t = Math.max(4, Math.min(96, Math.floor((across - (lanes - 1) * g) / lanes)));
         return { t, lanes, off: Math.floor((across - (lanes * (t + g) - g)) / 2) };
@@ -629,7 +625,7 @@ export class Game {
     }
 
     render(out, w, h, now) {
-        const s = this.s, bg = hexRgb(s.bg), lay = s.layout === 'auto' ? autoLayout(w, h) : s.layout;
+        const s = this.s, bg = hexRgb(s.bg), lay = s.layout === 'auto' ? autoLayout(w, h) : s.layout, gap = this.gapOf(w, h);
         for (let i = 0; i < w * h; i++) { out[i * 3] = bg[0]; out[i * 3 + 1] = bg[1]; out[i * 3 + 2] = bg[2]; }
         const list = this.shown(), N = list.length;
         // a photo of t x t at (x0, y0), only inside the clip box (the whole matrix unless given)
@@ -661,14 +657,12 @@ export class Game {
                 }
             }
         };
-        const bwall = this.wallWidth(w, h), fwOf = (t) => s.frameWidth || (t >= 40 ? 3 : t >= 24 ? 2 : t >= 8 ? 1 : 0);
+        const bwall = this.wallWidth(w, h), fwOf = (t) => (t >= 40 ? 3 : t >= 24 ? 2 : t >= 8 ? 1 : 0);
         // lanes of photos sliding in a box: the whole wall (slide, rows), beside the big photo (spotlight)
-        const grid = (bx, by, bwid, bht, dir, alternate, key, tileSize) => {
+        const grid = (bx, by, bwid, bht, dir, alternate, key) => {
             const horiz = dir === 'left' || dir === 'right', across = horiz ? bht : bwid, along = horiz ? bwid : bht;
-            tileSize = tileSize ? Math.max(4, Math.min(tileSize, across)) : 0;   // a size typed in never bigger than the box
-            const L = tileSize ? { t: tileSize, lanes: Math.max(1, Math.floor((across + s.gap) / (tileSize + s.gap))), off: 0 } : this.layout(across);
-            if (tileSize) L.off = Math.floor((across - (L.lanes * (L.t + s.gap) - s.gap)) / 2);
-            const t = L.t, lanes = L.lanes, step = t + s.gap, fw = fwOf(t);
+            const L = this.layout(across, gap);
+            const t = L.t, lanes = L.lanes, step = t + gap, fw = fwOf(t);
             // the slide: a whole number of pixels from the start; a photo added or removed keeps the first column in place
             const A = (this.anchors ??= {})[key] ??= { k: 0, idx: 0, n: 0, lanes: 0, t0: now };
             const p = Math.floor(((now - A.t0) / 1000) * s.speed), k0 = Math.floor(p / step);
@@ -689,7 +683,7 @@ export class Game {
         };
         const ix = bwall, iy = bwall, iw = w - 2 * bwall, ih = h - 2 * bwall;
         if (N && (lay === 'slide' || lay === 'rows')) {
-            grid(ix, iy, iw, ih, s.dir, lay === 'rows', 'main', 0);
+            grid(ix, iy, iw, ih, s.dir, lay === 'rows', 'main');
             if (s.centre !== 'none') this.drawCentre(out, w, h, s.centre, Math.max(3, Math.floor(Math.min(w, h) * s.centreSize / 200)), (w - 1) / 2, (h - 1) / 2, tsec);
         } else if (N && lay === 'spotlight') {
             // a big photo that changes every few seconds (in its frame), the others sliding beside it
@@ -698,12 +692,11 @@ export class Game {
             const t = side - 2 * bwf, bx0 = ix + 1 + bwf, by0 = iy + Math.floor((ih - side) / 2) + bwf;
             const px0 = wide ? bx0 : ix + Math.floor((iw - side) / 2) + bwf, py0 = wide ? by0 : iy + 1 + bwf;
             blit(this.tileOf(ph, t), t, px0, py0); frameAt(px0 - bwf, py0 - bwf, t + 2 * bwf, bwf, ph.id, s.tileFrame === 'none' ? 'plain' : s.tileFrame);
-            if (wide) { const gx = ix + side + 3; if (iw - side - 3 >= 4) grid(gx, iy, iw - side - 3, ih, 'up', false, 'spot', s.tile || 0); }
-            else { const gy = iy + side + 3; if (ih - side - 3 >= 4) grid(ix, gy, iw, ih - side - 3, 'left', false, 'spot', s.tile || 0); }
+            if (wide) { const gx = ix + side + 3; if (iw - side - 3 >= 4) grid(gx, iy, iw - side - 3, ih, 'up', false, 'spot'); }
+            else { const gy = iy + side + 3; if (ih - side - 3 >= 4) grid(ix, gy, iw, ih - side - 3, 'left', false, 'spot'); }
         } else if (N && lay === 'frame') {
             // the photos go round the edge like a picture frame; the season's picture big in the middle
-            // a size typed in is made smaller when it does not fit: the photos need room round the picture in the middle
-            const t = Math.max(4, Math.min(s.tile || Math.floor(Math.min(iw, ih) / 4.2), Math.floor(Math.min(iw, ih) / 3), 96)), step = t + s.gap, fw = fwOf(t);
+            const t = Math.max(4, Math.min(Math.floor(Math.min(iw, ih) / 4.2), 96)), step = t + gap, fw = fwOf(t);
             const W = iw - t, H = ih - t, per = 2 * (W + H);
             if (W > 0 && H > 0) {
                 const slots = Math.max(1, Math.floor(per / step)), stp = per / slots, p = ((now / 1000) * s.speed) % per;
@@ -715,7 +708,7 @@ export class Game {
                     blit(this.tileOf(ph, t), t, x0, y0); frameAt(x0, y0, t, fw, ph.id, s.tileFrame);
                 }
                 // the middle: the night sky of the season, then its picture
-                for (let y = iy + t + s.gap; y < iy + ih - t - s.gap; y++) { const c = mix(SKY[0], SKY[SKY.length - 1], y / h); for (let x = ix + t + s.gap; x < ix + iw - t - s.gap; x++) { const o = (y * w + x) * 3; out[o] = c[0]; out[o + 1] = c[1]; out[o + 2] = c[2]; } }
+                for (let y = iy + t + gap; y < iy + ih - t - gap; y++) { const c = mix(SKY[0], SKY[SKY.length - 1], y / h); for (let x = ix + t + gap; x < ix + iw - t - gap; x++) { const o = (y * w + x) * 3; out[o] = c[0]; out[o + 1] = c[1]; out[o + 2] = c[2]; } }
                 const r = Math.max(3, Math.floor((Math.min(iw, ih) - 2 * t) / 2) - 2);
                 this.drawCentre(out, w, h, s.centre !== 'none' ? s.centre : 'emblem', r, (w - 1) / 2, (h - 1) / 2, tsec);
             }
@@ -739,7 +732,7 @@ export class Game {
         const q = s.qr ? this.qrNow() : null;
         if (q) {
             // automatic: the biggest that takes at most a third of the screen's height (at least 1 pixel a square)
-            const sc = s.qrScale || Math.max(1, Math.floor(Math.min(w, h) / 3 / (q.size + 8))), m = [4, 3, 2].find((k) => (q.size + 2 * k) * sc <= Math.min(w, h)) ?? 2, side = (q.size + 2 * m) * sc;
+            const sc = Math.max(1, Math.floor(Math.min(w, h) / 3 / (q.size + 8))), m = [4, 3, 2].find((k) => (q.size + 2 * k) * sc <= Math.min(w, h)) ?? 2, side = (q.size + 2 * m) * sc;
             if (side <= Math.min(w, h)) {
                 const x0 = s.qrCorner.includes('l') ? 0 : w - side, y0 = s.qrCorner.includes('t') ? 0 : h - side;
                 for (let y = 0; y < side; y++) for (let x = 0; x < side; x++) {

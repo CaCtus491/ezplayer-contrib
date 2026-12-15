@@ -31,15 +31,13 @@ const HIT_MS = 1600;                          // blinking, and safe, after a cra
 // past the lane's edge to change it (so a hand or a body on an edge does not flicker), and the sleigh slides there one
 // lane at a time (MOVE_MS each), stopped by the other sleigh like the buttons
 const HYST = 0.3, MOVE_MS = 60;
-const DEFAULTS = { ...SENSOR_DEFAULTS, target: '', fps: 20, brightness: 100, speed: 'normal', lives: 3, twoPlayer: true, waitSecs: 30,
+const DEFAULTS = { ...SENSOR_DEFAULTS, target: '', speed: 'normal', lives: 3, twoPlayer: true, waitSecs: 30,
     maxMinutes: 4, partySecs: 8, color1: THEME.color1 ?? 'ff2020', color2: THEME.color2 ?? '2bb7ff', colorTree: THEME.colorTree ?? '20d040', colorGift: THEME.colorGift ?? 'ff4fd8' };
 
 function cleanGame(raw) {
     const s = { ...DEFAULTS };
     if (!raw || typeof raw !== 'object') return s;
     if (typeof raw.target === 'string') s.target = raw.target.trim();
-    s.fps = num(raw.fps, 5, 30, s.fps);
-    s.brightness = num(raw.brightness, 10, 100, s.brightness);
     if (typeof raw.speed === 'string' && Object.hasOwn(SPEEDS, raw.speed)) s.speed = raw.speed;
     s.lives = num(raw.lives, 1, 9, s.lives);
     if (typeof raw.twoPlayer === 'boolean') s.twoPlayer = raw.twoPlayer;

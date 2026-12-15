@@ -9,7 +9,8 @@ moment gets shorter with every target. Look at the props, not at the phone: the 
 
 ## Install
 
-In the player, open the Apps tile and install from the contrib repository, or point it at this folder (the one
+In the player (EZPlayer with the apps framework, 0.7+ built-in games), open the Apps tile and install from the contrib
+repository, or point it at this folder (the one
 holding `ezapp.json`). Open the instance's settings page (the gear on the Apps tile) on the home network so the models
 and groups can be listed, add the props and Save. Settings are saved to the instance's private `settings` document and
 re-read between games.
@@ -21,8 +22,7 @@ Plain Node (22+), no dependencies.
   player's API;
 - `props-player.mjs`: the part that talks to the player. It is `player.mjs` (the games' clock, phones, ending,
   statistics) joined with the way the props apps (`props/`, `play-the-lights/`, `multi.mjs`) light models: it reads
-  the show's groups from `xlights_rgbeffects.xml` (and writes them to the private `groups` document for the settings
-  page's model picker), finds each model's pixels (`models.mjs`, the same file as in the props apps), and while a game is
+  the show's groups from the player (`/api/ezp/overlays/targets?groups=1`, as the settings page does), finds each model's pixels (`models.mjs`, the same file as in the props apps), and while a game is
   on holds an exclusive overlay lease on every model of the game's props, each filled with one colour (black between
   targets). With a matrix chosen it also holds a lease on the matrix for the score. All leases are closed between games
   (and while a duel waits for its second phone), so the props go back to the sequence;
@@ -50,7 +50,9 @@ Plain Node (22+), no dependencies.
   the width of the play area, where it starts and ends (metres from the sensor) and whether the sensor faces the players
   (on: their left is its right), the same fields as in Catch the presents. Empty: no sensor, the phones play with the
   buttons only.
-- **Brightness** and the **🎉 When someone wins or loses** section.
+- The **🎉 When someone wins or loses** section.
+- **Frame rate, brightness and who can use it** are set in the player: the frame rate under Options → Defaults for
+  apps, the model's own brightness, and the instance's exposure on the Apps card (public, unlisted or local).
 
 ## Play
 
@@ -121,3 +123,9 @@ running out of misses is a loss. In a duel the winner wins (a draw does nothing)
 - **Version 1:** first version: 3 to 12 props with their colours, targets that get shorter, misses, bad targets, duels,
   an optional matrix for the score, the ending, and 🧍 run to the prop with the body sensor (props as zones across the
   play area).
+- **Version 2:** Uses EZPlayer's apps framework: frame rate, brightness and exposure come from the player (the frame
+  rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the
+  settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are
+  ignored); a waiting player whose page is closed is taken out when the player says the page is gone (the phones no
+  longer say "here" every 5 s); the show's groups come from the player (`/api/ezp/overlays/targets?groups=1`) instead of
+  the xLights layout file; the matrix and the model fields of the settings page use the player's model picker.

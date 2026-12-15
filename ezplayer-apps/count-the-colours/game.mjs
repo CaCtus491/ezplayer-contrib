@@ -12,15 +12,13 @@ import { hexRgb, painter, cleanName, num } from './player.mjs';
 export const minSize = { w: 4, h: 4 };
 export const COLOURS = [['red', 'ff2a2a'], ['green', '39d353'], ['blue', '2a7bff'], ['yellow', 'ffd23f']];
 export const AVATARS = ['🦊', '🐼', '🐸', '🐧', '🦁', '🐯', '🐨', '🐵'];
-const DEFAULTS = { target: '', fps: 20, brightness: 100, rounds: 5, lobbySecs: 25, answerSecs: 12, speed: 'normal', maxPlayers: 8 };
+const DEFAULTS = { target: '', rounds: 5, lobbySecs: 25, answerSecs: 12, speed: 'normal', maxPlayers: 8 };
 const SPEEDS = { slow: 1.3, normal: 1, fast: 0.8 };
 
 function cleanGame(raw) {
     const s = { ...DEFAULTS };
     if (!raw || typeof raw !== 'object') return s;
     if (typeof raw.target === 'string') s.target = raw.target.trim();
-    s.fps = num(raw.fps, 5, 30, s.fps);
-    s.brightness = num(raw.brightness, 10, 100, s.brightness);
     s.rounds = num(raw.rounds, 1, 15, s.rounds);
     s.lobbySecs = num(raw.lobbySecs, 5, 120, s.lobbySecs);
     s.answerSecs = num(raw.answerSecs, 5, 60, s.answerSecs);

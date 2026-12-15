@@ -13,7 +13,8 @@ show's speakers through EZPlayer while the chosen one "sings" it:
 
 ## Install
 
-In the player (EZPlayer 0.7 or later), open the Apps tile and install from the contrib repository, or point it at
+In the player (EZPlayer with the apps framework, 0.7+ built-in games), open the Apps tile and install from the contrib
+repository, or point it at
 this folder (the one holding `ezapp.json`). The player creates an instance and gives it a token. Open the instance's
 settings page (the gear on the Apps tile) on the home network, so the models can be listed, and Save. Settings are
 saved to the instance's private `settings` document and re-read every few seconds.
@@ -85,3 +86,4 @@ Approval of recordings by the crew, and the cube side as a singer (any matrix ca
 - **Version 15:** The shared player and phone page are ready for the "here" heartbeat of the games that wait for players (nothing changes in how this app works).
 - **Version 16:** A model with a very big grid (a matrix or a custom model over 40,000 pixels) is shrunk to the pixel limit again: the limit had stopped working with the projector update, so such a model was drawn at full size, slowly.
 - **Version 17:** 🌐 a new setting, **Where visitors can use it** (under Access): both (as before), only phones on the show's Wi-Fi, or only through the show's page on the internet. Phones on the other one see a note saying where to open it, and what they send is not taken.
+- **Version 18:** Uses EZPlayer's apps framework: frame rate, brightness and exposure come from the player (the frame rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are ignored); the show's groups come from the player (`/api/ezp/overlays/targets?groups=1`) instead of the xLights layout file (only the singing faces' mouths are still read from it); the matrix and the model fields of the settings page use the player's model picker.

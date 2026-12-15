@@ -10,7 +10,7 @@ speakers, each character in its own voice.
 
 ## Install
 
-In the player, open the Apps tile, **Install** and point it at this folder (the one holding `ezapp.json`), then add an
+In the player (EZPlayer with the apps framework, 0.7+ built-in games), open the Apps tile, **Install** and point it at this folder (the one holding `ezapp.json`), then add an
 instance. Open the instance's settings page on the home network, pick the **matrix** and Save. That is all it needs:
 everything else has a sensible default (under **⚙️ More settings**).
 
@@ -122,7 +122,9 @@ the lights.
 - More settings: the categories, whether visitors pick one, your own jokes, extra blocked words, each character's
   **name** (on the phones) and **colour**, how fast the text scrolls (slow / normal / fast), the narrator's introduction
   and the laugh at the end (on/off), the wait per phone, the most jokes waiting, **a joke by itself every … minutes**
-  (0: only when asked), which voices (Piper or the computer's) and Piper's folder, where the voice plays and its volume, the Raspberry Pi, the voice language, frames per second and brightness.
+  (0: only when asked), which voices (Piper or the computer's) and Piper's folder, where the voice plays and its volume, the Raspberry Pi, the voice language.
+- **Frame rate, brightness and who can use it** are set in the player: the frame rate under Options → Defaults for
+  apps, the model's own brightness, and the instance's exposure on the Apps card (public, unlisted or local).
 
 The leases on the matrix and the models are opened only while a joke is told (exclusive, with the app token), so the
 show has its lights back in between.
@@ -137,7 +139,7 @@ Plain Node (22+), no dependencies: `app.mjs` (the queue, the scenes, the props),
 jokes, JokeAPI), `draw.mjs` (mouth shapes, the drawn characters, where they stand, the text), `voice.mjs` (Piper and the computer's voices, one sound per joke,
 mouths from the sound), `audio.mjs` (EZPlayer's audio buses, the computer's speaker, the Raspberry Pi; as in live-countdown), `multi.mjs` + `models.mjs`
 (the shared part that lights many models at once, as in sing and props), `lights.mjs` (font and word filter), `stats.mjs`,
-`theme.mjs` (empty for Christmas). The pages are built from `_src` with `node _tools/build.mjs ezplayer-apps/jokes`.
+`theme.mjs` (empty for Christmas). The pages are built from `_src`.
 
 ## Changes
 
@@ -150,3 +152,4 @@ mouths from the sound), `audio.mjs` (EZPlayer's audio buses, the computer's spea
 - **Version 7:** The shared player and phone page are ready for the "here" heartbeat of the games that wait for players (nothing changes in how this app works).
 - **Version 8:** A model with a very big grid (a matrix or a custom model over 40,000 pixels) is shrunk to the pixel limit again: the limit had stopped working with the projector update, so such a model was drawn at full size, slowly.
 - **Version 9:** 🌐 a new setting, **Where visitors can use it** (under Access): both (as before), only phones on the show's Wi-Fi, or only through the show's page on the internet. Phones on the other one see a note saying where to open it, and what they send is not taken.
+- **Version 10:** Uses EZPlayer's apps framework: frame rate, brightness and exposure come from the player (the frame rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are ignored); the show's groups come from the player (`/api/ezp/overlays/targets?groups=1`) instead of the xLights layout file (only the singing faces' mouths are still read from it); the matrix and the model fields of the settings page use the player's model picker.

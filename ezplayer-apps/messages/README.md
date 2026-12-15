@@ -8,7 +8,8 @@ the same time, each with its own line. Between requests each place goes back to 
 
 ## Install
 
-In the player, open the Apps tile and install from the contrib repository, or point it at this folder (the one
+In the player (EZPlayer with the apps framework, 0.7+ built-in games), open the Apps tile and install from the contrib
+repository, or point it at this folder (the one
 holding `ezapp.json`). The player creates an instance and gives it a token. Open the instance's settings page (the
 gear on the Apps tile) on the home network so the models can be listed, add the places and Save. Settings are saved
 to the instance's private `settings` document and re-read every few seconds.
@@ -38,7 +39,8 @@ shows it.
   from** (one a line, up to 40 letters).
 - **Seconds** for a message (at least one full scroll), an effect and a drawing (15 each), and a picture (10).
 - **Each phone waits** (20 s, whatever the place) and **most requests waiting** (10 in each place).
-- **Frames per second** and **brightness**.
+- **Frame rate, brightness and who can use it** are set in the player: the frame rate under Options → Defaults for
+  apps, the model's own brightness, and the instance's exposure on the Apps card (public, unlisted or local).
 
 ## Use
 
@@ -169,7 +171,7 @@ Picking up to 3 pictures in a row (ShowPlay's page could queue three at once); h
 
 - **Version 5:** the overlay leases are **exclusive** again, with the app token, as PR #21 made them (a later upload had undone it: "Could not light …: overlay: mode must be 'exclusive' or 'layer'"). A model another app is using is refused with that app's name.
 
-- **Version 4:** ready for the theme packs (New Year, wedding, baptism, Easter, Halloween, Thanksgiving): a `theme.mjs` next to the app (empty here, so this Christmas app looks and plays exactly as before) and the small pictures of `sprites.mjs`. The packs are made from this app by `_themes/make_pack.py`.
+- **Version 4:** ready for the theme packs (New Year, wedding, baptism, Easter, Halloween, Thanksgiving): a `theme.mjs` next to the app (empty here, so this Christmas app looks and plays exactly as before) and the small pictures of `sprites.mjs`.
 
 - **Version 2:** the **Picture** tab: the 73 animated GIFs of the ShowPlay page, filtered by the theme.
 
@@ -191,3 +193,4 @@ Picking up to 3 pictures in a row (ShowPlay's page could queue three at once); h
 - **Version 24:** along the house, a message can take **only the drops near it**: the rest of the icicles go on with the show, and the message fades in and out over 10 drops (a setting) each side, instead of the whole house going dark while it goes by.
 - **Version 25:** **Fonts visitors can pick** and **Styles visitors can pick**: only the ticked ones are offered (all by default); with only one, the phone does not ask (for example Classic Normal, the easiest to read on icicles).
 - **Version 26:** a place's name made from its model's name is cleaned like a typed one (no < or >), so saving the settings twice gives the same.
+- **Version 27:** Uses EZPlayer's apps framework: frame rate, brightness and exposure come from the player (the frame rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are ignored); the matrix and the model fields of the settings page use the player's model picker.

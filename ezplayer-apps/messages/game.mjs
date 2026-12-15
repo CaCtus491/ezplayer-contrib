@@ -37,7 +37,7 @@ export const minSize = { w: 8, h: 5 };
 // what a phone is told when its message is refused (the word filter or the AI), and when the AI gave no answer: settings
 const REJECT_MSG = 'That message cannot be shown.';
 const AI_BUSY_MSG = 'That message cannot be checked right now. Try again later.';
-const DEFAULTS = { target: '', fps: 25, brightness: 100, theme: THEME.fx ?? 'xm', free: true, presets: THEME.presets ?? 'Merry Christmas!\nHappy holidays!\nHo ho ho!\nLet it snow!', badWords: '',
+const DEFAULTS = { target: '', theme: THEME.fx ?? 'xm', free: true, presets: THEME.presets ?? 'Merry Christmas!\nHappy holidays!\nHo ho ho!\nLet it snow!', badWords: '',
     textSecs: 15, fxSecs: 15, drawSecs: 15, gifSecs: 10, waitSecs: 20, queueMax: 10, gifAll: false,
     rejectMsg: REJECT_MSG, aiBusyMsg: AI_BUSY_MSG,
     fonts: FONTS.map(([k]) => k), styles: STYLES.map(([k]) => k),   // the letters visitors may pick
@@ -51,8 +51,6 @@ export function cleanSettings(raw) {
     const s = { ...DEFAULTS, ...cleanPlaces(raw, HOUSE) };   // { places, everywhere }: version 8's settings become places here
     s.target = ''; s.noMatrix = true;   // player.mjs opens no lease: each place keeps its own (places.mjs, house.mjs)
     if (!raw || typeof raw !== 'object') return s;
-    s.fps = num(raw.fps, 5, 30, s.fps);
-    s.brightness = num(raw.brightness, 10, 100, s.brightness);
     if (typeof raw.theme === 'string' && Object.hasOwn(FX_LIST, raw.theme)) s.theme = raw.theme;
     for (const k of ['free', 'gifAll']) if (typeof raw[k] === 'boolean') s[k] = raw[k];
     if (typeof raw.presets === 'string') s.presets = raw.presets.slice(0, 2000);
@@ -133,8 +131,6 @@ class Place {
                 size: (w, h) => { this.w = w; this.h = h; },
                 problem: (t) => { if (t) game.drop(this, `${this.cfg.name} is not available right now.`); },
                 refused: (why) => { this.refused = why; this.refusedAt = Date.now(); game.drop(this, `Could not show it on ${this.cfg.name}: ${why}`); },
-                brightness: () => (game.s.brightness ?? 100) / 100,
-                fps: () => game.s.fps,
             });
         }
     }

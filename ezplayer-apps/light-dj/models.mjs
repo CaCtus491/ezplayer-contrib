@@ -6,7 +6,7 @@
  *   - a prop: a name, an icon and a list of models (or groups), from one settings line "🦇 Bats | BatLeft, BatRight | across";
  *   - where each pixel of a model is, from EZPlayer's overlay targets (detail=nodes), as u across and v up, 0..1;
  *   - the 12 prop effects and 11 palettes of ShowPlay, drawn for each model;
- *   - the show's groups, read from xlights_rgbeffects.xml in the show folder.
+ *   - the show's groups, from EZPlayer (overlays/targets?groups=1).
  * No dependencies; nothing here talks to the phones.
  */
 
@@ -187,6 +187,25 @@ export function propsOf(text, groups = {}) {
     return out;
 }
 
+/** model groups of the show, from EZPlayer: name -> [models, then "Model/Submodel" members whose model is not itself a
+ *  member] (groups inside groups opened up by the player; a submodel is lit on its own, like the star of a Baby Grand
+ *  Illusion); null when the player did not answer (keep the last ones) */
+export async function showGroups(base, ms = 5000) {
+    try {
+        const r = await fetch(`${base}/api/ezp/overlays/targets?groups=1`, { signal: AbortSignal.timeout(ms) });
+        if (!r.ok) return null;
+        const out = Object.create(null);   // (no built-in names: a group called "constructor" is a group like any other)
+        for (const g of (await r.json()).groups ?? []) {
+            if (!g || typeof g.name !== 'string' || !g.name) continue;
+            const names = [...new Set([...(g.models ?? []), ...(g.subModels ?? [])].filter((x) => typeof x === 'string' && x))];
+            if (names.length) out[g.name] = names;
+        }
+        return out;
+    } catch (e) { return null; }
+}
+
+// Faces only (jokes, sing): the player does not expose xLights faces yet, so their mouths are read from the show folder
+// until it does.
 /** the show's xlights_rgbeffects.xml (text), or '' */
 export function showXml() {
     const dir = process.env.EZP_SHOW_FOLDER;
@@ -196,14 +215,3 @@ export function showXml() {
 
 const attr = (tag, name) => { const m = new RegExp(`\\s${name}="([^"]*)"`).exec(tag); return m ? m[1].replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>') : null; };
 export { attr as xmlAttr };
-
-/** model groups of the show: name -> [models] (groups inside groups opened up; a submodel stays "Model/Submodel",
- *  which EZPlayer lights on its own, like the star of a Baby Grand Illusion) */
-export function groupsOf(xml) {
-    const raw = Object.create(null);   // (no built-in names: a group called "constructor" is a group like any other)
-    for (const m of xml.matchAll(/<modelGroup\b[^>]*>/g)) { const n = attr(m[0], 'name'); if (n) raw[n] = (attr(m[0], 'models') ?? '').split(',').map((x) => x.trim()).filter(Boolean); }
-    const open = (g, seen) => raw[g].flatMap((m) => (raw[m] && !seen.has(m) ? open(m, new Set([...seen, m])) : [m]));
-    const out = Object.create(null);
-    for (const g of Object.keys(raw)) { const ms = [...new Set(open(g, new Set([g])))]; if (ms.length) out[g] = ms; }
-    return out;
-}

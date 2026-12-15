@@ -8,7 +8,8 @@ friend whose phone joins from the same page. Anyone else who opens the page watc
 
 ## Install
 
-In the player, open the Apps tile and install from the contrib repository, or point it at this folder (the one
+In the player (EZPlayer with the apps framework, 0.7+ built-in games), open the Apps tile and install from the contrib
+repository, or point it at this folder (the one
 holding `ezapp.json`). The player creates an instance and gives it a token. Open the instance's settings page (the
 gear on the Apps tile) on the home network so the models can be listed, pick the matrix and Save. Settings are saved
 to the instance's private `settings` document and re-read between games.
@@ -46,7 +47,8 @@ only sees what a player sees.
   lie there (about 87, 45 and 40 shots to sink a classic fleet).
 - **Seconds for a shot** (30; when the time runs out a shot is fired at random, and three in a row lose the game),
   **to wait for a friend** (90) and **of party at the end** (8).
-- **Frames per second** and **brightness**.
+- **Frame rate, brightness and who can use it** are set in the player: the frame rate under Options → Defaults for
+  apps, the model's own brightness, and the instance's exposure on the Apps card (public, unlisted or local).
 
 ## Play
 
@@ -84,3 +86,8 @@ sinking yours. A player who leaves ends the game with no winner and nothing fire
 - **Version 1:** first version: against the computer (three levels) or a friend, 10 x 10 or 8 x 8 seas, two fleets,
   ships touching or not, another shot after a hit, fleets kept secret from the other phones, both target seas on the
   matrix with a splash or a blast on every shot.
+- **Version 2:** Uses EZPlayer's apps framework: frame rate, brightness and exposure come from the player (the frame
+  rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the
+  settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are
+  ignored); a waiting player whose page is closed is taken out when the player says the page is gone (the phones no
+  longer say "here" every 5 s); the matrix and the model fields of the settings page use the player's model picker.

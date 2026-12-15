@@ -25,7 +25,7 @@ export const VARIANT_NAMES = { eights: 'Crazy Eights', maumau: 'Mau-Mau', splash
 const SUIT_WORD = { S: 'spades', H: 'hearts', D: 'diamonds', C: 'clubs', m: 'magenta', o: 'orange', c: 'cyan', l: 'lime' };
 export const SEAT_COLS = ['ff3030', '2b8cff', '39d353', 'ffd23f', 'ff4fd8', '35e0e0'];
 const DEFAULTS = {
-    target: '', fps: 15, brightness: 100, eights: true, maumau: true, splash: true, seats: 4, turnSecs: 30, lobbySecs: 60,
+    target: '', eights: true, maumau: true, splash: true, seats: 4, turnSecs: 30, lobbySecs: 60,
     awayAfter: 2, cpuLevel: 'normal', callRule: true, drawRule: 'one', partySecs: 8,
 };
 
@@ -33,8 +33,6 @@ function cleanGame(raw) {
     const s = { ...DEFAULTS };
     if (!raw || typeof raw !== 'object') return s;
     if (typeof raw.target === 'string') s.target = raw.target.trim();
-    s.fps = num(raw.fps, 5, 30, s.fps);
-    s.brightness = num(raw.brightness, 10, 100, s.brightness);
     for (const k of [...VARIANTS, 'callRule']) if (typeof raw[k] === 'boolean') s[k] = raw[k];
     if (!VARIANTS.some((v) => s[v])) s.eights = true;
     s.seats = num(raw.seats, 2, 6, s.seats);

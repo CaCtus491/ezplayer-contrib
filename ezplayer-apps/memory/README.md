@@ -11,7 +11,8 @@ goes on the lights with the party of the other games.
 
 ## Install
 
-In the player, open the Apps tile and install from the contrib repository, or point it at this folder (the one
+In the player (EZPlayer with the apps framework, 0.7+ built-in games), open the Apps tile and install from the contrib
+repository, or point it at this folder (the one
 holding `ezapp.json`). The player creates an instance and gives it a token. Open the instance's settings page (the
 gear on the Apps tile) on the home network so the models can be listed, pick the matrix and Save. Settings are saved
 to the instance's private `settings` document and re-read between games.
@@ -22,14 +23,12 @@ Plain Node (22+), no dependencies.
 - `game.mjs`: the rules, the turns (players or teams) and the drawing, with nothing about the player's API;
 - `pictures.mjs`: the pictures, little 8 x 8 drawings for the lights with the emoji the phones show, and the set of
   each season and theme;
-- `cards.mjs`: the card base shared by the ShowPlay card games (card backs, seats and turns with a timeout; see
-  `_tools/CARDS_BASE.md`), a copy in each card app;
+- `cards.mjs`: the card base shared by the ShowPlay card games (card backs, seats and turns with a timeout), a copy in each card app;
 - `player.mjs`: the part that talks to the player, the same in every ShowPlay game app (settings, the matrix, the
   phones' events, the overlay lease while a game is on, released between games, and the app's status);
 - `ending.mjs`, `machine.mjs`, `audio.mjs`, `lights.mjs`, `stats.mjs`: the endings (sound, voice, words, machine), the
   drawing helpers and the statistics, as in the other games;
-- `main.mjs` starts it; `page/` is the phones' page and `config/` the settings page (built from `_src/` by
-  `_tools/build.mjs`).
+- `main.mjs` starts it; `page/` is the phones' page and `config/` the settings page (built from `_src/`).
 
 ## Configure
 
@@ -48,7 +47,8 @@ Plain Node (22+), no dependencies.
 - **Players**: each for themselves (or alone) or 2, 3 or 4 teams; most players in a game (20); seconds friends have to
   join (45); seconds for a turn (20); turns missed in a row before a player is skipped (2; they come back by playing);
   seconds two different cards stay up (2); seconds of party at the end (10).
-- **Frames per second** and **brightness**.
+- **Frame rate, brightness and who can use it** are set in the player: the frame rate under Options → Defaults for
+  apps, the model's own brightness, and the instance's exposure on the Apps card (public, unlisted or local).
 
 ## Play
 
@@ -116,3 +116,4 @@ statistics count it as a game the computer won. Nothing happens when everyone le
 - **Version 3:** 🔍 from a test of everything: the settings page no longer shows or saves an odd saved matrix as "[object Object]", and long model names or long words no longer make the pages wider than a phone; if the one who opened the game leaves after adding the computer, the game can still start, and a phone can no longer play for the computer.
 - **Version 4:** The shared player and phone page are ready for the "here" heartbeat of the games that wait for players (nothing changes in how this app works).
 - **Version 5:** 🌐 a new setting, **Where visitors can use it** (under Access): both (as before), only phones on the show's Wi-Fi, or only through the show's page on the internet. Phones on the other one see a note saying where to open it, and what they send is not taken.
+- **Version 6:** Uses EZPlayer's apps framework: frame rate, brightness and exposure come from the player (the frame rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are ignored); the matrix and the model fields of the settings page use the player's model picker.

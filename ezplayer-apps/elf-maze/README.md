@@ -8,7 +8,8 @@ the elf can catch them.
 
 ## Install
 
-In the player, open the Apps tile and install from the contrib repository, or point it at this folder (the one
+In the player (EZPlayer with the apps framework, 0.7+ built-in games), open the Apps tile and install from the contrib
+repository, or point it at this folder (the one
 holding `ezapp.json`). The player creates an instance and gives it a token. Open the instance's settings page (the
 gear on the Apps tile) on the home network so the models can be listed, pick the matrix and Save. Settings are saved
 to the instance's private `settings` document and re-read between games.
@@ -19,8 +20,7 @@ Plain Node (22+), no dependencies, the same parts as every ShowPlay game app.
 - `game.mjs`: the rules, the mazes and the drawing, with nothing about the player's API;
 - `player.mjs`: the part that talks to the player, the same in every ShowPlay game app (settings, the matrix, the
   phones' events, the overlay lease while a game is on, released between games, and the app's status);
-- `main.mjs`: starts the two together; `page/` is the phones' page and `config/` the settings page (built from `_src/`
-  by `_tools/build.mjs`).
+- `main.mjs`: starts the two together; `page/` is the phones' page and `config/` the settings page (built from `_src/`).
 
 The status carries `notices`: why a phone's last request was refused, keyed by its client id, so only that phone
 shows it.
@@ -30,14 +30,15 @@ shows it.
 A new maze is made for every level, sized to the matrix: the left half is carved as a maze and mirrored, then every
 dead end is opened (and a few more walls knocked out) so there are always loops to run round. In the middle is a snow
 square where the snowmen start, and the middle row has a tunnel: run off one side to come back on the other. The maze
-has as many tiles as fit, at most **Biggest maze** on the longer side, so a big matrix gets bigger tiles: from 3 pixels
-a tile the walls are drawn with lit edges, the candy as round drops, the stars as stars, the elf with a red hat and the
-snowmen as two snowballs with a scarf. On a projector or a screen the round shapes have smooth edges.
+has as many tiles as fit, at most 31 on the longer side (worked out from the matrix's size and shape, no setting), so
+a big matrix gets bigger tiles: from 3 pixels a tile the walls are drawn with lit edges, the candy as round drops, the
+stars as stars, the elf with a red hat and the snowmen as two snowballs with a scarf. On a projector or a
+screen the round shapes have smooth edges.
 
 ## Configure
 
 - **Matrix**: any model at least 15 x 15 pixels.
-- **Speed** (slow, normal, fast), **lives** (3), **snowmen chasing** (2 to 4), **biggest maze** (31 tiles).
+- **Speed** (slow, normal, fast), **lives** (3), **snowmen chasing** (2 to 4).
 - **Longest game** (5 minutes) and **seconds of result** (8).
 - **The elf's colour** (green) and **the maze walls' colour** (red, dimmed on the lights).
 - **Body sensor** (optional): its address (for example `192.168.1.80` or `showplay-sensor.local`), the width of the
@@ -113,3 +114,8 @@ longest game is a win; caught with no lives left is a loss. Stopping does nothin
 - **Version 1:** the first version: mazes made for each level and sized to the matrix, four snowmen with their own ways
   of chasing, stars that melt them, levels, lives, three ways to play (👆 finger, 📱 tilt, 🧍 body sensor steps), and every shared part of the ShowPlay game apps (the ending, the
   projector or screen, statistics, access).
+- **Version 2:** Uses EZPlayer's apps framework: frame rate, brightness and exposure come from the player (the frame
+  rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the
+  settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are
+  ignored); the maze's size follows the matrix's size and shape (the **Maze size** setting is gone); the matrix and the
+  model fields of the settings page use the player's model picker.

@@ -1,7 +1,7 @@
 {
     "id": "flying-reindeer",
     "name": "Flying Reindeer",
-    "version": "1",
+    "version": "2",
     "description": "Tap your phone to keep a red-nosed reindeer flying across a matrix of the show, through the gaps between chimneys and icicles",
     "icon": "🦌",
     "runtime": "node",

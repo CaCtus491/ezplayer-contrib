@@ -3,18 +3,21 @@
 
 /**
  * "Along the house", the part that talks to EZPlayer: it reads where every pixel of the house's icicle and outline
- * models is (targets?detail=nodes) and keeps one overlay lease per model (exclusive, replace, with the app token, like
- * the props apps' multi.mjs) while the house shows something, closed again as soon as it shows nothing, so the models
+ * models is (targets?detail=nodes) and keeps one overlay lease per model (the app library's lease: exclusive, replace,
+ * with the app token, like the props apps' multi.mjs) while the house shows something, closed again as soon as it shows nothing, so the models
  * go back to the show. It runs on its own clock, one for each house place, next to the matrix places (places.mjs).
  *
  * The game gives housePlan(now) -> null (the house is free) or { s (settings), draw(scene, now) -> what Scene.frame
- * takes }. Without EZP_APP_TOKEN (the tests) nothing is started; setTargets() gives the pixels directly.
+ * takes }. The frame rate is the player's (its defaults for apps). Without the player's app library (EZP_APP_LIB, the
+ * tests) nothing is started; setTargets() gives the pixels directly.
  */
 
+import { pathToFileURL } from 'node:url';
 import { buildRibbon, Scene } from './ribbon.mjs';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const within = (ms) => AbortSignal.timeout(ms);   // no request may hang the house's lights
+const until = (p, ms, late) => Promise.race([p, new Promise((r) => setTimeout(r, ms, late).unref())]);   // (the wait never keeps the app running)
 
 /** model names from a settings box: one a line or separated by commas, each once */
 export const namesOf = (text) => [...new Set(String(text ?? '').split(/[\n,]/).map((x) => x.trim()).filter(Boolean))].slice(0, 32);
@@ -80,42 +83,39 @@ export class House {
     }
 
     start(name) {
-        if (this.started || !process.env.EZP_APP_TOKEN) return;
+        if (this.started || !process.env.EZP_APP_TOKEN || !process.env.EZP_APP_LIB) return;
         this.started = true;
-        const stop = () => { this.quit = true; };
-        process.on('SIGTERM', stop);
-        process.on('SIGINT', stop);
-        void this.loop(name).finally(() => { process.off('SIGTERM', stop); process.off('SIGINT', stop); });
+        void (async () => {
+            this.lib = await import(pathToFileURL(process.env.EZP_APP_LIB).href);   // the same module player.mjs uses
+            this.lib.onStop(() => { this.quit = true; });
+            await this.loop(name);
+        })().catch((e) => console.log(`house: ${e?.stack ?? e}`));
     }
     /** a house place removed or changed in the settings: its leases are closed and its loop ends */
     stop() { this.quit = true; }
 
     async loop(name) {
-        const base = (process.env.EZP_API_URL ?? 'http://127.0.0.1:3000').replace(/\/$/, '');
-        const json = { 'x-ezp-app-token': process.env.EZP_APP_TOKEN, 'content-type': 'application/json' };
+        const lib = this.lib;
         const open = async (model, ch) => {
-            // exclusive, with the app token: a model another app is using is refused with that app's name
-            const r = await fetch(`${base}/api/ezp/overlays`, { method: 'POST', headers: json,
-                body: JSON.stringify({ model, format: 'nodes', ...(ch === 4 ? { channels: 4 } : {}), name: `${name}: ${model}`, mode: 'exclusive', blend: 'replace', ttlMs: 8000 }), signal: within(5000) });
-            const o = await r.json().catch(() => ({}));
-            if (!o.ok || !o.lease) throw new Error(o.error ?? `HTTP ${r.status}`);
-            // a player without RGBA leases gives RGB ones: the alpha is left out (the whole house shows the message)
-            return { id: o.lease.id, token: o.lease.token, frameBytes: o.lease.frameBytes, ch, rgba: ch === 4 && o.lease.channels === 4, seq: 1, fails: 0 };
+            // exclusive, blend replace, with the app token: a model another app is using is refused with that app's name
+            const l = await until(lib.lease({ target: model, format: 'nodes', ...(ch === 4 ? { channels: 4 } : {}), name: `${name}: ${model}`, ttlMs: 8000 }), 8000, null);
+            if (!l) throw new Error('the player did not answer');
+            return Object.assign(l, { ch, rgba: ch === 4 && l.info.channels === 4, fails: 0 });
         };
-        const close = (l) => fetch(`${base}/api/ezp/overlays/${l.id}?token=${l.token}`, { method: 'DELETE', signal: within(3000) }).catch(() => undefined);
+        const close = async (l) => { if (!l.lost) await until(l.close(), 3000); };
         const closeAll = async () => { const ls = [...this.leases.values()]; this.leases.clear(); await Promise.all(ls.map(close)); };
         while (!this.quit) {
             const t0 = Date.now();
             try {   // one bad frame must not stop the house: the leases are opened again
                 const list = this.frames(t0) ?? [];
-                const k = (this.game.s.brightness ?? 100) / 100, seen = new Set();
+                const seen = new Set();
                 await Promise.all(list.map(async ({ model, bytes, ch }) => {
                     seen.add(model);
                     let l = this.leases.get(model);
                     if (l && l.ch !== ch) { this.leases.delete(model); await close(l); l = null; }   // the setting changed: opened again with the other channels
                     if (!l) {
                         if (t0 - (this.failed.get(model) ?? 0) < 5000) return;
-                        try { l = await open(model, ch); this.leases.set(model, l); console.log(`House lease ${l.id} on ${model}`); if (this.problems.some((p) => p.startsWith(`${model} could not be lit`))) this.key = ''; }   // lit again: its problem goes at the next build
+                        try { l = await open(model, ch); this.leases.set(model, l); console.log(`House lease ${l.info.id} on ${model}`); if (this.problems.some((p) => p.startsWith(`${model} could not be lit`))) this.key = ''; }   // lit again: its problem goes at the next build
                         catch (e) {
                             this.failed.set(model, t0); console.log(`Could not light ${model}: ${e.message}`);
                             // told on the settings page (another app holds the model, or the player refused it): not dark in silence
@@ -124,14 +124,14 @@ export class House {
                             return;
                         }
                     }
-                    const out = new Uint8Array(l.frameBytes), lc = l.rgba ? 4 : 3;
+                    const out = l.payload, lc = l.rgba ? 4 : 3;
+                    out.fill(0);
                     if (ch === lc) out.set(bytes.subarray(0, Math.min(bytes.length, out.length)));
                     else for (let i = 0, j = 0; j + 2 < out.length && i + 2 < bytes.length; i += ch, j += lc) { out[j] = bytes[i]; out[j + 1] = bytes[i + 1]; out[j + 2] = bytes[i + 2]; }
-                    if (k < 1) for (let i = 0; i < out.length; i++) if (lc === 3 || i % 4 !== 3) out[i] = out[i] * k;   // the brightness: colours only, never the alpha
-                    const r = await fetch(`${base}/api/ezp/overlays/${l.id}/frame?token=${l.token}&seq=${l.seq++}`, { method: 'PUT', headers: { 'content-type': 'application/octet-stream' }, body: out, signal: within(3000) }).catch(() => null);
-                    if (r && r.ok) l.fails = 0;
-                    else if ((r && r.status >= 400 && r.status < 500) || ++l.fails >= 3) {   // refused, or no answer three times: opened again in 5 s
-                        this.leases.delete(model); console.log(`House lease on ${model} lost (${r ? 'HTTP ' + r.status : 'no answer'}); opening it again`);
+                    const r = await until(l.send(), 3000, null);   // false: refused (the lease is gone); null: no answer
+                    if (r) l.fails = 0;
+                    else if (r === false || ++l.fails >= 3) {   // refused, or no answer three times: opened again in 5 s
+                        this.leases.delete(model); console.log(`House lease on ${model} lost (${r === false ? 'refused' : 'no answer'}); opening it again`);
                         this.failed.set(model, Date.now()); void close(l);   // given back at once, so opening it again is not refused by itself
                     }
                 }));
@@ -143,7 +143,7 @@ export class House {
                 await closeAll();
                 await sleep(1000);
             }
-            await sleep(this.leases.size ? Math.max(5, 1000 / (this.game.s.fps || 20) - (Date.now() - t0)) : 150);
+            await sleep(this.leases.size ? Math.max(5, 1000 / this.lib.defaults.fps - (Date.now() - t0)) : 150);
         }
         await closeAll();
     }

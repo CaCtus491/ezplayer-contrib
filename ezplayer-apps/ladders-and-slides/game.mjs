@@ -18,15 +18,13 @@ export const minSize = { w: 10, h: 10 };       // 10 x 10 squares at one pixel e
 const STEP_MS = 260, JUMP_MS = 850, AFTER_MS = 650;
 const CPU_NAMES = (THEME.cpu ?? ['Elf', 'Robin', 'Frost']).map((n) => n + ' (CPU)');
 const TOKENS = THEME.tokens ?? ['ffd23f', 'ff4fd8', 'ff7a1a', 'ffffff'];
-const DEFAULTS = { target: '', fps: 15, brightness: 100, board: 'auto', maxPlayers: 4, cpuFill: true, exact: true, sixAgain: true,
+const DEFAULTS = { target: '', board: 'auto', maxPlayers: 4, cpuFill: true, exact: true, sixAgain: true,
     turnSecs: 20, waitSecs: 45, partySecs: 8, color1: TOKENS[0], color2: TOKENS[1], color3: TOKENS[2], color4: TOKENS[3] };
 
 function cleanGame(raw) {
     const s = { ...DEFAULTS };
     if (!raw || typeof raw !== 'object') return s;
     if (typeof raw.target === 'string') s.target = raw.target.trim();
-    s.fps = num(raw.fps, 5, 30, s.fps);
-    s.brightness = num(raw.brightness, 10, 100, s.brightness);
     if (BOARDS.includes(raw.board)) s.board = raw.board;
     s.maxPlayers = num(raw.maxPlayers, 2, 4, s.maxPlayers);
     for (const k of ['cpuFill', 'exact', 'sixAgain']) if (typeof raw[k] === 'boolean') s[k] = raw[k];

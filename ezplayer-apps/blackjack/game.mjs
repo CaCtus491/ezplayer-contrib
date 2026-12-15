@@ -17,7 +17,7 @@ import { THEME } from './theme.mjs';
 export const minSize = { w: 16, h: 16 };
 export const VARIANTS = ['classic', 'spanish21'];
 const DEFAULTS = {
-    target: '', fps: 15, brightness: 100, variant: 'classic', decks: 6, startChips: 100, minBet: 5, maxBet: 100, rounds: 5,
+    target: '', variant: 'classic', decks: 6, startChips: 100, minBet: 5, maxBet: 100, rounds: 5,
     betSecs: 20, actSecs: 30, soft17: 'stand', surrender: false, maxPlayers: 500, partySecs: 10, felt: '002a0e',
 };
 
@@ -25,8 +25,6 @@ function cleanGame(raw) {
     const s = { ...DEFAULTS };
     if (!raw || typeof raw !== 'object') return s;
     if (typeof raw.target === 'string') s.target = raw.target.trim();
-    s.fps = num(raw.fps, 5, 30, s.fps);
-    s.brightness = num(raw.brightness, 10, 100, s.brightness);
     if (VARIANTS.includes(raw.variant)) s.variant = raw.variant;
     s.decks = num(raw.decks, 1, 8, s.decks);
     s.startChips = num(raw.startChips, 10, 100000, s.startChips);

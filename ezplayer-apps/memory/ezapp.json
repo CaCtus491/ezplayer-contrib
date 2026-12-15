@@ -1,7 +1,7 @@
 {
     "id": "memory",
     "name": "Memory",
-    "version": "5",
+    "version": "6",
     "description": "The memory game on a matrix of the show: the cards lie face down on the lights and the phones take turns to turn two over; alone, each for themselves or in teams, with pictures of the season or the theme",
     "icon": "🧠",
     "runtime": "node",

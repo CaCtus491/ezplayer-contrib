@@ -9,7 +9,8 @@ it out hundreds of times against random cards, and the chips it has to put in ag
 
 ## Install
 
-In the player, open the Apps tile and install from the contrib repository, or point it at this folder (the one
+In the player (EZPlayer with the apps framework, 0.7+ built-in games), open the Apps tile and install from the contrib
+repository, or point it at this folder (the one
 holding `ezapp.json`). Open the instance's settings page (the gear on the Apps tile) on the home network so the
 models can be listed, pick the matrix and Save. Settings are saved to the instance's private `settings` document and
 re-read between games.
@@ -88,7 +89,7 @@ Plain Node (22+), no dependencies, like the other ShowPlay games:
 - `player.mjs`: talking to EZPlayer (settings, the matrix, the phones' events, the overlay lease while a game is on,
   released between games, and the app's status), the same in every ShowPlay game; `ending.mjs`, `audio.mjs`,
   `machine.mjs`: the endings; `stats.mjs`: the statistics for the host panel;
-- `page/` (the phones' page) and `config/` (the settings page) are built from `_src` with `_tools/build.mjs`.
+- `page/` (the phones' page) and `config/` (the settings page) are built from `_src`.
 
 The matrix can be anything from 16 x 16 to a big LED screen (P5 panels, a 200 x 84 garage door): the cards are laid out
 as big as fit, in one to three rows, and the labels grow with the matrix.
@@ -131,3 +132,4 @@ Every part works on its own: only the sound, only the words, only the machine, o
 - **Version 2:** 🔍 from a test of everything: the settings page no longer shows or saves an odd saved matrix as "[object Object]", and long model names or long words no longer make the pages wider than a phone; a player who was away keeps their hand and takes the seat back with any move (the page says so), the game stops when everybody is away, and a phone can no longer play for the computer; after a short all-in, players who already acted may only call or fold.
 - **Version 3:** The shared player and phone page are ready for the "here" heartbeat of the games that wait for players (nothing changes in how this app works).
 - **Version 4:** 🌐 a new setting, **Where visitors can use it** (under Access): both (as before), only phones on the show's Wi-Fi, or only through the show's page on the internet. Phones on the other one see a note saying where to open it, and what they send is not taken.
+- **Version 5:** Uses EZPlayer's apps framework: frame rate, brightness and exposure come from the player (the frame rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are ignored); the matrix and the model fields of the settings page use the player's model picker.

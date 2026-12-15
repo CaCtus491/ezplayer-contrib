@@ -54,7 +54,7 @@ export const words = () => ({
 });
 
 const DEFAULTS = {
-    ...SENSOR_DEFAULTS, target: '', fps: 25, brightness: 100, props: '',
+    ...SENSOR_DEFAULTS, target: '', props: '',
     cause: '', goal: 1000, currency: '€', curPos: 'before', show: 'both', where: '', quick: '5, 10, 20, 50, 100',
     look: 'tree', fill: 'ff2a4a', empty: '2a6b3a', text: 'ffd23f', thanks: '',
     milestones: ['25', '50', '75'], entries: true, party: true, celebSecs: 8, partySecs: 30,
@@ -75,8 +75,6 @@ export function cleanSettings(raw) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return s;
     if (typeof raw.target === 'string') s.target = raw.target.trim().slice(0, 200);
     if (typeof raw.props === 'string') s.props = raw.props.slice(0, 6000);
-    s.fps = n(raw.fps, 5, 30, s.fps);
-    s.brightness = n(raw.brightness, 10, 100, s.brightness);
     if (typeof raw.cause === 'string') s.cause = cleanText(raw.cause, 60);
     if (typeof raw.where === 'string') s.where = cleanText(raw.where, 120);
     if (typeof raw.thanks === 'string') s.thanks = cleanText(raw.thanks, 40);

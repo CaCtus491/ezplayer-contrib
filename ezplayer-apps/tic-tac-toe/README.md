@@ -13,7 +13,8 @@ player (settings, targets, the lease, events and status).
 
 ## Install
 
-In the player, open the Apps tile and install from the contrib repository, or point it at this folder (the one
+In the player (EZPlayer with the apps framework, 0.7+ built-in games), open the Apps tile and install from the contrib
+repository, or point it at this folder (the one
 holding `ezapp.json`). The player creates an instance and gives it a token.
 
 ## Configure
@@ -22,7 +23,9 @@ Open the instance's settings page (the gear on the Apps tile), on the home netwo
 
 - **Matrix**: any model at least 6 x 6 pixels. The board is the largest square that fits, centred. On a tall matrix
   (for example 25 x 60) a bar above and below the board shows whose turn it is, in that player's colour.
-- **Colours** of X, O and the grid, **frames per second** and **brightness**.
+- **Colours** of X, O and the grid.
+- **Frame rate, brightness and who can use it** are set in the player: the frame rate under Options → Defaults for
+  apps, the model's own brightness, and the instance's exposure on the Apps card (public, unlisted or local).
 - **Against the computer** and/or **against a friend**, and the computer **levels** visitors can pick:
   - easy: random moves, but it takes a win when it sees one;
   - normal: wins when it can, blocks your win, often takes the centre;
@@ -109,3 +112,4 @@ Every part works on its own: only the sound, only the words, only the machine, o
 - **Version 16:** 🔍 from a test of everything: the settings page copes with odd saved settings, and a saved colour starting with # no longer becomes ##.
 - **Version 17:** 💓 a phone that opened a game and closed its page (or locked the phone) no longer keeps the game waiting: while the game waits for players, the page says "here" every 5 s, and a waiting player not heard from for 30 s is taken out as if they had pressed Leave (before, the game waited until the wait for a friend was over, up to 5 minutes).
 - **Version 18:** 🌐 a new setting, **Where visitors can use it** (under Access): both (as before), only phones on the show's Wi-Fi, or only through the show's page on the internet. Phones on the other one see a note saying where to open it, and what they send is not taken.
+- **Version 19:** Uses EZPlayer's apps framework: frame rate, brightness and exposure come from the player (the frame rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are ignored); the matrix and the model fields of the settings page use the player's model picker.

@@ -3,10 +3,9 @@
 
 /**
  * Adds the host's "given so far" box to the built settings page (config/index.html): the shared settings page has no
- * buttons, so the field { "type": "raised" } of _src/config.json is drawn here. build.mjs runs it after every build
+ * buttons, so the field { "type": "raised" } of _src/config.json is drawn here. The build step runs it after every build
  * (the "afterBuild" of _src/config.json); by hand:
  *
- *   node _tools/build.mjs charity-meter        (runs this too)
  *   node charity-meter/_src/host_buttons.mjs [app folder]
  *
  * The box has an amount, ➕ Add, ✎ Set the total, ↶ Undo and quick ➕ buttons (the "quick" setting). Each writes the

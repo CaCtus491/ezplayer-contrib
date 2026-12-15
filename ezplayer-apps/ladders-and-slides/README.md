@@ -9,7 +9,8 @@ visitor alone can race the computer. Anyone else who opens the page watches the 
 
 ## Install
 
-In the player, open the Apps tile and install from the contrib repository, or point it at this folder (the one
+In the player (EZPlayer with the apps framework, 0.7+ built-in games), open the Apps tile and install from the contrib
+repository, or point it at this folder (the one
 holding `ezapp.json`). The player creates an instance and gives it a token. Open the instance's settings page (the
 gear on the Apps tile) on the home network so the models can be listed, pick the matrix and Save. Settings are saved
 to the instance's private `settings` document and re-read between games.
@@ -21,7 +22,7 @@ Plain Node (22+), no dependencies, built like the other ShowPlay game apps.
 - `player.mjs`: the part that talks to the player, the same in every ShowPlay game app (settings, the matrix, the
   phones' events, the overlay lease while a game is on, released between games, and the app's status);
 - `main.mjs`: starts the two together; `page/` is the phones' page and `config/` the settings page (built from
-  `_src/` by `_tools/build.mjs`).
+  `_src/`).
 
 ## The boards
 
@@ -51,7 +52,9 @@ each on a 10 x 10 matrix (the smallest). On a projector or a screen (📽️ set
 - **Colours** of players 1 to 4.
 - **Seconds to roll** (20): then the dice roll by themselves; a player who misses two turns in a row is taken over by
   the computer. **Seconds to wait for players** (45) and **of party at the end** (8).
-- **How the matrix is seen**, **When someone wins or loses** and **Where visitors can use it**, as in the other games.
+- **How the matrix is seen** and **When someone wins or loses**, as in the other games.
+- **Frame rate, brightness and who can use it** are set in the player: the frame rate under Options → Defaults for
+  apps, the model's own brightness, and the instance's exposure on the Apps card (public, unlisted or local).
 
 ## Play
 
@@ -88,3 +91,8 @@ person); a loss is a computer player winning. A game everyone left does nothing.
 - **Version 1:** the first version: 2 to 4 phones and computer players, three original boards (100, 64 and 36
   squares), exact finish and roll-again-on-6 rules, turn timer with auto-rolls, 📱 shake to roll as well as the
   Roll button, the template's ending, statistics, projector and access settings.
+- **Version 2:** Uses EZPlayer's apps framework: frame rate, brightness and exposure come from the player (the frame
+  rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the
+  settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are
+  ignored); a waiting player whose page is closed is taken out when the player says the page is gone (the phones no
+  longer say "here" every 5 s); the matrix and the model fields of the settings page use the player's model picker.

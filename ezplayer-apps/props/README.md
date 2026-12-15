@@ -8,7 +8,8 @@ effect on a pair of wings. The effect plays on top of the sequence, and when it 
 
 ## Install
 
-In the player (EZPlayer 0.7 or later), open the Apps tile and install from the contrib repository, or point it at
+In the player (EZPlayer with the apps framework, 0.7+ built-in games), open the Apps tile and install from the contrib
+repository, or point it at
 this folder (the one holding `ezapp.json`). The player creates an instance and gives it a token. Open the instance's
 settings page (the gear on the Apps tile) on the home network, so the models can be listed, and Save. Settings are
 saved to the instance's private `settings` document and re-read every few seconds.
@@ -18,8 +19,8 @@ saved to the instance's private `settings` document and re-read every few second
 A port of the feature in ShowPlay to the EZPlayer app runtime. Plain Node (22+), no dependencies.
 - `app.mjs`: the feature itself;
 - `models.mjs`: props from the settings lines, where each pixel of a model is (EZPlayer's overlay targets with
-  `detail=nodes`), the 12 prop effects and 11 palettes of ShowPlay, and the show's groups (read from
-  `xlights_rgbeffects.xml` in the show folder);
+  `detail=nodes`), the 12 prop effects and 11 palettes of ShowPlay, and the show's groups (from the
+  player: `/api/ezp/overlays/targets?groups=1`);
 - `multi.mjs`: the part that talks to the player, the same in every ShowPlay app that lights props: settings, the
   phones' events, one overlay lease per model while it is lit (closed as soon as it is free, so the model goes back
   to the sequence), and the app's status, with `notices` for the phone a refusal is meant for;
@@ -37,7 +38,8 @@ Pixel models get a `nodes` lease, matrices and trees a `grid` lease.
 - **Effects** and **palettes** offered, and **my colours** (1 to 3 of 9 colours).
 - **Seconds of each request** (20), **each phone waits** (20 s).
 - **A request for a busy prop waits its turn** (off: it replaces the one showing) and **most waiting for one prop** (5).
-- **Frames per second** and **brightness**.
+- **Frame rate, brightness and who can use it** are set in the player: the frame rate under Options → Defaults for
+  apps, the model's own brightness, and the instance's exposure on the Apps card (public, unlisted or local).
 
 | Effect | What it does |
 |---|---|
@@ -83,3 +85,4 @@ Approval of requests by the crew (ShowPlay's control page). DMX lights cannot be
 - **Version 15:** 📸 photo mode: visitors light a prop for a photo with a still look that photographs well (angel glow, butterfly, rainbow, sunset, ice, gold or one of six flat colours, no blinking that a phone camera shows as stripes); the prop counts 3, 2, 1 with soft swells, then stays still for a few seconds (settings: on or off, the seconds, the brightness for photos, the count), and the phone shows the count.
 - **Version 16:** a photo stays perfectly still when the app reads the show's models again (it did drift slowly), the phone says "Get ready" during the 3-2-1, a big matrix is again shrunk to the pixel limit (the limit had stopped working), and the empty "Choices for visitors" heading is gone from the settings.
 - **Version 17:** 🌐 a new setting, **Where visitors can use it** (under Access): both (as before), only phones on the show's Wi-Fi, or only through the show's page on the internet. Phones on the other one see a note saying where to open it, and what they send is not taken.
+- **Version 18:** Uses EZPlayer's apps framework: frame rate, brightness and exposure come from the player (the frame rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are ignored); the show's groups come from the player (`/api/ezp/overlays/targets?groups=1`) instead of the xLights layout file; the matrix and the model fields of the settings page use the player's model picker.

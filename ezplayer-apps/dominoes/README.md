@@ -9,7 +9,8 @@ computer, or four friends can play together.
 
 ## Install
 
-In the player, open the Apps tile and install from the contrib repository, or point it at this folder (the one
+In the player (EZPlayer with the apps framework, 0.7+ built-in games), open the Apps tile and install from the contrib
+repository, or point it at this folder (the one
 holding `ezapp.json`). Open the instance's settings page (the gear on the Apps tile) on the home network so the
 models can be listed, pick the matrix and Save. Settings are saved to the instance's private `settings` document and
 re-read between games.
@@ -101,7 +102,8 @@ each match.
 - **🌈 Coloured pips** (on), **📱 shake to shuffle** (on), **seconds the score shows between hands** (10), **seconds of
   party** (10).
 - **🎉 When someone wins or loses**: as in the other games (the fun README explains machines and DMX).
-- **🌐 Where visitors can use it**: both, only on the show's Wi-Fi, or only through the show's page on the internet.
+- **Frame rate, brightness and who can use it** are set in the player: the frame rate under Options → Defaults for
+  apps, the model's own brightness, and the instance's exposure on the Apps card (public, unlisted or local).
 
 A theme pack can change the title, the tiles' and pips' colours, the colours of the numbers, the seats, the two ends,
 the table, the computer's names, the words on the lights and the ending words (`theme.mjs` lists the keys).
@@ -114,11 +116,16 @@ Plain Node (22+), no dependencies, like the other ShowPlay apps:
 - `game.mjs`: the table (seats, the lobby, turns, time, the computer), the rules and scoring, and the drawing on the
   lights (the line laid out to fit, the panel or strip, the score, the party).
 - `theme.mjs`: the theme's keys (empty for Christmas). `player.mjs`, `ending.mjs`, `audio.mjs`, `machine.mjs`,
-  `lights.mjs`, `stats.mjs`, `screen.mjs`, `access.mjs`, `retired.mjs`: shared by every ShowPlay game.
-- `_src/`: the phones' page and the settings (built into `page/` and `config/` by `_tools/build.mjs`).
+  `lights.mjs`, `stats.mjs`, `screen.mjs`, `retired.mjs`: shared by every ShowPlay game.
+- `_src/`: the phones' page and the settings (built into `page/` and `config/`).
 
 ## Changes
 
 - **Version 1:** the first version: double-six dominoes for 2, 3 or 4 phones or two pairs, Draw or Block, matches to
   50, 100 or 150, the computer at three levels in the empty seats, the line of play that always fits the matrix, shake
   to shuffle between hands.
+- **Version 2:** Uses EZPlayer's apps framework: frame rate, brightness and exposure come from the player (the frame
+  rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the
+  settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are
+  ignored); a waiting player whose page is closed is taken out when the player says the page is gone (the phones no
+  longer say "here" every 5 s); the matrix and the model fields of the settings page use the player's model picker.

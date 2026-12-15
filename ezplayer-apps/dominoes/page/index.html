@@ -145,7 +145,7 @@
 // This code is licensed under the Affero General Public License, version 3.0 or later.  Other licenses may be available from the copyright holders.
 
 /**
- * The tiles of a double-six set and the line of play, shared by the app and the phone page (build.mjs: a line
+ * The tiles of a double-six set and the line of play, shared by the app and the phone page (the build step: a line
  * "//@include domino.mjs" in _src/page.js), so nothing here is imported and nothing talks to the player.
  *
  * A tile is a 2-character string of its two numbers, the smaller first: "00" (double blank) … "36" … "66" (double six).
@@ -455,17 +455,12 @@ function openTiles(hex, secret, salt = '') {
     });
     app.ready.then(render).catch((e) => say('Could not reach the player: ' + e.message));
     setInterval(() => { el('timer').textContent = tickGame() || ''; }, 250);
-    // a game waiting for players: this phone says it is still here every few seconds, so a phone that was closed is
-    // taken out instead of keeping the game waiting
-    const hereNow = () => { if (['waiting', 'lobby'].includes(status.phase) && document.visibilityState !== 'hidden') send({ type: 'here' }); };
-    setInterval(hereNow, 5000);
-    document.addEventListener('visibilitychange', hereNow);
     render();
   }
   // The player serves the SDK next to every app page, on the LAN and through the cloud.
   const sdk = document.createElement('script');
   sdk.src = '_sdk.js';
-  sdk.onload = () => { init(); const ac = document.createElement('script'); ac.src = 'access.js'; document.head.appendChild(ac); };   // + the "Access" note
+  sdk.onload = init;
   sdk.onerror = () => say('Could not load the app SDK.');
   document.head.appendChild(sdk);
 </script>

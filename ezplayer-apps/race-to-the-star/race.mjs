@@ -14,11 +14,12 @@
  * the phones to draw. Between races the leases are released so the show owns
  * the lights again.
  *
- * Environment (set by the player): EZP_API_URL, EZP_APP_INSTANCE, EZP_APP_TOKEN.
- * Settings come from the instance's private data key "settings".
+ * It talks to the player through the player's app library (EZP_APP_LIB): the settings (the instance's private data
+ * key "settings"), the events, the leases (exclusive, blend replace, with the app token), the status. The frame rate is
+ * the player's (its defaults for apps).
  */
 
-import { accessOk } from './access.mjs';   // the "Access" setting: events from a network the host closed are dropped
+import { pathToFileURL } from 'node:url';
 import { retire } from './retired.mjs';
 import { Ending, cleanEnd, colourName } from './ending.mjs';
 import { machinesOff } from './machine.mjs';
@@ -29,19 +30,15 @@ const ending = new Ending();   // a sound, the words, a machine when someone rea
 const stats = statsReporter();   // each race, for the host panel's statistics
 const END_TEXTS = { endWinText: '{winner} reached the star!' };
 
-const base = (process.env.EZP_API_URL ?? 'http://127.0.0.1:3000').replace(/\/$/, '');
-const instance = process.env.EZP_APP_INSTANCE;
-const token = process.env.EZP_APP_TOKEN;
-if (!instance || !token) {
-    console.error('EZP_APP_INSTANCE and EZP_APP_TOKEN must be set (this program is started by the player)');
+if (!process.env.EZP_APP_LIB) {
+    console.error('EZP_APP_LIB is not set: this app is started by EZPlayer, which gives it its app library');
     process.exit(1);
 }
+const lib = await import(pathToFileURL(process.env.EZP_APP_LIB).href);
 
-const authHeaders = { 'x-ezp-app-token': token };
-const jsonHeaders = { ...authHeaders, 'content-type': 'application/json' };
-const appUrl = (path) => `${base}/api/ezp/apps/${encodeURIComponent(instance)}${path}`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const within = (ms) => AbortSignal.timeout(ms);   // no request to the player may hang the race
+// no request to the player may hang the race (the wait never keeps the app running)
+const within = (p, ms, late) => Promise.race([p, new Promise((r) => setTimeout(r, ms, late).unref())]);
 
 // ---- The game's constants ----
 
@@ -58,7 +55,6 @@ const PRESETS = {
 const DEFAULTS = {
     track: '',
     star: '',
-    fps: 20,
     wait: 30,
     early: true,
     modes: [...MODES],
@@ -70,7 +66,6 @@ const DEFAULTS = {
     maxPlayers: 4,
     colors: [...COLORS],
     bg: 'dim',
-    brightness: 100,
     style: 'auto',
 };
 const COUNTDOWN_MS = 3000;
@@ -90,7 +85,6 @@ function cleanRace(raw) {
         typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : dflt;
     if (typeof raw.track === 'string') s.track = raw.track.trim();
     if (typeof raw.star === 'string') s.star = raw.star.trim();
-    s.fps = Math.round(num(raw.fps, 5, 30, s.fps));
     s.wait = Math.round(num(raw.wait, 5, 300, s.wait));
     if (typeof raw.early === 'boolean') s.early = raw.early;
     if (Array.isArray(raw.modes)) {
@@ -119,7 +113,6 @@ function cleanRace(raw) {
     }
     s.maxPlayers = Math.min(s.colors.length, Math.round(num(raw.maxPlayers, 1, 8, s.maxPlayers)));
     if (raw.bg === 'off' || raw.bg === 'dim') s.bg = raw.bg;
-    s.brightness = Math.round(num(raw.brightness, 10, 100, s.brightness));
     if (['auto', 'rope', 'climber'].includes(raw.style)) s.style = raw.style;
     return s;
 }
@@ -407,7 +400,6 @@ class Track {
         const { prog, lane } = this;
         const nowS = now / 1000;
         const t = (now - race.openedAt) / 1000;
-        const bright = s.brightness / 100;
         const dim = (col) => (s.bg === 'dim' ? scale(col, 1 / 14) : null);
         const winnerCol = race.winner !== null ? hexRgb(players[race.winner].color) : null;
         out.fill(0);
@@ -433,9 +425,9 @@ class Track {
             }
             if (topIsStar && starCol && p > 0.94) c = starCol;
             if (c) {
-                out[i * 3] = c[0] * bright;
-                out[i * 3 + 1] = c[1] * bright;
-                out[i * 3 + 2] = c[2] * bright;
+                out[i * 3] = c[0];
+                out[i * 3 + 1] = c[1];
+                out[i * 3 + 2] = c[2];
             }
         }
     }
@@ -459,7 +451,6 @@ function starColor(race, now) {
 
 /** The star prop: dark or dim during the race, the winner's color with a sparkle at the finish. */
 function renderStar(out, race, now) {
-    const bright = race.s.brightness / 100;
     const n = out.length / 3;
     const won = race.phase === 'finished' && race.winner !== null;
     const col = won ? hexRgb(race.players[race.winner].color) : starColor(race, now) ?? [8, 8, 8];
@@ -471,20 +462,18 @@ function renderStar(out, race, now) {
             // A few nodes flash white each tick so the star glitters.
             c = (i * 7919 + tick * 104729) % 29 === 0 ? WHITE : scale(col, twinkle);
         }
-        out[i * 3] = c[0] * bright;
-        out[i * 3 + 1] = c[1] * bright;
-        out[i * 3 + 2] = c[2] * bright;
+        out[i * 3] = c[0];
+        out[i * 3 + 1] = c[1];
+        out[i * 3 + 2] = c[2];
     }
 }
 
 // ---- Player API: settings, targets, leases, status ----
 
 async function findTarget(name) {
-    const url = `${base}/api/ezp/overlays/targets?model=${encodeURIComponent(name)}&detail=submodels`;
-    const res = await fetch(url, { signal: within(5000) });
-    if (!res.ok) throw new Error(`targets: HTTP ${res.status}`);
-    const { targets = [] } = await res.json();
-    return targets.find((t) => (t.target ?? t.model) === name) ?? null;
+    const t = await within(lib.target(name), 5000, undefined);
+    if (t === undefined) throw new Error('no answer');
+    return t;
 }
 
 /** How a target is raced: a dense grid as columns and rows, anything else along its node order. */
@@ -511,12 +500,12 @@ function trackShape(t) {
 }
 
 /** Reads the settings and resolves the targets; returns { settings, track, star } or { error }. */
+const settingsDoc = lib.settings((raw) => cleanSettings(withDisplay(retire(raw))));
 async function loadConfig() {
-    const res = await fetch(appUrl('/data/private/settings'), { headers: authHeaders, signal: within(5000) });
-    if (res.status === 404) return { error: 'Not set up yet: open the app settings and pick a track.' };
-    if (!res.ok) throw new Error(`settings: HTTP ${res.status}`);
-    const settings = cleanSettings(withDisplay(retire(await res.json().catch(() => null))));
-    if (!settings.track) return { error: 'Not set up yet: no track chosen in the app settings.' };
+    const settings = await within(settingsDoc.refresh(), 6000, null);   // the player's defaults (the frame rate) are read again with them
+    if (!settings) throw new Error('no answer');
+    if (settingsDoc.error) return { error: settingsDoc.error };
+    if (!settings.track) return { error: 'Not set up yet: open the app settings and pick a track.' };
     const t = await findTarget(settings.track);
     const track = t && trackShape(t);
     if (!track) return { error: `"${settings.track}" is not an overlay target; check the app settings.` };
@@ -529,51 +518,27 @@ async function loadConfig() {
     return { settings, track, star };
 }
 
-async function openLease(body) {
+async function openLease(opts) {
     // The app token puts the instance title on the lease, so a refused race names who has the track.
-    const res = await fetch(`${base}/api/ezp/overlays`, {
-        method: 'POST',
-        headers: jsonHeaders,
-        body: JSON.stringify({ ...body, mode: 'exclusive', blend: 'replace', ttlMs: 10_000 }),
-        signal: within(5000),
-    });
-    const opened = await res.json().catch(() => ({}));
-    if (!opened.ok || !opened.lease) throw new Error(opened.error ?? `HTTP ${res.status}`);
-    return { ...opened.lease, payload: new Uint8Array(opened.lease.frameBytes), seq: 1 };
+    const l = await within(lib.lease({ ...opts, ttlMs: 10_000 }), 8000, null);
+    if (!l) throw new Error('the player did not answer');
+    return l;
 }
 
 async function closeLease(lease) {
-    if (!lease) return;
-    await fetch(`${base}/api/ezp/overlays/${lease.id}?token=${lease.token}`, { method: 'DELETE', signal: within(3000) }).catch(() => undefined);
+    if (lease && !lease.lost) await within(lease.close(), 3000);
 }
 
 /** -> true when the player took the frame */
-function putFrame(lease) {
-    return fetch(`${base}/api/ezp/overlays/${lease.id}/frame?token=${lease.token}&seq=${lease.seq++}`, {
-        method: 'PUT',
-        headers: { 'content-type': 'application/octet-stream' },
-        body: lease.payload,
-        signal: within(3000),
-    }).then((r) => r.ok, () => false);
-}
+const putFrame = (lease) => within(lease.send(), 3000, false);
 
-async function publishStatus(status) {
-    await fetch(appUrl('/status'), { method: 'PUT', headers: jsonHeaders, body: JSON.stringify(status), signal: within(3000) }).catch(
-        () => undefined,
-    );
-}
+const publishStatus = (status) => within(lib.publishStatus(status, { minIntervalMs: 0, heartbeatMs: 0 }), 3000);
 
 // ---- Main ----
 
 async function main() {
     let quit = false;
-    const poll = new AbortController();
-    const stop = () => {
-        quit = true;
-        poll.abort();
-    };
-    process.on('SIGTERM', stop);
-    process.on('SIGINT', stop);
+    lib.onStop(() => { quit = true; });
 
     let config = null; // { settings, track, star } once valid
     let configError = 'Starting up';
@@ -585,7 +550,6 @@ async function main() {
     let pendingOpen = null; // { client, data } of whoever asked for a new race; the main loop opens it
     let notice = ''; // why the last request was refused, shown to everyone for a few seconds
     let noticeAt = 0;
-    const startedAt = Date.now();
 
     const releaseLeases = async () => {
         const t = trackLease;
@@ -599,21 +563,21 @@ async function main() {
     const openLeases = async () => {
         await releaseLeases();
         const { settings, track: shape, star } = config;
-        const body =
+        const opts =
             shape.kind === 'grid'
-                ? { model: shape.target, format: 'grid', width: shape.width, height: shape.height }
-                : { model: shape.target, format: 'nodes' };
-        trackLease = await openLease({ ...body, name: 'race-to-the-star' });
+                ? { target: shape.target, format: 'grid', width: shape.width, height: shape.height }
+                : { target: shape.target, format: 'nodes' };
+        trackLease = await openLease({ ...opts, name: 'race-to-the-star' });
         // The lease says how many pixels it really takes; the track is laid out on that.
         track = new Track(
-            { kind: shape.kind, width: trackLease.width, height: trackLease.height, pixels: trackLease.frameBytes / 3, strands: shape.strands },
+            { kind: shape.kind, width: trackLease.width, height: trackLease.height, pixels: trackLease.payload.length / 3, strands: shape.strands },
             settings.style,
         );
-        console.log(`Track lease ${trackLease.id} on ${shape.target} (${shape.kind}, ${track.shape.pixels} pixels)`);
+        console.log(`Track lease ${trackLease.info.id} on ${shape.target} (${shape.kind}, ${track.shape.pixels} pixels)`);
         if (star) {
             try {
-                starLease = await openLease({ model: star.target, format: 'nodes', name: 'race-to-the-star star' });
-                console.log(`Star lease ${starLease.id} on ${star.target}`);
+                starLease = await openLease({ target: star.target, format: 'nodes', name: 'race-to-the-star star' });
+                console.log(`Star lease ${starLease.info.id} on ${star.target}`);
             } catch (e) {
                 console.log(`No star: ${e.message}`);
             }
@@ -622,7 +586,7 @@ async function main() {
 
     const handleEvent = (ev) => {
         const d = ev?.data;
-        if (!d || typeof d !== 'object') return;
+        if (!d || typeof d !== 'object' || d.type === 'ezp.presence') return;   // (who is there: not used by the race)
         const type = d.type === 'input' ? d.input : d.type;
         const client = typeof ev.client === 'string' && ev.client ? ev.client : null;
         const now = Date.now();
@@ -650,29 +614,7 @@ async function main() {
         }
     };
 
-    const pollEvents = async () => {
-        let since = 0;
-        while (!quit) {
-            try {
-                const res = await fetch(appUrl(`/events?since=${since}&wait=30`), {
-                    headers: authHeaders,
-                    signal: poll.signal,
-                });
-                if (!res.ok) throw new Error(`events: HTTP ${res.status}`);
-                const { events = [] } = await res.json();
-                for (const ev of events) {
-                    since = Math.max(since, ev.id);
-                    // Events queued before this process started are stale.
-                    if (ev.ts >= startedAt - 2000 && accessOk(ev)) handleEvent(ev);
-                }
-            } catch (e) {
-                if (quit) return;
-                console.log(`events: ${e.message}`);
-                await sleep(2000);
-            }
-        }
-    };
-    void pollEvents();
+    lib.events(handleEvent);   // events queued before this process started are stale: skipped
 
     let lastStatusJson = '';
     let lastStatusAt = 0;
@@ -681,7 +623,7 @@ async function main() {
 
     let frameFails = 0, leaseFailedAt = 0;   // frames refused in a row; when opening the leases again last failed
     while (!quit) {
-      const frameMs = 1000 / (config?.settings.fps ?? 4);
+      const frameMs = config ? 1000 / lib.defaults.fps : 250;
       try {   // one bad step must not stop the app
         const now = Date.now();
 
@@ -689,7 +631,7 @@ async function main() {
         if (race.phase === 'idle' && now - lastConfigCheck > 5000) {
             lastConfigCheck = now;
             try {
-                const c = await loadConfig();
+                const c = await within(loadConfig(), 8000, { error: 'Player not reachable: no answer' });
                 config = c.settings ? c : null;
                 configError = c.error ?? '';
                 if (config && race.phase === 'idle') race = new Race(config.settings);
@@ -722,7 +664,7 @@ async function main() {
                 try { await openLeases(); race.lostLease = false; frameFails = 0; console.log('Leases opened again'); }
                 catch (e) { leaseFailedAt = Date.now(); console.log(`Could not open the leases again: ${e.message}`); }
             }
-        } else if (wanted && !trackLease) {
+        } else if (wanted && !trackLease && !quit) {
             try {
                 await openLeases();
                 frameFails = 0;

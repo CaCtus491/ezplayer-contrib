@@ -9,7 +9,8 @@ times keep working even when Agenda itself is off. On top of that, Agenda adds *
 
 ## Install
 
-In the player, open the Apps tile and install from the contrib repository, or point it at this folder (the one
+In the player (EZPlayer with the apps framework, 0.7+ built-in games), open the Apps tile and install from the contrib
+repository, or point it at this folder (the one
 holding `ezapp.json`). Make an instance, set it to **Always** and switch it on, then open its settings page **on the
 home network** (through the cloud the page says so: the apps and their schedules are only reachable at home).
 
@@ -81,15 +82,13 @@ while Agenda runs.
 
 The visitors' page is built like every app's; the settings page is Agenda's own (`_src/agenda.html`), so after the
 usual build run the second step, which replaces the generic settings page with it (filled in with the name and icon
-of `ezapp.json`, the colours of `theme.mjs` and the rules of `plan.mjs` and `auto.mjs`; `_tools/build.mjs` runs it by itself):
+of `ezapp.json`, the colours of `theme.mjs` and the rules of `plan.mjs` and `auto.mjs`; the build step runs it by itself):
 
 ```
-node _tools/build.mjs agenda
 node agenda/_src/config.mjs agenda
 ```
 
-(from the `ezplayer-apps` folder). Do the same for each theme-pack copy after `node _tools/make_pack.mjs agenda`,
-e.g. `node agenda/_src/config.mjs ../ezplayer-apps-halloween/halloween-agenda`.
+(from the `ezplayer-apps` folder). Do the same for each theme-pack copy, e.g. `node agenda/_src/config.mjs ../ezplayer-apps-halloween/halloween-agenda`.
 
 ## Files
 
@@ -108,3 +107,4 @@ e.g. `node agenda/_src/config.mjs ../ezplayer-apps-halloween/halloween-agenda`.
 - **Version 4:** 🔍 from a test of everything: the settings page no longer shows or saves an odd saved matrix as "[object Object]", and long model names or long words no longer make the pages wider than a phone; app names such as "constructor" no longer hide an app from What's on today.
 - **Version 5:** The shared player and phone page are ready for the "here" heartbeat of the games that wait for players (nothing changes in how this app works).
 - **Version 6:** 🤖 **Automatic mode** (a show scheduler, off by default): Agenda picks which app of a rotation is on by the time of night and how many phones are playing: weights, "good for groups", "only between" and "at least N phones" per app, keep on for at least / switch after N minutes, nobody playing → the next app, busy → group games first, and quiet hours. Fixed times of the other apps win (the rotation fills the free time); turned off, every app gets back what it was. The settings page shows what it does now, what comes next and why. Settings saved before behave exactly as before.
+- **Version 7:** Uses EZPlayer's apps framework: who can open it is the instance's exposure on the Apps card, and the **frames per second** setting is gone (a value saved before is ignored); nothing changes in how agenda works.

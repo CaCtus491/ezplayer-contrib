@@ -12,7 +12,8 @@ player serves even while the instance is stopped. There is no visitors' page. Th
 
 ## Install
 
-In the player, open the Apps tile and install from the contrib repository, or point it at this folder (the one
+In the player (EZPlayer with the apps framework, 0.7+ built-in games), open the Apps tile and install from the contrib
+repository, or point it at this folder (the one
 holding `ezapp.json`). Open the instance's settings page **on the home network**: the panel uses the player's owner
 API (`/api/ezp/apps`), which is only offered there. Through the show's cloud page it only says "Open this page on the
 home network". Bookmark it on the phone or tablet you use to run the show.
@@ -117,18 +118,15 @@ every 30 seconds and stops on SIGTERM. No lease, no events, no lights.
 ## Building
 
 The panel is not the usual field form, so `config/index.html` is made from `_src/panel.html` by `_src/make_panel.mjs`,
-after `_tools/build.mjs` (which always writes a field form there, and a `page/` that make_panel removes). From the
-repository root:
+after the build step (which writes a field form there, and a `page/` that make_panel removes). From the repository root:
 
 ```
-node ezplayer-apps/_tools/build.mjs ezplayer-apps/host-panel
 node ezplayer-apps/host-panel/_src/make_panel.mjs
-node ezplayer-apps/_tools/make_pack.mjs host-panel
-node ezplayer-apps/host-panel/_src/make_panel.mjs --packs
+node ezplayer-apps/host-panel/_src/make_panel.mjs --packs     (the theme-pack versions, when they are there)
 ```
 
 make_panel puts in the title and icon (from `_src/config.json`), the accent colour and the theme picked first (from
-`theme.mjs`: `key`, `colour`), the 12 themes with their colours and greetings (from `_tools/packs.json`), the ids of every
+`theme.mjs`: `key`, `colour`), the themes with their colours and greetings (from the build step's theme-pack list), the ids of every
 ShowPlay app, read from the folders `ezplayer-apps/*` and `ezplayer-apps-<pack>/*` at that moment, and the projector
 screen (`_src/projector.css`, `_src/projector.js`, `qr.mjs`, `projview.mjs`).
 
@@ -150,3 +148,4 @@ colour; its theme of the night starts on its own pack.
 - **Version 7:** the statistics know the new card games (blackjack, crazy-eights, memory, sueca, briscola, hearts, scopa, donkey, poker) and their theme packs.
 - **Version 8:** 💬 **Messages from visitors**: what visitors send to the Messages app (version 20 or later), newest first: time, phone, 🏠 home network or ☁️ internet, the words (as typed, before the word filter), picture, effect or the drawing itself, where it was asked for and what happened (sent to the lights, or why not). Filter by sent / refused, tap a phone to see only that phone, and a CSV download. Kept in the private document `msglog` (the latest 2000, `msglog-store.mjs`).
 - **Version 9:** 📽️ **Projector screen** (`config/#projector`, a button on the panel): a full-screen page for a projector or a TV beside the lights, with no one at it. It follows the app being played (or one the host pins) and shows, big enough to read from the street, its icon and name, who plays, whose turn, the scores, the winner and the waiting line (per-game tables for the card and table games), a big QR code and short address to its visitors' page, and optionally the lights' own picture from EZPlayer's Virtual Matrix beside it; when nothing is played, the apps on tonight with their QR codes. The look follows the theme of the night; 16:9 and 4:3; reconnects by itself; shows only what every phone already sees. Settings: the address phones open, follow or pin, look, matrix model, screen shape.
+- **Version 10:** Uses EZPlayer's apps framework, like every ShowPlay app now (nothing changes in how the panel works); the README and the comments no longer point to build tools that are not in this repository.

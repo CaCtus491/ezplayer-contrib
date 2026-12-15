@@ -34,15 +34,13 @@ export const LEVELS = ['easy', 'normal', 'hard'];
 export const CLOCKS = [0, 5, 10, 15];
 export const STYLES = ['auto', 'dots'];
 export const minSize = { w: 8, h: 8 };
-const DEFAULTS = { target: '', fps: 15, brightness: 100, colorWhite: LOOK.colors[0], colorBlack: LOOK.colors[1], colorLight: LOOK.colors[2], colorDark: LOOK.colors[3],
+const DEFAULTS = { target: '', colorWhite: LOOK.colors[0], colorBlack: LOOK.colors[1], colorLight: LOOK.colors[2], colorDark: LOOK.colors[3],
     pieces: 'auto', clockMins: 0, turnSecs: 120, waitSecs: 90, partySecs: 8, cpu: true, friend: true, levels: [...LEVELS] };
 
 function cleanGame(raw) {
     const s = { ...DEFAULTS, levels: [...DEFAULTS.levels] };
     if (!raw || typeof raw !== 'object') return s;
     if (typeof raw.target === 'string') s.target = raw.target.trim();
-    s.fps = num(raw.fps, 5, 30, s.fps);
-    s.brightness = num(raw.brightness, 10, 100, s.brightness);
     for (const k of ['colorWhite', 'colorBlack', 'colorLight', 'colorDark']) s[k] = hex(raw[k], s[k]);
     if (STYLES.includes(raw.pieces)) s.pieces = raw.pieces;
     const cm = typeof raw.clockMins === 'string' && raw.clockMins.trim() !== '' ? +raw.clockMins : raw.clockMins;

@@ -1,7 +1,7 @@
 {
     "id": "hearts",
     "name": "Hearts",
-    "version": "5",
+    "version": "6",
     "description": "Hearts (Copas) on a matrix of the show: four players each for themselves, passing 3 cards, each hand on its own phone, the trick and whose turn it is on the lights; shooting the moon; the computer takes the empty seats",
     "icon": "♥️",
     "runtime": "node",

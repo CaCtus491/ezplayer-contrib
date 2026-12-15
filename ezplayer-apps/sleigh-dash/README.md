@@ -9,7 +9,8 @@ in front of the lights with the optional body sensor. Alone, or two phones with 
 
 ## Install
 
-In the player, open the Apps tile and install from the contrib repository, or point it at this folder (the one
+In the player (EZPlayer with the apps framework, 0.7+ built-in games), open the Apps tile and install from the contrib
+repository, or point it at this folder (the one
 holding `ezapp.json`). The player creates an instance and gives it a token. Open the instance's settings page (the
 gear on the Apps tile) on the home network so the models can be listed, pick the matrix and Save. Settings are saved
 to the instance's private `settings` document and re-read between games.
@@ -18,13 +19,13 @@ to the instance's private `settings` document and re-read between games.
 
 Plain Node (22+), no dependencies, built like the other ShowPlay games.
 - `game.mjs`: the rules and the drawing, with nothing about the player's API;
-- `theme.mjs` and `pictures.mjs`: the season (empty for Christmas; the theme packs made by `_tools/make_pack.mjs` put their
+- `theme.mjs` and `pictures.mjs`: the season (empty for Christmas; the theme packs put their
   vehicle, obstacles, prize, scenery colours and words there) and the little pictures drawn for each;
 - `sensor.mjs`: the body sensor (the same file in every game that can use it);
 - `player.mjs`: the part that talks to the player, the same in every ShowPlay game app (settings, the matrix, the
   phones' events, the overlay lease while a game is on, released between games, and the app's status);
 - `main.mjs`: starts the two together; `page/` is the phones' page and `config/` the settings page (both built
-  from `_src/` by `_tools/build.mjs`).
+  from `_src/`).
 
 The road is cut into 3 to 7 lanes from the matrix's size (a lane about a fifth of the height wide; a wide matrix keeps
 snowy fields with pines going by at the sides). Everything moves in lanes and fractions of the road's height, so a
@@ -42,7 +43,8 @@ the road is the speed. On a projector or a screen the sprites get soft edges.
 - **Body sensor (optional)**: the address of an ESP32 with an HLK-LD2450 radar (see `body-sensor/`; empty = no
   sensor), the width of the play area and where it starts and ends (metres from the sensor), and whether the sensor
   faces the players (their left is its right; on by default).
-- **Brightness**; the frames per second are the app's own.
+- **Frame rate, brightness and who can use it** are set in the player: the frame rate under Options → Defaults for
+  apps, the model's own brightness, and the instance's exposure on the Apps card (public, unlisted or local).
 
 ## Play
 
@@ -115,3 +117,8 @@ Every part works on its own: only the sound, only the words, only the machine, o
   lives and a rising speed, alone or two phones in one race, and the shared ShowPlay parts (🎉 when someone wins or
   loses, 📽️ projector or screen, 📊 statistics, 🌐 access), and three ways to steer: 👆 finger, 📱 tilt and 🧍 the
   body sensor.
+- **Version 2:** Uses EZPlayer's apps framework: frame rate, brightness and exposure come from the player (the frame
+  rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the
+  settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are
+  ignored); a waiting player whose page is closed is taken out when the player says the page is gone (the phones no
+  longer say "here" every 5 s); the matrix and the model fields of the settings page use the player's model picker.

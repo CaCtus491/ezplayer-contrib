@@ -150,7 +150,7 @@ export const frontOf = (deg = 0, mirror = false) => ({ a: Math.PI / 2 + (mirror 
 export const relOf = (a, f) => ((((f.a - a) / (2 * Math.PI)) % 1 + 1.5) % 1 - 0.5) * f.m;
 
 
-/** the sizes a visitor can pick for a decoration: key, name, times the base size (the "size" setting) */
+/** the sizes a visitor can pick for a decoration: key, name, times the base size (from the tree: layout) */
 export const SIZES = [['s', 'Small', 0.7], ['m', 'Medium', 1], ['l', 'Large', 1.5]];
 /** the colour test (settings page): bands from the top. The first three are sent as they are (no gamma, no balance), to
  *  check the colour order of the model; then the 8 decoration colours, white, a 50 % grey and the tree's dim colour */
@@ -158,8 +158,8 @@ export const TEST_RAW = [[255, 0, 0], [0, 255, 0], [0, 0, 255]];
 export const TEST_BANDS = TEST_RAW.length + COLORS.length + 3;
 
 const DEFAULTS = { target: '', shape: 'tree', star: '', kinds: KINDS.map(([k]) => k), fx: DECO_FX.map(([k]) => k), starFx: 'twinkle', starFxs: STAR_FX.map(([k]) => k), starPick: true, maxFx: 3, perPhone: 3,
-    starColor: 'ffbe28', starEvery: 30, treeColor: THEME.treeColor ?? '1e9e3c', treePick: true, fps: 20, brightness: 100, maxOn: 30, spacing: 100, ghosts: 3, every: 30, show: 30, always: false,
-    bg: 'green', restart: true, size: 100, sizePick: true, sizes: SIZES.map(([k]) => k), view: 'front', frontDeg: 0, mirror: false, lookGuide: false,
+    starColor: 'ffbe28', starEvery: 30, treeColor: THEME.treeColor ?? '1e9e3c', treePick: true, maxOn: 30, spacing: 100, ghosts: 3, every: 30, show: 30, always: false,
+    bg: 'green', restart: true, sizePick: true, sizes: SIZES.map(([k]) => k), view: 'front', frontDeg: 0, mirror: false, lookGuide: false,
     gamma: 2.2, balR: 100, balG: 100, balB: 100, dim: 6 };
 const PARTY_MS = 15000;
 const MAX_CANDIDATES = 3000;
@@ -173,8 +173,8 @@ export function cleanSettings(raw) {
         if (Array.isArray(raw[key])) { const k = list.map(([x]) => x).filter((x) => raw[key].includes(x)); if (k.length) s[key] = k; }
     if (STAR_FX.some(([k]) => k === raw.starFx)) s.starFx = raw.starFx;
     for (const k of ['target', 'star']) if (typeof raw[k] === 'string') s[k] = raw[k].trim().slice(0, 200);
-    for (const [k, lo, hi] of [['fps', 5, 30], ['brightness', 10, 100], ['maxFx', 1, MAX_FX], ['perPhone', 1, 20], ['starEvery', 0, 600], ['maxOn', 8, 80], ['spacing', 50, 150], ['ghosts', 1, 10],
-        ['every', 0, 600], ['show', 10, 300], ['size', 50, 200], ['gamma', 1, 3], ['balR', 0, 100], ['balG', 0, 100], ['balB', 0, 100], ['dim', 0, 40]]) s[k] = num(raw[k], lo, hi, s[k]);
+    for (const [k, lo, hi] of [['maxFx', 1, MAX_FX], ['perPhone', 1, 20], ['starEvery', 0, 600], ['maxOn', 8, 80], ['spacing', 50, 150], ['ghosts', 1, 10],
+        ['every', 0, 600], ['show', 10, 300], ['gamma', 1, 3], ['balR', 0, 100], ['balG', 0, 100], ['balB', 0, 100], ['dim', 0, 40]]) s[k] = num(raw[k], lo, hi, s[k]);
     for (const k of ['always', 'restart', 'starPick', 'treePick', 'sizePick']) if (typeof raw[k] === 'boolean') s[k] = raw[k];
     if (typeof raw.treeColor === 'string' && /^#?[0-9a-fA-F]{6}$/.test(raw.treeColor)) s.treeColor = raw.treeColor.replace('#', '').toLowerCase();
     if (typeof raw.starColor === 'string' && /^#?[0-9a-fA-F]{6}$/.test(raw.starColor)) s.starColor = raw.starColor.replace('#', '').toLowerCase();
@@ -205,7 +205,7 @@ const wrapT = (x) => ((x % 1) + 1.5) % 1 - 0.5;   // turns, -0.5..0.5
  * their right; a tree drawn on a matrix: across the triangle; other flat models: x, 0..1), pv down from the top, 0..1.
  * Which pixels may be the middle of a decoration (okC: not the top of a round tree, where a decoration would be a ring
  * round the whole tree; only the front half in the 180° view; only the triangle of a drawn tree) and which may be
- * painted (paint). The radius of a decoration at size 100 %: as if maxOn of them were spread evenly over the tree
+ * painted (paint). The radius of a Medium decoration: as if maxOn of them were spread evenly over the tree
  * (farthest-point by the real distances, so the strands of a mega tree count as far apart as they are).
  * orient (round trees): { deg, mirror } where the front is, half: only the front half (the phones show it).
  */
@@ -232,7 +232,7 @@ export function axisOf(pts, y0, H, bx, bz) {
     return Number.isFinite(ax) && Number.isFinite(az) ? [ax, az] : [bx, bz];
 }
 
-export function layout(pts, maxOn = 30, size = 100, shape = 'tree', orient = {}) {
+export function layout(pts, maxOn = 30, shape = 'tree', orient = {}) {
     pts = faceFront(pts);
     const N = pts.length;
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity;
@@ -304,7 +304,7 @@ export function layout(pts, maxOn = 30, size = 100, shape = 'tree', orient = {})
     }
     let gap = Infinity;
     for (let a = 0; a < spots.length; a++) for (let b = a + 1; b < spots.length; b++) gap = Math.min(gap, Math.sqrt(d2(spots[a], spots[b])));
-    const r = (isFinite(gap) && gap > 0 ? gap : H / 10) * 0.42 * size / 100;
+    const r0 = (isFinite(gap) && gap > 0 ? gap : H / 10) * 0.42, r = round ? r0 * coarseGrow(pts, spots, r0, d2) : r0;   // bigger on a coarse mega tree
     const starAng = Float32Array.from(starDu, (x, i) => ((Math.atan2(starDv[i], x) / (2 * Math.PI)) % 1 + 1) % 1);
     // round trees: no middle where even a Small decoration would wrap round the tree; topV = the highest reachable point
     let topV = 0;
@@ -379,6 +379,20 @@ async function pixelsOf(base, model) {
 // a decoration near the top of a round tree must not go all the way round it: the tree there must be at least this many
 // decoration radii from its middle (Small reaches higher than Large; the very top stays for the star)
 export const TOP_FIT = 0.9;
+
+// a decoration should light at least COARSE_PX pixels: on a coarse round tree (few pixels for the decorations wanted)
+// they are made bigger, from the tree's own pixels (no setting), at most COARSE_GROW times
+export const COARSE_PX = 12, COARSE_GROW = 1.5;
+/** how much bigger the decorations must be on this tree: 1 when one of radius r round the spots already covers COARSE_PX
+ *  pixels on average (d2: the squared distance between two pixels), else up to COARSE_GROW */
+export function coarseGrow(pts, spots, r, d2) {
+    if (!spots.length || !(r > 0)) return 1;
+    const some = spots.slice(0, 24), r2 = r * r;
+    let lit = 0;
+    for (const c of some) for (let i = 0; i < pts.length; i++) if (d2(i, c) <= r2) lit++;
+    const avg = lit / some.length;
+    return avg >= COARSE_PX ? 1 : Math.min(COARSE_GROW, Math.sqrt(COARSE_PX / Math.max(1, avg)));
+}
 const TOO_HIGH = 'Too near the top for this size: try Small, or lower down';
 const NOT_ON = 'Not on the tree', TOO_CLOSE = 'Too close to another decoration', TOO_BIG = 'Too big for this place: try Small or another spot', FULL = 'The tree is full';
 const PARTY = 'The tree is full: party time! Wait a moment.';
@@ -425,10 +439,10 @@ export class App {
             } catch (e) { this.problems.push(`star: ${e.message}`); }
         }
         if (s.star && !stars.length) this.problems.push(`star: "${s.star}" is not a model or a group of the show`);
-        const key = [s.target, tree.geom.n, s.maxOn, s.size, s.shape, s.view, s.frontDeg, s.mirror].join('|');
+        const key = [s.target, tree.geom.n, s.maxOn, s.shape, s.view, s.frontDeg, s.mirror].join('|');
         if (key !== this.key) {
             // a new layout: the decorations keep their place on the phone's drawing (u, v) and are put on the tree again
-            this.lay = layout(tree.pts, s.maxOn, s.size, s.shape, { deg: s.frontDeg, mirror: s.mirror, half: s.view === 'front' });
+            this.lay = layout(tree.pts, s.maxOn, s.shape, { deg: s.frontDeg, mirror: s.mirror, half: s.view === 'front' });
             this.key = key; this.ghosts.clear();
         }
         this.tree = tree.geom; this.stars = stars; this.star = stars.length > 0 || this.lay.drawn;   // a matrix has its own star

@@ -8,7 +8,8 @@ stay a surprise: the phones only learn what the open ones hold.
 
 ## Install
 
-In the player, open the Apps tile and install from the contrib repository, or point it at this folder (the one
+In the player (EZPlayer with the apps framework, 0.7+ built-in games), open the Apps tile and install from the contrib
+repository, or point it at this folder (the one
 holding `ezapp.json`). The player creates an instance and gives it a token. Open the instance's settings page (the
 gear on the Apps tile) on the home network so the models can be listed, pick the model and Save. Settings are saved
 to the instance's private `settings` document and re-read every few seconds.
@@ -21,6 +22,7 @@ A port of the feature in ShowPlay to the EZPlayer app runtime. Plain Node (22+),
 - `lights.mjs`: the font, the colours and the effects shared by the ShowPlay apps that draw on a matrix;
 - `player.mjs`: the part that talks to the player, the same in every ShowPlay app (settings, the matrix, the phones'
   events, the overlay lease while something is on the lights, released between, and the app's status);
+- `turns.mjs`: the doors waiting for the lights and each phone's wait (the same in every app where phones take turns);
 - `main.mjs`: starts the two together; `page/` is the phones' page and `config/` the settings page.
 
 The status carries `notices`: why a phone's last request was refused, keyed by its client id, so only that phone
@@ -33,8 +35,10 @@ shows it.
 - **Doors**: one a line, `fx: <effect>` or `text: <message>`; a missing or bad line gets the default for that door
   (door 24 says MERRY CHRISTMAS!).
 - **Test day**: pretend it is that day, to check the calendar before December (0: off).
-- **Seconds** a door shows (15) and **each phone waits** (20 s).
-- **Frames per second** and **brightness**.
+- **Seconds** a door shows (15) and **each phone waits** (20 s) before it opens another door. A door tapped is
+  shown in its turn even when the phone is put away to watch the house.
+- **Frame rate, brightness and who can use it** are set in the player: the frame rate under Options → Defaults for
+  apps, the model's own brightness, and the instance's exposure on the Apps card (public, unlisted or local).
 
 In January the calendar of the December before stays open, all doors.
 
@@ -54,7 +58,7 @@ Nothing.
 
 - **Version 4:** the overlay leases are **exclusive** again, with the app token, as PR #21 made them (a later upload had undone it: "Could not light …: overlay: mode must be 'exclusive' or 'layer'"). A model another app is using is refused with that app's name.
 
-- **Version 3:** ready for the theme packs (New Year, wedding, baptism, Easter, Halloween, Thanksgiving): a `theme.mjs` next to the app (empty here, so this Christmas app looks and plays exactly as before) and the small pictures of `sprites.mjs`. The packs are made from this app by `_themes/make_pack.py`.
+- **Version 3:** ready for the theme packs (New Year, wedding, baptism, Easter, Halloween, Thanksgiving): a `theme.mjs` next to the app (empty here, so this Christmas app looks and plays exactly as before) and the small pictures of `sprites.mjs`.
 
 - **Version 2:** the longer word filter (Portuguese and English) for the doors' texts.
 - **Version 7:** a custom model drawn as a grid (a garage door, a panel) can now be picked as the matrix: it counts when its pixels fill at least half of its render buffer, and its frames go through that buffer so the picture follows the layout (the idea of PR #41).
@@ -66,3 +70,4 @@ Nothing.
 - **Version 13:** 🔍 from a test of everything: the settings page no longer shows or saves an odd saved matrix as "[object Object]", and long model names or long words no longer make the pages wider than a phone.
 - **Version 14:** The shared player and phone page are ready for the "here" heartbeat of the games that wait for players (nothing changes in how this app works).
 - **Version 15:** 🌐 a new setting, **Where visitors can use it** (under Access): both (as before), only phones on the show's Wi-Fi, or only through the show's page on the internet. Phones on the other one see a note saying where to open it, and what they send is not taken.
+- **Version 16:** Uses EZPlayer's apps framework: frame rate, brightness and exposure come from the player (the frame rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are ignored); the doors waiting for the lights and each phone's wait are kept by `turns.mjs` (the same in every app where phones take turns); a door tapped is still shown in its turn when the phone is put away; the matrix and the model fields of the settings page use the player's model picker.

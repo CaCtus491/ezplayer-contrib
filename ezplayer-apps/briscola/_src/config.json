@@ -5,7 +5,6 @@
   16,
   16
  ],
- "fps": 15,
  "intro": "Briscola (the Portuguese Bisca), from the visitors' phones: two players, or four in two pairs (the computer takes the empty seats). Three cards in the hand (nine in 9-card Briscola), everyone draws from the stock after each trick, the trump turned up under the stock. Each hand is on its own phone; the trick, the trump, the stock and the score are on the matrix. A 11, 7 10, K 4, J 3, Q 2; more than 60 wins the hand. Pick the matrix, then Save.",
  "fields": [
   {"id": "display", "type": "select", "label": "📽️ How the matrix is seen", "options": [["auto", "Auto: a projector or screen when EZPlayer's Virtual Matrix shows it, else LED lights"], ["lights", "LED lights"], ["screen", "A projector or a screen (TV, monitor, LED panel software)"]], "default": "auto", "end": true, "hint": "To show it on a projector or a TV: in EZPlayer open Settings, Virtual Matrix, Add output, pick this matrix, Show: Full screen on the projector's display (HDMI), and Smooth for a wall. On a projector or a screen the app draws with more pixels and smooth letters instead of the square blocks that suit LEDs. Taken at the next game."},
@@ -546,9 +545,7 @@
    "when": {
     "endMachine": true
    }
-  },
-  {"section": "🌐 Access"},
-  {"id": "access", "type": "select", "label": "🌐 Where visitors can use it", "options": [["both", "Both: on the show's Wi-Fi and through the show's page on the internet"], ["lan", "🏠 Only on the show's Wi-Fi (phones on the same network as the player)"], ["cloud", "🌍 Only through the show's page on the internet (the cloud)"]], "default": "both", "hint": "Phones opening it from the other place see a note saying where to open it, and what they send is not taken. Taken within a few seconds."}
+  }
  ],
- "basic": ["variant", "players", "wins", "turnSecs", "level", "display", "access"]
+ "basic": ["variant", "players", "wins", "turnSecs", "level", "display"]
 }

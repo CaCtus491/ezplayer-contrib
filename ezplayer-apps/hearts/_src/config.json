@@ -5,7 +5,6 @@
   16,
   16
  ],
- "fps": 15,
  "intro": "Hearts (Copas) from the visitors' phones: four players each for themselves (the computer takes the empty seats). Pass 3 cards, follow suit, and keep away from hearts (1 point each) and the queen of spades (13). Take them all and you shoot the moon. Each hand is on its own phone; the trick and whose turn it is are on the matrix. The lowest score when someone reaches the limit wins. Pick the matrix, then Save.",
  "fields": [
   {"id": "display", "type": "select", "label": "📽️ How the matrix is seen", "options": [["auto", "Auto: a projector or screen when EZPlayer's Virtual Matrix shows it, else LED lights"], ["lights", "LED lights"], ["screen", "A projector or a screen (TV, monitor, LED panel software)"]], "default": "auto", "end": true, "hint": "To show it on a projector or a TV: in EZPlayer open Settings, Virtual Matrix, Add output, pick this matrix, Show: Full screen on the projector's display (HDMI), and Smooth for a wall. On a projector or a screen the app draws with more pixels and smooth letters instead of the square blocks that suit LEDs. Taken at the next game."},
@@ -523,9 +522,7 @@
    "when": {
     "endMachine": true
    }
-  },
-  {"section": "🌐 Access"},
-  {"id": "access", "type": "select", "label": "🌐 Where visitors can use it", "options": [["both", "Both: on the show's Wi-Fi and through the show's page on the internet"], ["lan", "🏠 Only on the show's Wi-Fi (phones on the same network as the player)"], ["cloud", "🌍 Only through the show's page on the internet (the cloud)"]], "default": "both", "hint": "Phones opening it from the other place see a note saying where to open it, and what they send is not taken. Taken within a few seconds."}
+  }
  ],
- "basic": ["limit", "passing", "turnSecs", "level", "display", "access"]
+ "basic": ["limit", "passing", "turnSecs", "level", "display"]
 }

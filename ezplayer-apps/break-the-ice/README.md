@@ -7,7 +7,8 @@ a snowball bouncing between them. The phone steers the sled (a finger, tilting t
 
 ## Install
 
-In the player, open the Apps tile and install from the contrib repository, or point it at this folder (the one
+In the player (EZPlayer with the apps framework, 0.7+ built-in games), open the Apps tile and install from the contrib
+repository, or point it at this folder (the one
 holding `ezapp.json`). The player creates an instance and gives it a token. Open the instance's settings page (the
 gear on the Apps tile) on the home network so the models can be listed, pick the matrix and Save. Settings are saved
 to the instance's private `settings` document and re-read between games.
@@ -19,8 +20,7 @@ Plain Node (22+), no dependencies.
 - `sensor.mjs`: the optional body sensor (the same file as in Catch the presents, Pong and the other games that move);
 - `player.mjs`: the part that talks to the player, the same in every ShowPlay game app (settings, the matrix, the
   phones' events, the overlay lease while a game is on, released between games, and the app's status);
-- `main.mjs`: starts the two together; `page/` is the phones' page and `config/` the settings page (built from `_src/`
-  with `node _tools/build.mjs break-the-ice`).
+- `main.mjs`: starts the two together; `page/` is the phones' page and `config/` the settings page (built from `_src/`).
 
 The snowball moves in virtual time with sub-pixel positions, in small steps (never more than 0.4 of a field pixel)
 and one axis at a time, so even at the fastest levels it never passes through a block or the sled. On a big matrix,
@@ -29,9 +29,10 @@ its exact place.
 
 ## Configure
 
-- **Matrix**: any model at least 12 x 12 pixels; the field fills the matrix.
-- **Snowball speed** (slow, normal, fast; each level is 10% faster, up to 1.8 times), **lives** (3), **rows of ice
-  blocks** (5; fewer if the matrix is small), **golden presents with bonuses** (on).
+- **Matrix**: any model at least 12 x 12 pixels; the field fills the matrix, and the rows of ice blocks follow its
+  height (5 on a 64 x 32 matrix, 2 to 10).
+- **Snowball speed** (slow, normal, fast; each level is 10% faster, up to 1.8 times), **lives** (3), **golden presents with
+  bonuses** (on).
 - **Longest game** (5 minutes) and **seconds of result** (8).
 - **Colours** of the ice, the thick ice, the sled and the snowball.
 - **Body sensor** (optional, see Ways to play).
@@ -105,3 +106,4 @@ Every part works on its own: only the sound, only the words, only the machine, o
 ## Changes
 
 - **Version 1:** the first version.
+- **Version 2:** Uses EZPlayer's apps framework: frame rate, brightness and exposure come from the player (the frame rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are ignored); the rows of ice follow the matrix's height (the **Rows** setting is gone); the matrix and the model fields of the settings page use the player's model picker.

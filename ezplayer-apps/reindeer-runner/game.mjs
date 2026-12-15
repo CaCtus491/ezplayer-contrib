@@ -29,6 +29,7 @@ import { onScreen } from './lights.mjs';
 import { painter, cleanName, num, hex, hexRgb } from './player.mjs';
 import { sensor, SENSOR_DEFAULTS, cleanSensor } from './sensor.mjs';
 import { THEME } from './theme.mjs';
+import { Turns } from './turns.mjs';
 
 export const minSize = { w: 20, h: 10 };
 // v0, top: running speed at the start and at most (lane heights a second), reached after ramp ms; jumpH, jumpT: the
@@ -52,7 +53,7 @@ const STUN_MS = 500, SAFE_MS = 1800;   // after a bump: stopped, then safe (blin
 const BUF_MS = 150;            // a jump just before landing is done on landing
 const JUMP_GAP_MS = 80;        // jumps closer than this from one phone are one
 const DUCK_MS = 1500;          // a held duck lasts this long unless the phone says it again (or lets go)
-const LINE_MAX = 12, LINE_AWAY_MS = 20000;   // the waiting line; a phone not heard for this long loses its turn
+const LINE_MAX = 12;   // the waiting line (turns.mjs: a phone whose page has closed leaves it)
 const BELL = 20, PER_LANE = 10;
 // the body sensor (metres, ms): a step is the distance getting STEP_M smaller within STEP_MS; ducking is standing at
 // least DUCK_M farther than where the person usually stands (followed slowly); a hop is the distance wobbling HOP_M
@@ -66,7 +67,7 @@ const WHITE = [255, 255, 255], GOLD = [255, 200, 60];
 const tc = (k, def) => (typeof THEME[k] === 'string' && /^[0-9a-f]{6}$/i.test(THEME[k]) ? hexRgb(THEME[k]) : def);
 const TC = THEME.colors ?? {};
 const RUNNER = typeof THEME.runner === 'string' ? THEME.runner : 'reindeer';
-const DEFAULTS = { ...SENSOR_DEFAULTS, target: '', fps: 30, brightness: 100, difficulty: 'normal', lives: 3, twoLanes: true, waitSecs: 30,
+const DEFAULTS = { ...SENSOR_DEFAULTS, target: '', difficulty: 'normal', lives: 3, twoLanes: true, waitSecs: 30,
     useLine: true, wayMotion: true, wayBody: true, maxMinutes: 5, partySecs: 8, snow: true, roofs: true,
     colorDeer: TC.colorDeer ?? '9c5a28', colorDeer2: TC.colorDeer2 ?? 'd9a066', colorNose: TC.colorNose ?? 'ff1e1e',
     colorLow: TC.colorLow ?? 'c0392b', colorHigh: TC.colorHigh ?? '9fe6ff', colorBell: TC.colorBell ?? 'ffc83c' };
@@ -122,8 +123,6 @@ function cleanGame(raw) {
     const s = { ...DEFAULTS };
     if (!raw || typeof raw !== 'object') return s;
     if (typeof raw.target === 'string') s.target = raw.target.trim();
-    s.fps = num(raw.fps, 5, 30, s.fps);
-    s.brightness = num(raw.brightness, 10, 100, s.brightness);
     if (typeof raw.difficulty === 'string' && Object.hasOwn(LEVELS, raw.difficulty)) s.difficulty = raw.difficulty;
     const l = typeof raw.lives === 'number' || typeof raw.lives === 'string' ? Number(raw.lives) : NaN;
     if (l === 1 || l === 3) s.lives = l;
@@ -153,7 +152,7 @@ export class Game {
     constructor(s) {
         this.s = s; this.id = 0; this.statusMs = 250; this.w = 32; this.h = 16;
         this.best = { name: '', score: 0 }; this.bestNight = ''; this.record = { name: '', score: 0 };
-        this.line = [];
+        this.turns = new Turns({ seats: 0, maxQueue: LINE_MAX });   // the waiting line: the game takes the next phone (nextInLine)
         this.reset();
     }
 
@@ -217,15 +216,18 @@ export class Game {
 
     go(now) { this.phase = 'playing'; this.playAt = now; this.sim = now; if (this.mode === 'one') this.endsAt = now + this.s.maxMinutes * 60000; }
 
+    get line() { return this.turns.queue; }
+
+    /** the player's presence events (player.mjs): a phone whose page has closed leaves the line */
+    presence(client, state, now) { if (state === 'gone') this.turns.gone(client, now); }
+
     lineAdd(client, d, now) {
         if (!this.s.useLine) return 'Someone is running. Wait for the run to end.';
-        const at = this.line.findIndex((e) => e.id === client);
-        if (at >= 0) { this.line[at].seen = now; return `You are already in the line: number ${at + 1}.`; }
-        if (this.line.length >= LINE_MAX) return 'The line is full. Try again in a moment.';
+        const at = this.turns.position(client);
+        if (at > 0) return `You are already in the line: number ${at}.`;
         let ctl = ctlOf(d);
         if (!this.ctlOk(ctl)) ctl = 'tap';
-        this.line.push({ id: client, name: cleanName(d.name, 'Player'), ctl, body: bodyOf(d), mode: d.mode === 'two' ? 'two' : 'one', seen: now });
-        return '';
+        return this.turns.join(client, { name: cleanName(d.name, 'Player'), ctl, body: bodyOf(d), mode: d.mode === 'two' ? 'two' : 'one' }, now) === 'full' ? 'The line is full. Try again in a moment.' : '';
     }
 
     handle(client, d, now) {
@@ -238,21 +240,20 @@ export class Game {
             if (ctlOf(d) === 'body' && this.ctlOk('body') && !sensor.ok()) return NO_SENSOR;
             const first = !this.line.length || this.line[0].id === client;
             if (on || this.phase === 'waiting' || !first) return this.lineAdd(client, d, now);
-            this.line = this.line.filter((e) => e.id !== client);
+            this.turns.leave(client, now);
             let ctl = ctlOf(d);
             if (!this.ctlOk(ctl)) ctl = 'tap';
             this.begin({ id: client, name: cleanName(d.name, 'Player'), ctl, body: bodyOf(d), mode: d.mode === 'two' ? 'two' : 'one' }, now);
             return '';
         }
-        if (t === 'still') { const e = this.line.find((x) => x.id === client); if (e) e.seen = now; return ''; }
-        if (t === 'leave') { this.line = this.line.filter((e) => e.id !== client); return ''; }
+        if (t === 'leave') { this.turns.leave(client, now); return ''; }
         if (t === 'join') {
             if (this.phase !== 'waiting') return 'There is no race waiting for a second runner.';
             if (me >= 0) return 'You are already in this race. Ask a friend to join from their phone.';
             let ctl = ctlOf(d);
             if (!this.ctlOk(ctl)) ctl = 'tap';
             if (ctl === 'body' && !sensor.ok()) return NO_SENSOR;
-            this.line = this.line.filter((e) => e.id !== client);
+            this.turns.leave(client, now);
             this.players.push(this.newRunner(client, cleanName(d.name, 'Player 2'), 1, ctl, bodyOf(d)));
             this.start(now);
             return '';
@@ -263,7 +264,7 @@ export class Game {
             return '';
         }
         if (t === 'quit') {
-            this.line = this.line.filter((e) => e.id !== client);
+            this.turns.leave(client, now);
             if (me < 0) return '';
             if (this.phase === 'waiting') { this.reset(); return ''; }
             if (!on) return '';
@@ -458,15 +459,12 @@ export class Game {
         return { players: this.players.map((p) => ({ name: p.name, score: p.score })), winner: w ? w.name : '', cpuWon: false, what: this.s.difficulty };
     }
 
-    /** the next phone in line, when nothing is on (phones not heard for a while lose their turn) */
+    /** the next phone in line, when nothing is on */
     nextInLine(now) {
-        while (this.line.length) {
-            const e = this.line.shift();
-            if (now - e.seen > LINE_AWAY_MS) continue;
-            if (e.ctl === 'body' && !sensor.ok()) e.ctl = 'tap';
-            this.begin(e, now);
-            return;
-        }
+        const e = this.turns.next(now);
+        if (!e) return;
+        if (e.ctl === 'body' && !sensor.ok()) e.ctl = 'tap';
+        this.begin(e, now);
     }
 
     step(now) {
