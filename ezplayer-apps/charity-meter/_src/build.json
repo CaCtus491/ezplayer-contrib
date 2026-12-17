@@ -1,0 +1,11 @@
+{
+ "shared": [
+  {"from": "lights.mjs", "to": "lights.mjs"},
+  {"from": "models.mjs", "to": "models.mjs"},
+  {"from": "multi.mjs", "to": "multi.mjs"},
+  {"from": "retired/basic.mjs", "to": "retired.mjs"},
+  {"from": "screen.mjs", "to": "screen.mjs"},
+  {"from": "sensor.mjs", "to": "sensor.mjs"},
+  {"from": "stats.mjs", "to": "stats.mjs"}
+ ]
+}

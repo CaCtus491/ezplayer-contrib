@@ -9,7 +9,8 @@ right to left. Fly through a gap for one point. Snowflakes drift in the back.
 
 ## Install
 
-In the player, open the Apps tile and install from the contrib repository, or point it at this folder (the one
+In the player (EZPlayer with the apps framework, 0.7+ built-in games), open the Apps tile and install from the contrib
+repository, or point it at this folder (the one
 holding `ezapp.json`). The player creates an instance and gives it a token. Open the instance's settings page (the
 gear on the Apps tile) on the home network so the models can be listed, pick the matrix and Save. Settings are saved
 to the instance's private `settings` document and re-read between games.
@@ -21,7 +22,7 @@ Plain Node (22+), no dependencies, the same parts as every ShowPlay game app:
 - `player.mjs`: the part that talks to the player (settings, the matrix, the phones' events, the overlay lease while a
   game is on, released between games, and the app's status);
 - `main.mjs`: starts the two together; `page/` is the phones' page and `config/` the settings page (both built from
-  `_src/` by `_tools/build.mjs`).
+  `_src/`).
 
 The world is measured in matrix heights, so the game feels the same on any matrix: it is drawn on square cells (about
 10 rows on LEDs, about 24 on a projector or a screen) as big as fits, centred. The physics runs in virtual time in
@@ -91,21 +92,19 @@ A section of the settings, **🎉 When someone wins or loses**, all off by defau
 
 - **🔊 Sound:** built in (a short fanfare for a win, a sad "wah wah wah waaah" for a loss, made by the app, no files
   needed) or your own WAV files (one for a win, one for a loss, on the player computer). Volume, and where it plays:
-  the show's speakers through EZPlayer (at once, or mixed with the show's music), the computer's own speaker, or a
-  Raspberry Pi on the network running the ShowPlay speaker (`pi-speaker/`: its IP address and key).
+  the show's speakers through EZPlayer (at once, or mixed with the show's music), or the computer's own speaker. Another
+  computer can play the sound too, as an EZPlayer listener of that audio bus.
 - **🗣️ Say the words out loud:** after the sound, the computer's own voice says the words (Windows and macOS have
   voices; on Linux or a Raspberry Pi install `espeak-ng`). **Voice language** picks a voice of that language when the
   computer has one (`en` by default; `pt` for Portuguese, for example Windows' "Helia" voice). No voice: only the sound.
 - **🔤 Write the words across the lights:** the words scroll once over the end of the game, on a darker picture.
 - **The words** can use `{winner}` (the player's name, or "The computer"), `{colour}` (the winner's colour as a word:
   Red, Blue…) and `{score}`. Write them in any language.
-- **🫧 A machine** for a few seconds (bubbles, fog, snow, its lights…), reached in the same five ways as 🌨️ snow on
-  request in the fun app (a web address, or DMX through EZPlayer, DDP, Art-Net or E1.31; its README explains each way,
-  with wiring and safety): the DMX channels and seconds for a win, and for a loss (empty: the machine stays off; for
-  example only a red light), and a rest between two runs. With a web address the machine runs for a win, and for a loss
-  only when ticked.
+- **🫧 Machines** (bubbles, fog, snow, their lights…) are the **Show effects** app's. Whatever is ticked here, the
+  game posts EZPlayer show inputs: `win`, `lose` and `end` (and `record` for a new best score), with the winner, their
+  colour and the score. On the Apps card, map them to Show effects' inputs; its rules say which machine runs.
 
-Every part works on its own: only the sound, only the words, only the machine, or everything.
+Every part works on its own: only the sound, only the words, or everything.
 
 **In this game:** a new best score of the day is a win with its own words; still flying when the longest game is up
 is a win; the last bump is a loss. Stopping (or nobody tapping) does nothing.
@@ -114,12 +113,16 @@ is a win; the last bump is a loss. Stopping (or nobody tapping) does nothing.
 
 Everything that changes with the season is in `theme.mjs` (empty here: the Christmas reindeer, chimneys, icicles and
 snow): the flyer's name, emoji and picture, the colours, what rises from the bottom and hangs from the top, what drifts
-in the back, the words and the phone's button. `_tools/make_pack.mjs flying-reindeer` makes the 11 pack versions
+in the back, the words and the phone's button. The 11 pack versions
 (a rocket for New Year, a bat for Halloween, a bunny for Easter, a balloon for a birthday, an eagle for the 4th of
-July…) from `_tools/packs/flying-reindeer.json`; the rules, settings and ways to play stay the same.
+July…) only change this file; the rules, settings and ways to play stay the same.
 
 ## Changes
 
 - **Version 1:** the first version: one-button flying, three difficulties, one or three lives, colours, snowflakes,
   the best score of the day, the projector or screen mode and the 🎉 ending; ways to play: 👆 tap, 📱 flick the phone
   and 🧍 the body sensor (a step towards the lights, or the height following how near the person stands).
+- **Version 2:** Uses EZPlayer's apps framework: frame rate, brightness and exposure come from the player (the frame
+  rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the
+  settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are
+  ignored); the matrix and the model fields of the settings page use the player's model picker. 🫧 The machines (bubbles, fog, snow…) of the 🎉 ending moved to the new **Show effects** app: the game now posts EZPlayer show inputs `win`, `lose` and `end` (and `record` for a new best score) with the winner, their colour and the score; on the Apps card, map Show effects' inputs to them and its rules say which machine runs. 🔈 Sound no longer goes to a Raspberry Pi: another computer can play it as an EZPlayer listener of the audio bus. The old machine and Raspberry Pi settings are ignored.

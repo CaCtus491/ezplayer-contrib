@@ -1,7 +1,7 @@
 {
     "id": "live-countdown",
     "name": "Live countdown",
-    "version": "13",
+    "version": "14",
     "description": "A big countdown on a matrix of the show to a moment (midnight, the couple's entrance, the cake), then fireworks, a message and a fanfare; the phones count down with it",
     "icon": "⏱️",
     "runtime": "node",

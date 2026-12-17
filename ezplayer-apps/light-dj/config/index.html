@@ -40,12 +40,8 @@
 <div id="matrixBlock">
 <h2>The matrix</h2>
 <label for="target">A matrix that shows what the DJ does, like a spectrum (optional)</label>
-<select id="target"><option value="">Loading models...</option></select>
+<div id="target"></div>
 <p class="hint" id="targetsNote"></p>
-</div>
-<div class="row">
-  <div class="off"><label for="fps">Frames per second (5 to 30)</label><input id="fps" type="number" min="5" max="30" step="1" value="25"></div>
-  <div><label for="brightness">Brightness (%)</label><input id="brightness" type="number" min="10" max="100" step="5" value="100"></div>
 </div>
 <div id="fields"></div>
 <button id="save" disabled>Save</button><span id="note"></span>
@@ -56,9 +52,10 @@
 <script>
   const el = (id) => document.getElementById(id);
   const MIN = { w: 8, h: 4 };
-  const FIELDS = [{"id": "display", "type": "select", "label": "📽️ How the matrix is seen", "options": [["auto", "Auto: a projector or screen when EZPlayer's Virtual Matrix shows it, else LED lights"], ["lights", "LED lights"], ["screen", "A projector or a screen (TV, monitor, LED panel software)"]], "default": "auto", "end": true, "hint": "To show it on a projector or a TV: in EZPlayer open Settings, Virtual Matrix, Add output, pick this matrix, Show: Full screen on the projector's display (HDMI), and Smooth for a wall. On a projector or a screen the app draws with more pixels and smooth letters instead of the square blocks that suit LEDs. Taken at the next game."}, {"section": "🎧 The lights the DJ plays"}, {"id": "props", "type": "textarea", "label": "Models to play, one group a line: icon name | models or groups, separated by commas", "default": "", "hint": "Up to 128 models in all. The effects run over all of them together, left to right as in the layout: a sweep crosses the whole house. Pixel models, matrices and trees all work. While nobody plays, they play the show."}, {"id": "picker", "type": "models", "for": "props", "lines": true, "label": "The show's models and groups"}, {"section": "Turns"}, {"id": "turnSecs", "type": "number", "label": "Seconds of a turn on the decks", "min": 20, "max": 90, "default": 45}, {"id": "queueMax", "type": "number", "label": "Most in line", "min": 1, "max": 50, "default": 20, "end": true}, {"id": "awaySecs", "type": "number", "label": "The turn passes on when the DJ's phone is quiet for (seconds)", "min": 5, "max": 60, "default": 15, "hint": "The phone says it is there every few seconds while the page is open: a locked phone or a closed page passes the turn on."}, {"id": "applauseSecs", "type": "number", "label": "Seconds of applause at the end of a turn", "min": 2, "max": 10, "default": 4, "end": true}, {"id": "host", "type": "djhost", "label": "During the show"}, {"section": "The deck"}, {"id": "pads", "type": "checks", "label": "Pads on the phone", "options": [["strobe", "⚡ Strobe (flashes on the beat)"], ["sweep", "➡️ Sweep (a band of colour left to right)"], ["wash", "🎨 Colour wash"], ["sparkle", "✨ Sparkle"], ["chase", "🏃 Chase"], ["pulse", "💓 Pulse (on the beat)"], ["rainbow", "🌈 Rainbow"], ["drop", "💥 Drop (a blackout, then a big flash)"]], "default": ["strobe", "sweep", "wash", "sparkle", "chase", "pulse", "rainbow", "drop"], "hint": "Nothing ticked: all of them."}, {"id": "pal1", "type": "color", "label": "Colour 1", "default": "ff1a1a"}, {"id": "pal2", "type": "color", "label": "Colour 2", "default": "10e040"}, {"id": "pal3", "type": "color", "label": "Colour 3", "default": "ffffff", "end": true}, {"id": "pal4", "type": "color", "label": "Colour 4", "default": "ffd23f"}, {"id": "pal5", "type": "color", "label": "Colour 5", "default": "2a9bff"}, {"id": "pal6", "type": "color", "label": "Colour 6", "default": "b04cff", "end": true}, {"id": "bpm", "type": "number", "label": "Beats a minute (the beat the effects follow)", "min": 60, "max": 200, "default": 120, "hint": "EZPlayer does not tell apps the tempo of the song playing, so the effects follow this beat. Most Christmas pop is 100 to 130."}, {"id": "tapTempo", "type": "check", "text": "🥁 The DJ can tap the tempo on the phone (4 taps on the beat set it for their turn)", "default": true}, {"section": "⚠️ Safety"}, {"id": "strobe", "type": "check", "text": "⚡ Flashes and strobes (off: every flash is a soft swell instead, and the Strobe pad only pulses gently)", "default": true}, {"id": "maxFlash", "type": "number", "label": "Most flashes a second (1 to 3)", "min": 1, "max": 3, "default": 3, "when": {"strobe": true}, "hint": "Flashes faster than 3 a second can trouble people with photosensitive epilepsy: the app never goes above 3, whatever the DJ does."}, {"section": "Ways to play"}, {"id": "wayShake", "type": "check", "text": "📱 Shake the phone: a drop (a big flash on everything)", "default": true}, {"id": "wayTilt", "type": "check", "text": "📱 Tilt the phone: left / right sweeps the colour across the models, forward / back is the intensity", "default": true, "hint": "Phones only give their motion sensor to a page opened in https (the show's cloud link); on an iPhone the visitor allows Motion once. The pads always work."}, {"id": "wayBody", "type": "check", "text": "🧍 The body sensor: moving left / right sweeps the colour, a quick step towards the lights is a drop", "default": true}, {"section": "Body sensor (optional)"}, {"id": "sensorUrl", "type": "text", "label": "The body sensor's address: an ESP32 with an LD2450 radar (see body-sensor); empty = no sensor", "default": "", "placeholder": "e.g. 192.168.1.80 or showplay-sensor.local"}, {"id": "sensorWidth", "type": "number", "label": "Width of the play area (metres)", "min": 0.5, "max": 8, "step": 0.1, "default": 3, "when": {"sensorUrl": true}}, {"id": "sensorNear", "type": "number", "label": "The play area starts at (metres from the sensor)", "min": 0, "max": 6, "step": 0.1, "default": 0.5, "when": {"sensorUrl": true}}, {"id": "sensorFar", "type": "number", "label": "and ends at (metres from the sensor)", "min": 0.5, "max": 8, "step": 0.1, "default": 4, "end": true, "when": {"sensorUrl": true}}, {"id": "sensorMirror", "type": "check", "text": "The sensor faces the players (their left is its right)", "default": true, "when": {"sensorUrl": true}}, {"section": "🌐 Access"}, {"id": "access", "type": "select", "label": "🌐 Where visitors can use it", "options": [["both", "Both: on the show's Wi-Fi and through the show's page on the internet"], ["lan", "🏠 Only on the show's Wi-Fi (phones on the same network as the player)"], ["cloud", "🌍 Only through the show's page on the internet (the cloud)"]], "default": "both", "hint": "Phones opening it from the other place see a note saying where to open it, and what they send is not taken. Taken within a few seconds."}];
+  const FIELDS = [{"id": "display", "type": "select", "label": "📽️ How the matrix is seen", "options": [["auto", "Auto: a projector or screen when EZPlayer's Virtual Matrix shows it, else LED lights"], ["lights", "LED lights"], ["screen", "A projector or a screen (TV, monitor, LED panel software)"]], "default": "auto", "end": true, "hint": "To show it on a projector or a TV: in EZPlayer open Settings, Virtual Matrix, Add output, pick this matrix, Show: Full screen on the projector's display (HDMI), and Smooth for a wall. On a projector or a screen the app draws with more pixels and smooth letters instead of the square blocks that suit LEDs. Taken at the next game."}, {"section": "🎧 The lights the DJ plays"}, {"id": "props", "type": "textarea", "label": "Models to play, one group a line: icon name | models or groups, separated by commas", "default": "", "hint": "Up to 128 models in all. The effects run over all of them together, left to right as in the layout: a sweep crosses the whole house. Pixel models, matrices and trees all work. While nobody plays, they play the show."}, {"id": "picker", "type": "models", "for": "props", "lines": true, "label": "The show's models and groups"}, {"section": "Turns"}, {"id": "turnSecs", "type": "number", "label": "Seconds of a turn on the decks", "min": 20, "max": 90, "default": 45}, {"id": "queueMax", "type": "number", "label": "Most in line", "min": 1, "max": 50, "default": 20, "end": true}, {"id": "applauseSecs", "type": "number", "label": "Seconds of applause at the end of a turn", "min": 2, "max": 10, "default": 4, "end": true}, {"id": "host", "type": "djhost", "label": "During the show"}, {"section": "The deck"}, {"id": "pads", "type": "checks", "label": "Pads on the phone", "options": [["strobe", "⚡ Strobe (flashes on the beat)"], ["sweep", "➡️ Sweep (a band of colour left to right)"], ["wash", "🎨 Colour wash"], ["sparkle", "✨ Sparkle"], ["chase", "🏃 Chase"], ["pulse", "💓 Pulse (on the beat)"], ["rainbow", "🌈 Rainbow"], ["drop", "💥 Drop (a blackout, then a big flash)"]], "default": ["strobe", "sweep", "wash", "sparkle", "chase", "pulse", "rainbow", "drop"], "hint": "Nothing ticked: all of them."}, {"id": "pal1", "type": "color", "label": "Colour 1", "default": "ff1a1a"}, {"id": "pal2", "type": "color", "label": "Colour 2", "default": "10e040"}, {"id": "pal3", "type": "color", "label": "Colour 3", "default": "ffffff", "end": true}, {"id": "pal4", "type": "color", "label": "Colour 4", "default": "ffd23f"}, {"id": "pal5", "type": "color", "label": "Colour 5", "default": "2a9bff"}, {"id": "pal6", "type": "color", "label": "Colour 6", "default": "b04cff", "end": true}, {"id": "bpm", "type": "number", "label": "Beats a minute (the beat the effects follow)", "min": 60, "max": 200, "default": 120, "hint": "EZPlayer does not tell apps the tempo of the song playing, so the effects follow this beat. Most Christmas pop is 100 to 130."}, {"id": "tapTempo", "type": "check", "text": "🥁 The DJ can tap the tempo on the phone (4 taps on the beat set it for their turn)", "default": true}, {"section": "⚠️ Safety"}, {"id": "strobe", "type": "check", "text": "⚡ Flashes and strobes (off: every flash is a soft swell instead, and the Strobe pad only pulses gently)", "default": true}, {"id": "maxFlash", "type": "number", "label": "Most flashes a second (1 to 3)", "min": 1, "max": 3, "default": 3, "when": {"strobe": true}, "hint": "Flashes faster than 3 a second can trouble people with photosensitive epilepsy: the app never goes above 3, whatever the DJ does."}, {"section": "Ways to play"}, {"id": "wayShake", "type": "check", "text": "📱 Shake the phone: a drop (a big flash on everything)", "default": true}, {"id": "wayTilt", "type": "check", "text": "📱 Tilt the phone: left / right sweeps the colour across the models, forward / back is the intensity", "default": true, "hint": "Phones only give their motion sensor to a page opened in https (the show's cloud link); on an iPhone the visitor allows Motion once. The pads always work."}, {"id": "wayBody", "type": "check", "text": "🧍 The body sensor: moving left / right sweeps the colour, a quick step towards the lights is a drop", "default": true}, {"section": "Body sensor (optional)"}, {"id": "sensorUrl", "type": "text", "label": "The body sensor's address: an ESP32 with an LD2450 radar (see body-sensor); empty = no sensor", "default": "", "placeholder": "e.g. 192.168.1.80 or showplay-sensor.local"}, {"id": "sensorWidth", "type": "number", "label": "Width of the play area (metres)", "min": 0.5, "max": 8, "step": 0.1, "default": 3, "when": {"sensorUrl": true}}, {"id": "sensorNear", "type": "number", "label": "The play area starts at (metres from the sensor)", "min": 0, "max": 6, "step": 0.1, "default": 0.5, "when": {"sensorUrl": true}}, {"id": "sensorFar", "type": "number", "label": "and ends at (metres from the sensor)", "min": 0.5, "max": 8, "step": 0.1, "default": 4, "end": true, "when": {"sensorUrl": true}}, {"id": "sensorMirror", "type": "check", "text": "The sensor faces the players (their left is its right)", "default": true, "when": {"sensorUrl": true}}];
   const TARGET = "optional";   // 'required', 'optional' (a matrix is not needed) or 'none' (no matrix at all)
-  if (TARGET === 'none') el('matrixBlock').querySelectorAll('h2, label, select, .hint').forEach((x) => x.style.display = 'none');
+  const ANY_NODES = 0;   // > 0: any other model with at least this many pixels can be the target too (a tree decorated by where its pixels are)
+  if (TARGET === 'none') el('matrixBlock').style.display = 'none';
   let app;
   // light-dj: Next DJ / Stop: written to the private "host" document, which the app reads twice a second
   const hostDoc = { n: Date.now() };
@@ -73,15 +70,37 @@
     const q = Array.isArray(s.queue) ? s.queue.length : 0;
     v.textContent = (s.dj && s.dj.name ? 'On the decks: ' + s.dj.name + '.' : s.stage === 'applause' ? 'Applause.' : 'Nobody on the decks.') + ' ' + q + (q === 1 ? ' waits.' : ' wait.');
   }
-  // a list of the show's models and groups: a click adds the name to the field it serves, at the cursor
+  let targetPick = null, savedTarget = '';
+  // the show's models and groups for the boxes of several models, from the player (targets?groups=1): models -> [names],
+  // groups -> { name: [models and "Model/Submodel" members] }
+  async function showModels() {
+    const out = { models: [], groups: {} };
+    if (!app || app.apiBase === null) return out;
+    try {
+      const r = await fetch(`${app.apiBase}/api/ezp/overlays/targets?groups=1`);
+      if (r.ok) {
+        const j = await r.json();
+        out.models = (j.targets || []).map((t) => t.model);
+        for (const g of j.groups || []) if (g && g.name) out.groups[g.name] = [...(g.models || []), ...(g.subModels || [])];
+      }
+    } catch (e) { /* listed only on the home network */ }
+    return out;
+  }
+  // a field of one model: the player's model picker; a tap puts the name in the field it serves (the same setting as before)
+  function singlePicker(f) {
+    const t = el('f_' + f.for);
+    const p = EZApp.modelPicker(el('pk_' + f.id), { value: t.value.trim(), placeholder: 'Search models', submodels: !!f.submodels, min: f.minNodes ? { nodes: f.minNodes } : undefined,
+      onChange: (v) => { t.value = v; t.dispatchEvent(new Event('input', { bubbles: true })); } });
+    t.addEventListener('input', () => { if (p.value !== t.value.trim()) p.value = t.value.trim(); });   // a name typed in the box shows in the list
+  }
+  // the boxes of several models (prop lines): a list of the show's models and groups, a click adds the name to the field it
+  // serves, at the cursor
+  // TODO: player chip picker (the player's picker takes one model and no groups; these boxes take several and groups)
   async function fillPickers() {
     const pk = FIELDS.filter((f) => f.type === 'models');
-    if (!pk.length) return;
-    let models = [], groups = {};
-    try {
-      if (app.apiBase !== null) { const r = await fetch(`${app.apiBase}/api/ezp/overlays/targets`); if (r.ok) models = ((await r.json()).targets || []).map((t) => t.model); }
-    } catch (e) { /* listed only on the home network */ }
-    try { groups = (await app.get('private', 'groups')) || {}; } catch (e) { /* the app writes the groups once it has read the show */ }
+    for (const f of pk) if (f.single) singlePicker(f);
+    if (!pk.some((f) => !f.single)) return;
+    const { models, groups } = await showModels();
     // a box of prop lines ("icon name | models | ..."): a tap on an empty line makes a whole prop line, with an icon and
     // a name guessed from the model or group; a tap on a line that has one adds the model or group to it
     const ICONS = [[/wing|butterfl/, '🦋'], [/\bbats?\b|bat \d|bat_/, '🦇'], [/spider|web|widow/, '🕷️'], [/ghost|boo\b/, '👻'], [/skull|tomb|grave/, '💀'],
@@ -102,7 +121,7 @@
       else { const parts = line.split('|'); const ms = parts[1].trim(); if (ms.split(',').map((x) => x.trim()).includes(n)) return; parts[1] = ' ' + (ms ? ms + ', ' : '') + n + (parts.length > 2 ? ' ' : ''); nl = parts.join('|'); }
       t.value = v.slice(0, s0) + nl + v.slice(e0); t.focus(); t.selectionStart = t.selectionEnd = s0 + nl.length;
     }
-    for (const f of pk) {
+    for (const f of pk.filter((x) => !x.single)) {
       const box = el('pk_' + f.id), q = el('pq_' + f.id);
       if (f.lines && el('nl_' + f.id)) el('nl_' + f.id).addEventListener('click', () => {   // a new prop: an empty line at the end
         const t = el('f_' + f.for); t.value = t.value.replace(/\s*$/, '') + (t.value.trim() ? '\n' : ''); t.focus(); t.selectionStart = t.selectionEnd = t.value.length;
@@ -114,7 +133,6 @@
           const b = document.createElement('button'); b.type = 'button'; b.textContent = (g ? '👥 ' : '') + n; if (g) b.className = 'g';
           b.title = g ? 'Group: ' + groups[n].join(', ') : 'Model';
           b.addEventListener('click', () => {
-            if (f.single) { el('f_' + f.for).value = n; return; }   // a box for one model: the name replaces what was there
             if (f.lines) { addToLine(el('f_' + f.for), n); return; }
             const t = el('f_' + f.for), at = t.selectionStart ?? t.value.length, before = t.value.slice(0, at), after = t.value.slice(at);
             const sep = !before || /[|,\n]\s*$/.test(before) ? (/[|,]$/.test(before) ? ' ' : '') : ', ';
@@ -128,7 +146,7 @@
     }
   }
   // the settings shown at first ("basic" in the app's _src/config.json); every other one folds away under ⚙️ More settings
-  const BASIC = ["props","picker","turnSecs","host","pads","bpm","strobe","maxFlash","wayShake","wayTilt","wayBody","sensorUrl","display","access"];
+  const BASIC = ["props", "picker", "turnSecs", "host", "pads", "bpm", "strobe", "maxFlash", "wayShake", "wayTilt", "wayBody", "sensorUrl", "display"];
   function build() {
     const root = el('fields');
     let box = root, row = null, more = null, sec = '', secIn = new Set(), last = root;
@@ -141,7 +159,6 @@
       more = document.createElement('details'); more.className = 'more';
       const sm = document.createElement('summary'); sm.textContent = '⚙️ More settings'; more.append(sm);
       root.after(more);
-      more.append(el('fps').closest('.row'));   // brightness (the frames per second are the app's own): rarely changed
     }
     for (const f of FIELDS) {
       if (f.section) { sec = f.section; secIn = new Set(); row = null; if (!BASIC && !f.fold) { const h = document.createElement('h2'); h.textContent = f.section; box.append(h); } continue; }
@@ -174,6 +191,14 @@
       }
       if (f.type === 'models') {
         const wrap = document.createElement('div');
+        if (f.single) {   // one model: the player's picker (filled in fillPickers)
+          const l = document.createElement('label'); l.textContent = f.label;
+          const pkb = document.createElement('div'); pkb.id = 'pk_' + f.id;
+          wrap.append(l, pkb); box.append(wrap); row = null;
+          if (f.hint) { const p = document.createElement('p'); p.className = 'hint'; p.textContent = f.hint; wrap.append(p); }
+          if (f.when) WHEN.push([wrap, f.when]);
+          continue;
+        }
         const l = document.createElement('label'); l.textContent = f.label; l.htmlFor = 'pq_' + f.id;
         const q = document.createElement('input'); q.type = 'text'; q.id = 'pq_' + f.id; q.placeholder = 'Search models and groups (👥)…';
         const pkb = document.createElement('div'); pkb.className = 'picker'; pkb.id = 'pk_' + f.id; pkb.textContent = 'Loading…';
@@ -228,8 +253,6 @@
     return typeof saved === 'string' || (typeof saved === 'number' && Number.isFinite(saved));
   }
   function fill(s) {
-    if (typeof s.fps === 'number') el('fps').value = s.fps;
-    if (typeof s.brightness === 'number') el('brightness').value = s.brightness;
     for (const f of FIELDS) {
       if (f.section || f.type === 'models' || f.type === 'djhost') continue;
       const v = s[f.id] !== undefined && fitsSaved(f, s[f.id]) ? s[f.id] : f.default;   // a value of the wrong type: the default
@@ -241,7 +264,7 @@
   }
   function gather() {
     const clamp = (i, lo, hi, st = 1) => { const n = i.value.trim() === '' ? NaN : Number(i.value), x = Math.min(hi, Math.max(lo, Number.isFinite(n) ? n : lo)), v = Math.round(Math.round(x / st) * st * 1000) / 1000; i.value = v; return v; };
-    const out = { target: el('target').value, fps: clamp(el('fps'), 5, 30), brightness: clamp(el('brightness'), 10, 100) };
+    const out = { target: targetPick ? targetPick.value : savedTarget };
     for (const f of FIELDS) {
       if (f.section || f.type === 'models' || f.type === 'djhost') continue;
       if (f.type === 'checks') out[f.id] = [...document.querySelectorAll(`[data-f="${f.id}"]:checked`)].map((c) => c.value);
@@ -252,33 +275,40 @@
     }
     return out;
   }
+  // which models make a matrix of at least min.w x min.h: a grid, or a custom model drawn as a grid (a garage door, a panel)
+  // when its pixels fill at least half of its render buffer (a star or an outline has a buffer too, but is no matrix).
+  // The player's picker lists the models without their buffers: detail=submodels gives them, read once.
+  let shapesP = null;
+  function shapes() {
+    if (!shapesP) shapesP = (async () => {
+      const m = new Map();
+      if (!app || app.apiBase === null) return m;
+      try {
+        const res = await fetch(`${app.apiBase}/api/ezp/overlays/targets?detail=submodels`);
+        if (res.ok) for (const t of (await res.json()).targets || []) if (!t.subModel && t.model && !m.has(t.model)) m.set(t.model, t);
+      } catch (e) { /* the picker says what went wrong */ }
+      return m;
+    })();
+    return shapesP;
+  }
+  /** { fits(row) for the picker's filter, none: the show has models but none fits } */
+  async function matrixFilter(min, anyNodes = 0) {
+    const sh = await shapes();
+    const isMatrix = (t) => {
+      const s = sh.get(t.model) || t;
+      const w = s.width || (s.buffer && s.nodeCount >= 0.5 * s.buffer.width * s.buffer.height ? s.buffer.width : 0), h = s.width ? s.height : s.buffer?.height;
+      return w >= min.w && h >= min.h;
+    };
+    const fits = (t) => !t.subModel && (isMatrix(t) || (anyNodes > 0 && t.nodeCount >= anyNodes));
+    return { fits, none: sh.size > 0 && ![...sh.values()].some(fits) };
+  }
   async function loadTargets(current) {
     if (typeof current !== 'string') current = '';   // a saved target that is not a model name (a number, an object): none
-    if (app.apiBase === null) {
-      el('target').replaceChildren(new Option(current || 'Open this page on the home network to pick a matrix', current || ''));
-      el('target').disabled = true;
-      el('targetsNote').textContent = 'The list of models is only available on the home network; the other settings can still be saved.';
-      return;
-    }
-    // detail=submodels also gives each model's render buffer, so a custom model drawn as a grid (a garage door, a panel)
-    // can be picked too: when its pixels fill at least half of its buffer (a star or an outline has a buffer too, but is no matrix)
-    const res = await fetch(`${app.apiBase}/api/ezp/overlays/targets?detail=submodels`);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const { targets = [] } = await res.json();
-    const whole = targets.filter((t) => !t.subModel && t.model && (t.target ?? t.model) === t.model);
-    const dense = (t) => t.width || (t.buffer && t.nodeCount >= 0.5 * t.buffer.width * t.buffer.height);
-    const seen = new Set();
-    const rows = whole.filter((t) => dense(t) && !seen.has(t.model) && seen.add(t.model))
-      .map((t) => ({ name: t.model, width: t.width ?? t.buffer?.width, height: t.height ?? t.buffer?.height }))
-      .filter((t) => t.width >= MIN.w && t.height >= MIN.h)
-      .map((t) => ({ name: t.name, label: `${t.name} (${t.width} x ${t.height})` }))
-      .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
-    const sel = el('target');
-    sel.replaceChildren(new Option(TARGET === 'optional' ? 'None' : 'Pick a matrix...', ''));
-    for (const r of rows) sel.append(new Option(r.label, r.name));
-    if (current && !rows.some((r) => r.name === current)) sel.append(new Option(`${current} (not in this layout)`, current));
-    sel.value = current || '';
-    if (!rows.length) el('targetsNote').textContent = `No matrix found: the show has no model at least ${MIN.w} x ${MIN.h} pixels.`;
+    savedTarget = current;
+    if (app.apiBase === null) el('targetsNote').textContent = 'The list of models is only available on the home network; the other settings can still be saved.';
+    const { fits, none } = await matrixFilter(MIN, ANY_NODES);
+    targetPick = EZApp.modelPicker(el('target'), { value: current, allowNone: TARGET === 'optional', noneLabel: 'None', placeholder: 'Search the matrices', filter: fits });
+    if (none) el('targetsNote').textContent = ANY_NODES ? 'No model found in the show.' : `No matrix found: the show has no model at least ${MIN.w} x ${MIN.h} pixels.`;
   }
   async function init() {
     build();
@@ -306,10 +336,16 @@
     }
     el('save').disabled = false;
   });
-  // The player serves the SDK next to every app page, on the LAN and through the cloud.
+  // The player serves the SDK and the model picker next to every app page, on the LAN and through the cloud.
   const sdk = document.createElement('script');
   sdk.src = '_sdk.js';
-  sdk.onload = init;
+  sdk.onload = () => {   // and the model picker, which needs the SDK first
+    const pick = document.createElement('script');
+    pick.src = '_picker.js';
+    pick.onload = init;
+    pick.onerror = () => { el('note').textContent = 'Could not load the model picker.'; };
+    document.head.appendChild(pick);
+  };
   sdk.onerror = () => { el('note').textContent = 'Could not load the app SDK.'; };
   document.head.appendChild(sdk);
 </script>

@@ -1,7 +1,7 @@
 {
     "id": "hit-the-lights",
     "name": "Hit the Lights",
-    "version": "1",
+    "version": "2",
     "description": "A reaction game on the show's props: tap the prop's button on your phone while it is lit, faster scores more",
     "icon": "🎯",
     "runtime": "node",

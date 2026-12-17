@@ -11,7 +11,8 @@ total wins and goes on the lights with the party of the other games, and the bes
 
 ## Install
 
-In the player, open the Apps tile and install from the contrib repository, or point it at this folder (the one
+In the player (EZPlayer with the apps framework, 0.7+ built-in games), open the Apps tile and install from the contrib
+repository, or point it at this folder (the one
 holding `ezapp.json`). The player creates an instance and gives it a token. Open the instance's settings page (the
 gear on the Apps tile) on the home network so the models can be listed, pick the matrix and Save. Settings are saved
 to the instance's private `settings` document and re-read between games.
@@ -36,7 +37,9 @@ to the instance's private `settings` document and re-read between games.
   can follow, and picks what gives the **best expected value**, each box being worth its score less what it is expected
   to bring later, with the upper bonus counted in (about 240 points a game on average, against 215 for normal and 140
   for easy). A person who is away is played at the normal level (hard when hard is picked).
-- **Seconds of party at the end**, **brightness**.
+- **Seconds of party at the end**.
+- **Frame rate, brightness and who can use it** are set in the player: the frame rate under Options → Defaults for
+  apps, the model's own brightness, and the instance's exposure on the Apps card (public, unlisted or local).
 
 ## Play
 
@@ -90,14 +93,15 @@ A section of the settings, **🎉 When someone wins or loses**, all off by defau
 
 - **🔊 Sound:** built in (a short fanfare for a win, a sad "wah wah wah waaah" for a loss, made by the app, no files
   needed) or your own WAV files (one for a win, one for a loss, on the player computer). Volume, and where it plays:
-  the show's speakers through EZPlayer (at once, or mixed with the show's music), the computer's own speaker, or a
-  Raspberry Pi on the network running the ShowPlay speaker (`pi-speaker/`: its IP address and key).
+  the show's speakers through EZPlayer (at once, or mixed with the show's music), or the computer's own speaker. Another
+  computer can play the sound too, as an EZPlayer listener of that audio bus.
 - **🗣️ Say the words out loud:** after the sound, the computer's own voice says the words (Windows and macOS have
   voices; on Linux or a Raspberry Pi install `espeak-ng`). **Voice language** picks a voice of that language.
 - **🔤 Write the words across the lights:** the words scroll once over the end of the game, on a darker picture.
 - **The words** can use `{winner}` (the name, or "Ana & Bo" for a tie) and `{score}`. Write them in any language.
-- **🫧 A machine** for a few seconds (bubbles, fog, snow, its lights…), reached in the same five ways as 🌨️ snow on
-  request in the fun app (a web address, or DMX through EZPlayer, DDP, Art-Net or E1.31; its README explains each way).
+- **🫧 Machines** (bubbles, fog, snow, their lights…) are the **Show effects** app's. Whatever is ticked here, the
+  game posts EZPlayer show inputs: `win`, `lose` and `end` (and `record` for a new best score), with the winner, their
+  colour and the score. On the Apps card, map them to Show effects' inputs; its rules say which machine runs.
 
 **In this game:** a win is a person with the highest total; a new best score of the night (or a new record) by the
 winner uses the words for a best score instead (the night's first game is not a "best" yet); a loss is the computer
@@ -122,13 +126,12 @@ Plain Node (22+), no dependencies.
 - `game.mjs`: the seats, the turns, the turn timer, the players who leave, the lights and the phones' events;
 - `player.mjs`: the part that talks to the player, the same in every ShowPlay game app (settings, the matrix, the
   phones' events, the overlay lease while a game is on, released between games, and the app's status);
-- `ending.mjs`, `machine.mjs`, `audio.mjs`, `lights.mjs`, `screen.mjs`, `stats.mjs`, `access.mjs`, `retired.mjs`: the
-  endings, the drawing helpers, the projector, the statistics and the access setting, as in the other games;
+- `ending.mjs`, `inputs.mjs`, `audio.mjs`, `lights.mjs`, `screen.mjs`, `stats.mjs`, `retired.mjs`: the
+  endings, the drawing helpers, the projector, the statistics and the retired settings, as in the other games;
 - `theme.mjs`: the season (empty for Christmas: ivory dice with red pips on a dark green table); its header lists what a
   theme pack can change (the dice and pip colours, the players' colours, the computer's names, the boxes' names, the
   words on the lights, the ending's words);
-- `main.mjs` starts it; `page/` is the phones' page and `config/` the settings page (built from `_src/` by
-  `_tools/build.mjs`).
+- `main.mjs` starts it; `page/` is the phones' page and `config/` the settings page (built from `_src/`).
 
 ## Changes
 
@@ -136,3 +139,8 @@ Plain Node (22+), no dependencies.
   on the lights at any size, the computer in the empty seats at three levels (hard: the best expected value), the turn
   timer with a safe choice, players who leave played by the computer or skipped, 📱 shake to roll, the best of the
   night and the record, the endings and the statistics like the other games.
+- **Version 2:** Uses EZPlayer's apps framework: frame rate, brightness and exposure come from the player (the frame
+  rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the
+  settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are
+  ignored); a waiting player whose page is closed is taken out when the player says the page is gone (the phones no
+  longer say "here" every 5 s); the matrix and the model fields of the settings page use the player's model picker. 🫧 The machines (bubbles, fog, snow…) of the 🎉 ending moved to the new **Show effects** app: the game now posts EZPlayer show inputs `win`, `lose` and `end` (and `record` for a new best score) with the winner, their colour and the score; on the Apps card, map Show effects' inputs to them and its rules say which machine runs. 🔈 Sound no longer goes to a Raspberry Pi: another computer can play it as an EZPlayer listener of the audio bus. The old machine and Raspberry Pi settings are ignored.

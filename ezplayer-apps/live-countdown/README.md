@@ -5,7 +5,7 @@
 A big countdown on a matrix of the show to a moment: midnight, Christmas, the couple's entrance, cutting the cake, the
 show's finale. From a few minutes before, the matrix shows the time left; the last ten seconds are one huge number
 that pulses; at zero there is a celebration (fireworks and a message scrolling), a fanfare, and if you like the words
-said out loud and a machine (confetti, fog). Between times the show plays as usual. The visitors' page counts down
+said out loud and the show inputs `win` and `end` for the Show effects app (confetti, fog). Between times the show plays as usual. The visitors' page counts down
 with the lights, to the second.
 
 ## What visitors do
@@ -32,7 +32,9 @@ countdown, and an old Start/Stop/Reset is not done again.
 
 ## Settings
 
-- **Matrix** (at least 17 x 5 pixels), frames per second (20), brightness.
+- **Matrix** (at least 17 x 5 pixels).
+- **Frame rate, brightness and who can use it** are set in the player: the frame rate under Options → Defaults for
+  apps, the model's own brightness, and the instance's exposure on the Apps card (public, unlisted or local).
 - **Show the countdown on the lights from … minutes before** (10), or **all the time** (the show does not play on
   that matrix while it shows); **seconds of celebration** (30).
 - **Words under the countdown** (empty: the theme's, e.g. "to Christmas!"): they scroll under the clock, or, on a
@@ -44,9 +46,9 @@ countdown, and an old Start/Stop/Reset is not done again.
   of the "At zero" section. The numbers are made two minutes before as one sound, a number each second, started a
   moment early so they keep time with the lights. On Linux install espeak-ng.
 - **At zero**: the shared ending of the ShowPlay games: a sound (the built-in fanfare by default, or your own WAV),
-  where it plays (the show's speakers, the show's music, this computer, a Raspberry Pi), the words said out loud
-  (`{winner}` is the message at zero), the words written across the lights once more, and a machine for a few
-  seconds (web address, or DMX through EZPlayer, DDP, Art-Net or E1.31; see the fun README).
+  where it plays (the show's speakers, the show's music or this computer), the words said out loud
+  (`{winner}` is the message at zero), the words written across the lights once more, and the show inputs `win` and `end`: map them to the Show effects app on the Apps card for a machine (confetti,
+  bubbles, fog).
 
 Settings are read while the countdown is not on the lights: a change made while it is showing counts after the
 celebration.
@@ -61,12 +63,12 @@ countdown shows and during the celebration.
 ## How it is built
 
 `game.mjs` (the moment, the drawing), `voice.mjs` (the spoken numbers), `theme.mjs` (the season: day, time, words,
-colours, effect); `player.mjs`, `lights.mjs`, `ending.mjs`, `audio.mjs`, `machine.mjs` are the shared ShowPlay files.
+colours, effect); `player.mjs`, `lights.mjs`, `ending.mjs`, `audio.mjs`, `inputs.mjs` are the shared ShowPlay files.
 `player.mjs` has the live-document hook (the app reads the private `timer` document twice a second) and lets show
 inputs through (they have no phone). The status gives the phones `target` (the moment, in ms of the player's clock),
 `paused`, `partyUntil`, `when`, `label`, `greeting`, `emoji`, `colour`, `colour2`.
 
-The settings page is built like the others (`node _tools/build.mjs live-countdown`), then the Start / Stop / Reset
+The settings page is built like the others, then the Start / Stop / Reset
 buttons are added by `node live-countdown/_src/timer_buttons.mjs` (each pack version: `node <its folder>/_src/timer_buttons.mjs`).
 Without that step the page shows a plain box in their place and only the show input starts a countdown.
 
@@ -86,3 +88,4 @@ Without that step the page shows a plain box in their place and only the show in
 - **Version 11:** 🔍 from a test of everything: the settings page no longer shows or saves an odd saved matrix as "[object Object]", and long model names or long words no longer make the pages wider than a phone.
 - **Version 12:** The shared player and phone page are ready for the "here" heartbeat of the games that wait for players (nothing changes in how this app works).
 - **Version 13:** 🌐 a new setting, **Where visitors can use it** (under Access): both (as before), only phones on the show's Wi-Fi, or only through the show's page on the internet. Phones on the other one see a note saying where to open it, and what they send is not taken.
+- **Version 14:** Uses EZPlayer's apps framework: frame rate, brightness and exposure come from the player (the frame rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are ignored); the matrix and the model fields of the settings page use the player's model picker. 🫧 The machines (bubbles, fog, snow…) of the 🎉 ending moved to the new **Show effects** app: the app now posts EZPlayer show inputs `win`, `lose` and `end` (and `record` for a new best score) with the winner, their colour and the score; on the Apps card, map Show effects' inputs to them and its rules say which machine runs. 🔈 Sound no longer goes to a Raspberry Pi: another computer can play it as an EZPlayer listener of the audio bus. The old machine and Raspberry Pi settings are ignored.

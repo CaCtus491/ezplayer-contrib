@@ -1,0 +1,9 @@
+{
+ "shared": [
+  {"from": "frames.mjs", "to": "frames.mjs"},
+  {"from": "lights.mjs", "to": "lights.mjs"},
+  {"from": "player/simple.mjs", "to": "player.mjs"},
+  {"from": "screen.mjs", "to": "screen.mjs"},
+  {"from": "stats.mjs", "to": "stats.mjs"}
+ ]
+}

@@ -8,7 +8,8 @@ round. Nobody knows when the light will change: the green and red lights last a 
 
 ## Install
 
-In the player, open the Apps tile and install from the contrib repository, or point it at this folder (the one
+In the player (EZPlayer with the apps framework, 0.7+ built-in games), open the Apps tile and install from the contrib
+repository, or point it at this folder (the one
 holding `ezapp.json`). The player creates an instance and gives it a token. Open the instance's settings page (the
 gear on the Apps tile) on the home network so the models can be listed, pick the matrix and Save. Settings are saved
 to the instance's private `settings` document and re-read between games.
@@ -66,12 +67,13 @@ stars or bubbles). At the end the winners' colours sparkle and the greeting scro
   **beats a minute** (120). It plays where the ending's sounds play, at their volume (section below).
 - **Body sensor**: its address, the width of the play area and where it starts and ends, and whether it faces the
   players, as in pong.
-- **Frames per second** and **brightness**.
+- **Frame rate, brightness and who can use it** are set in the player: the frame rate under Options → Defaults for
+  apps, the model's own brightness, and the instance's exposure on the Apps card (public, unlisted or local).
 
 ## When someone wins or loses
 
 The section **🎉 When someone wins or loses**, the same as in the other games (a sound, the words said out loud and/or
-written across the lights, a machine for a few seconds). **In this game:** a win is one or more players still in at
+written across the lights, the show inputs for the Show effects app). **In this game:** a win is one or more players still in at
 the end (`{winner}` is their names, `{colour}` the first one's colour, `{score}` the rounds played); a loss is nobody
 left (everyone moved, or the one player of a game alone moved). A game stopped, or that everyone left, does nothing.
 
@@ -97,3 +99,4 @@ level 100.
 - **Version 11:** 🔍 from a test of everything: the settings page no longer shows or saves an odd saved matrix as "[object Object]", and long model names or long words no longer make the pages wider than a phone; "Nobody is in front of the lights" clears after 30 s.
 - **Version 12:** 💓 a phone that opened a game and closed its page (or locked the phone) no longer keeps the game waiting: while the game waits for players, the page says "here" every 5 s, and a waiting player not heard from for 30 s is taken out as if they had pressed Leave (before, the game waited until the wait for a friend was over, up to 5 minutes).
 - **Version 13:** 🌐 a new setting, **Where visitors can use it** (under Access): both (as before), only phones on the show's Wi-Fi, or only through the show's page on the internet. Phones on the other one see a note saying where to open it, and what they send is not taken.
+- **Version 14:** Uses EZPlayer's apps framework: frame rate, brightness and exposure come from the player (the frame rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are ignored); a waiting player whose page is closed is taken out when the player says the page is gone (the phones no longer say "here" every 5 s); the matrix and the model fields of the settings page use the player's model picker. 🫧 The machines (bubbles, fog, snow…) of the 🎉 ending moved to the new **Show effects** app: the game now posts EZPlayer show inputs `win`, `lose` and `end` (and `record` for a new best score) with the winner, their colour and the score; on the Apps card, map Show effects' inputs to them and its rules say which machine runs. 🔈 Sound no longer goes to a Raspberry Pi: another computer can play it as an EZPlayer listener of the audio bus. The old machine and Raspberry Pi settings are ignored.

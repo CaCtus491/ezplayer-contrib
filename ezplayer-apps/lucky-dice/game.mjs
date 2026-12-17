@@ -29,15 +29,13 @@ const CPU_NAMES = ['Robo', 'Bolt', 'Chip', 'Pixel', 'Sparky', 'Gizmo', 'Byte', '
 const TUMBLE_MS = 800, BETWEEN_MS = 2600, AWAY_MS = 1500;
 
 const DEFAULTS = {
-    target: '', fps: 20, brightness: 100, seats: 4, cpuFill: true, cpuLevel: 'normal', lobbySecs: 60, turnSecs: 60,
+    target: '', seats: 4, cpuFill: true, cpuLevel: 'normal', lobbySecs: 60, turnSecs: 60,
     awayAfter: 2, onLeave: 'cpu', partySecs: 10,
 };
 function cleanGame(raw) {
     const s = { ...DEFAULTS };
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return s;
     if (typeof raw.target === 'string') s.target = raw.target.trim().slice(0, 200);
-    s.fps = num(raw.fps, 5, 30, s.fps);
-    s.brightness = num(raw.brightness, 10, 100, s.brightness);
     s.seats = num(raw.seats, 1, 6, s.seats);
     if (typeof raw.cpuFill === 'boolean') s.cpuFill = raw.cpuFill;
     if (['easy', 'normal', 'hard'].includes(raw.cpuLevel)) s.cpuLevel = raw.cpuLevel;

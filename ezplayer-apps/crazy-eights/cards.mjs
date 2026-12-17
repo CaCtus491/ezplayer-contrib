@@ -5,10 +5,10 @@
  * The card base of the ShowPlay card games (blackjack, crazy-eights, memory and the card games after them): decks,
  * shuffling and dealing, cards drawn on a matrix (legible from about 10 x 14 pixels a card), the hand on the phone,
  * seats with computer players and turns with a timeout when a player leaves. Every card app carries its own copy, the
- * same way every app carries its own player.mjs; the API is in _tools/CARDS_BASE.md and stays backward-compatible.
+ * same way every app carries its own player.mjs; the API stays backward-compatible.
  *
  * Nothing here talks to the player and nothing is imported, so the phone page can include this file too
- * (build.mjs: a line "//@include cards.mjs" in _src/page.js).
+ * (the build step: a line "//@include cards.mjs" in _src/page.js).
  *
  * A card is a 2-character string: its rank then its suit.
  *   French suits S H D C (spades, hearts, diamonds, clubs), ranks A 2-9 T J Q K ("TH" is the ten of hearts);

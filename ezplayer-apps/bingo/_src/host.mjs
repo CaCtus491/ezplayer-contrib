@@ -5,7 +5,7 @@
  * Adds the host's panel to the bingo's built settings page (config/index.html): "New game", "Start drawing", "Draw a
  * number", "Pause" / "Resume" and "End the game", how many have joined, the numbers out and the winners, and the QR code
  * of the visitors' page to print. The shared settings page has no field for buttons, so this runs after the page is
- * built (build.mjs runs it, from "afterBuild"; make_pack.mjs too, on each pack's copy).
+ * built (the build step runs it, from "afterBuild", also on each pack's copy).
  *
  * The buttons write the private document "bingo" ({ what, n }); the app reads it twice a second (player.mjs, game.live)
  * and acts on each new n. Running it twice changes nothing.

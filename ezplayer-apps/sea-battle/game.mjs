@@ -13,7 +13,7 @@ import { THEME } from './theme.mjs';
 export const LEVELS = ['easy', 'normal', 'hard'];
 export const minSize = { w: 8, h: 8 };   // one 8 x 8 sea, a pixel a square (a 10 x 10 game is played 8 x 8 on a smaller matrix)
 const GRIDS = ['10', '8'];
-const DEFAULTS = { target: '', fps: 15, brightness: 100, grid: '10', fleet: 'classic', touch: false, extraShot: true,
+const DEFAULTS = { target: '', grid: '10', fleet: 'classic', touch: false, extraShot: true,
     color1: 'ff2a2a', color2: '2bd36b', colorSea: '0050c8', colorMiss: 'ffffff', colorHit: 'ff3000', colorSunk: 'ffaa00', ...(THEME.colors ?? {}),
     cpu: true, friend: true, levels: [...LEVELS], turnSecs: 30, waitSecs: 90, partySecs: 8 };
 // a square's state on a sea, as in the status: 0 not shot, 1 a miss, 2 a hit, 3 a sunk ship, 4 water next to a sunk ship
@@ -27,8 +27,6 @@ function cleanGame(raw) {
     const s = { ...DEFAULTS, levels: [...DEFAULTS.levels] };
     if (!raw || typeof raw !== 'object') return s;
     if (typeof raw.target === 'string') s.target = raw.target.trim();
-    s.fps = num(raw.fps, 5, 30, s.fps);
-    s.brightness = num(raw.brightness, 10, 100, s.brightness);
     const g = typeof raw.grid === 'number' ? String(raw.grid) : raw.grid;
     if (GRIDS.includes(g)) s.grid = g;
     if (typeof raw.fleet === 'string' && Object.hasOwn(FLEETS, raw.fleet)) s.fleet = raw.fleet;

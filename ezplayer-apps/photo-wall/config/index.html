@@ -51,12 +51,8 @@
 <div id="matrixBlock">
 <h2>The matrix</h2>
 <label for="target">The matrix</label>
-<select id="target"><option value="">Loading models...</option></select>
+<div id="target"></div>
 <p class="hint" id="targetsNote"></p>
-</div>
-<div class="row">
-  <div class="off"><label for="fps">Frames per second (5 to 30)</label><input id="fps" type="number" min="5" max="30" step="1" value="20"></div>
-  <div><label for="brightness">Brightness (%)</label><input id="brightness" type="number" min="10" max="100" step="5" value="100"></div>
 </div>
 <div id="fields"></div>
 <button id="save" disabled>Save</button><span id="note"></span>
@@ -67,9 +63,10 @@
 <script>
   const el = (id) => document.getElementById(id);
   const MIN = { w: 8, h: 8 };
-  const FIELDS = [{"id": "display", "type": "select", "label": "📽️ How the matrix is seen", "options": [["auto", "Auto: a projector or screen when EZPlayer's Virtual Matrix shows it, else LED lights"], ["lights", "LED lights"], ["screen", "A projector or a screen (TV, monitor, LED panel software)"]], "default": "auto", "end": true, "hint": "To show it on a projector or a TV: in EZPlayer open Settings, Virtual Matrix, Add output, pick this matrix, Show: Full screen on the projector's display (HDMI), and Smooth for a wall. On a projector or a screen the app draws with more pixels and smooth letters instead of the square blocks that suit LEDs. Taken at the next game."}, {"id": "approve", "type": "check", "text": "✅ Approve each photo before it goes on the wall (below, under The photos)", "default": false}, {"id": "layout", "type": "select", "label": "🧩 Layout", "options": [["auto", "🪄 Automatic: on a wide matrix a big photo and the others beside it (sharpest), else a grid sliding"], ["slide", "⬅️ A grid of photos sliding"], ["rows", "↔️ Rows going opposite ways"], ["spotlight", "🔦 A big photo (changing) and the others beside it"], ["frame", "🖼️ Photos going round the edge, the season's picture in the middle"]], "default": "auto"}, {"id": "spotSecs", "type": "number", "label": "Seconds each big photo stays", "min": 2, "max": 60, "default": 5, "when": {"layout": ["spotlight", "auto"]}}, {"id": "tile", "type": "number", "label": "Size of each photo on the wall, in pixels (0: automatic, the photos fill the matrix or screen; or 4 to 96)", "min": 0, "max": 96, "default": 0}, {"id": "dir", "type": "select", "label": "The photos slide", "options": [["left", "⬅️ To the left"], ["right", "➡️ To the right"], ["up", "⬆️ Up"], ["down", "⬇️ Down"]], "default": "left"}, {"id": "speed", "type": "number", "label": "Speed (pixels a second; 0: standing still)", "min": 0, "max": 60, "default": 6, "end": true}, {"id": "gap", "type": "number", "label": "Space between the photos (pixels)", "min": 0, "max": 6, "default": 1}, {"id": "bg", "type": "color", "label": "Colour between the photos", "default": "000000"}, {"id": "wallFrame", "type": "select", "label": "🎄 A frame round the whole wall", "options": [["lights", "💡 Christmas lights, twinkling"], ["candy", "🍬 Candy cane"], ["gold", "✨ Gold, shining"], ["holly", "🌿 Holly (green with red berries)"], ["snow", "❄️ Snow and sparkles"], ["plain", "One colour (below)"], ["none", "No frame"]], "default": "lights"}, {"id": "wallWidth", "type": "number", "label": "Its width in pixels (0: automatic, from the screen's size)", "min": 0, "max": 8, "default": 0, "when": {"wallFrame": ["lights", "candy", "gold", "holly", "snow", "plain"]}}, {"id": "centre", "type": "select", "label": "⭐ A picture in the middle of the wall (in \"round the edge\": the season's own when none)", "options": [["none", "None: only the photos"], ["emblem", "🎄 The season's own picture (a Christmas tree)"], ["rosette", "🌟 A rosette with a star (turning colours)"], ["star", "⭐ A glowing star"], ["snowflake", "❄️ A snowflake"], ["tree", "🎄 A Christmas tree"], ["fireworks", "🎆 Fireworks"], ["heart", "❤️ A heart"], ["hearts", "💕 Two hearts"], ["dove", "🕊️ A dove"], ["egg", "🥚 A painted egg"], ["pumpkin", "🎃 A pumpkin"], ["turkey", "🦃 A turkey"], ["mask", "🎭 A carnival mask"], ["cake", "🎂 A birthday cake"], ["balloons", "🎈 Balloons"]], "default": "none"}, {"id": "centreSize", "type": "number", "label": "Its size (% of the matrix's height)", "min": 20, "max": 100, "default": 60, "when": {"centre": ["emblem", "rosette", "star", "snowflake", "tree", "fireworks", "heart", "hearts", "dove", "egg", "pumpkin", "turkey", "mask", "cake", "balloons"]}, "end": true}, {"id": "tileFrame", "type": "select", "label": "🎄 A frame round each photo", "options": [["lights", "💡 Christmas lights, twinkling"], ["candy", "🍬 Candy cane"], ["gold", "✨ Gold, shining"], ["holly", "🌿 Holly (green with red berries)"], ["snow", "❄️ Snow and sparkles"], ["plain", "One colour (below)"], ["none", "No frame"]], "default": "lights"}, {"id": "frameWidth", "type": "number", "label": "The frame's width in pixels (0: automatic, from the photos' size)", "min": 0, "max": 4, "default": 0, "when": {"tileFrame": ["lights", "candy", "gold", "holly", "snow", "plain"]}}, {"id": "look", "type": "select", "label": "Look", "options": [["natural", "Natural colours (a little brighter: LEDs look pale)"], ["vivid", "Vivid colours"], ["bw", "Black and white"], ["warm", "Old photo (warm)"]], "default": "natural", "end": true}, {"id": "newBig", "type": "check", "text": "🔍 Show each new photo big for a few seconds first", "default": true}, {"id": "newSecs", "type": "number", "label": "Seconds a new photo is shown big", "min": 2, "max": 30, "default": 6, "when": {"newBig": true}}, {"id": "frame", "type": "color", "label": "The frame's colour (for \"One colour\", and round a new photo when there is no frame)", "default": "ffffff", "end": true}, {"id": "emptyShow", "type": "check", "text": "✨ Before the first photo, decorate the wall (night sky, snow, the season's picture in the middle and the words below)", "default": true}, {"id": "emptyText", "type": "text", "label": "The words (empty: none)", "default": "Take a photo for the wall!", "when": {"emptyShow": true}}, {"id": "emptyColor", "type": "color", "label": "Their colour", "default": "ffd23f", "when": {"emptyShow": true}, "end": true}, {"id": "when", "type": "select", "label": "When the wall is on the lights", "options": [["always", "Always (while the app runs; the matrix is the wall's)"], ["after", "For a while after each new photo (then the show plays)"]], "default": "always"}, {"id": "afterSecs", "type": "number", "label": "For how long after a new photo (seconds)", "min": 10, "max": 3600, "default": 120, "when": {"when": ["after"]}, "end": true}, {"section": "🔳 The QR code"}, {"id": "qrUrl", "type": "text", "label": "The address the QR code opens (empty: this player's visitors' page, for phones on the same network; for phones outside, the show's cloud page)", "default": "", "placeholder": "http://192.168.1.10:3000/apps/photo-wall/"}, {"id": "qr", "type": "check", "text": "Show the QR code on the wall too (needs at least about 40 pixels of height; best on a screen)", "default": false}, {"id": "qrCorner", "type": "select", "label": "In the corner", "options": [["br", "Bottom right"], ["bl", "Bottom left"], ["tr", "Top right"], ["tl", "Top left"]], "default": "br", "when": {"qr": true}}, {"id": "qrScale", "type": "number", "label": "Pixels for each square of the code (0: automatic, about a third of the screen's height; or 1 to 6)", "min": 0, "max": 6, "default": 0, "when": {"qr": true}, "end": true}, {"section": "📦 Keeping the photos"}, {"id": "keepUntil", "type": "text", "label": "Keep the photos until (year-month-day; the day after, they are deleted and the wall closes; empty: until you delete them)", "default": "", "placeholder": "2027-01-06"}, {"id": "photoSize", "type": "select", "label": "How much detail each photo keeps (photos already taken keep theirs). Bigger photos are sharper but fewer fit", "options": [["0", "Automatic: the matrix's own size (its height, up to 192 x 192): as sharp as the matrix can show"], ["48", "48 x 48 (up to 1500 photos)"], ["64", "64 x 64 (up to 900 photos)"], ["96", "96 x 96 (up to 400 photos)"], ["128", "128 x 128 (up to 225 photos)"], ["160", "160 x 160 (up to 144 photos)"], ["192", "192 x 192 (up to 100 photos)"]], "default": "0"}, {"id": "maxPhotos", "type": "number", "label": "Most photos kept (20 to 1500; never more than the detail above allows)", "min": 20, "max": 1500, "default": 1000}, {"id": "full", "type": "select", "label": "When the wall is full", "options": [["oldest", "The oldest photo goes"], ["refuse", "No more photos are taken"]], "default": "oldest", "end": true}, {"id": "waitSecs", "type": "number", "label": "Each phone waits before sending another photo (seconds)", "min": 0, "max": 3600, "default": 60}, {"id": "perPhone", "type": "number", "label": "Most photos from one phone (0: no limit)", "min": 0, "max": 100, "default": 5, "end": true}, {"section": "📸 The photos"}, {"id": "photos", "type": "host", "label": "The photos on the wall"}, {"section": "🌐 Access"}, {"id": "access", "type": "select", "label": "🌐 Where visitors can use it", "options": [["both", "Both: on the show's Wi-Fi and through the show's page on the internet"], ["lan", "🏠 Only on the show's Wi-Fi (phones on the same network as the player)"], ["cloud", "🌍 Only through the show's page on the internet (the cloud)"]], "default": "both", "hint": "Phones opening it from the other place see a note saying where to open it, and what they send is not taken. Taken within a few seconds."}];
+  const FIELDS = [{"id": "display", "type": "select", "label": "📽️ How the matrix is seen", "options": [["auto", "Auto: a projector or screen when EZPlayer's Virtual Matrix shows it, else LED lights"], ["lights", "LED lights"], ["screen", "A projector or a screen (TV, monitor, LED panel software)"]], "default": "auto", "end": true, "hint": "To show it on a projector or a TV: in EZPlayer open Settings, Virtual Matrix, Add output, pick this matrix, Show: Full screen on the projector's display (HDMI), and Smooth for a wall. On a projector or a screen the app draws with more pixels and smooth letters instead of the square blocks that suit LEDs. Taken at the next game."}, {"id": "approve", "type": "check", "text": "✅ Approve each photo before it goes on the wall (below, under The photos)", "default": false}, {"id": "layout", "type": "select", "label": "🧩 Layout", "options": [["auto", "🪄 Automatic: on a wide matrix a big photo and the others beside it (sharpest), else a grid sliding"], ["slide", "⬅️ A grid of photos sliding"], ["rows", "↔️ Rows going opposite ways"], ["spotlight", "🔦 A big photo (changing) and the others beside it"], ["frame", "🖼️ Photos going round the edge, the season's picture in the middle"]], "default": "auto"}, {"id": "spotSecs", "type": "number", "label": "Seconds each big photo stays", "min": 2, "max": 60, "default": 5, "when": {"layout": ["spotlight", "auto"]}}, {"id": "dir", "type": "select", "label": "The photos slide", "options": [["left", "⬅️ To the left"], ["right", "➡️ To the right"], ["up", "⬆️ Up"], ["down", "⬇️ Down"]], "default": "left"}, {"id": "speed", "type": "number", "label": "Speed (pixels a second; 0: standing still)", "min": 0, "max": 60, "default": 6, "end": true}, {"id": "bg", "type": "color", "label": "Colour between the photos", "default": "000000"}, {"id": "wallFrame", "type": "select", "label": "🎄 A frame round the whole wall", "options": [["lights", "💡 Christmas lights, twinkling"], ["candy", "🍬 Candy cane"], ["gold", "✨ Gold, shining"], ["holly", "🌿 Holly (green with red berries)"], ["snow", "❄️ Snow and sparkles"], ["plain", "One colour (below)"], ["none", "No frame"]], "default": "lights"}, {"id": "centre", "type": "select", "label": "⭐ A picture in the middle of the wall (in \"round the edge\": the season's own when none)", "options": [["none", "None: only the photos"], ["emblem", "🎄 The season's own picture (a Christmas tree)"], ["rosette", "🌟 A rosette with a star (turning colours)"], ["star", "⭐ A glowing star"], ["snowflake", "❄️ A snowflake"], ["tree", "🎄 A Christmas tree"], ["fireworks", "🎆 Fireworks"], ["heart", "❤️ A heart"], ["hearts", "💕 Two hearts"], ["dove", "🕊️ A dove"], ["egg", "🥚 A painted egg"], ["pumpkin", "🎃 A pumpkin"], ["turkey", "🦃 A turkey"], ["mask", "🎭 A carnival mask"], ["cake", "🎂 A birthday cake"], ["balloons", "🎈 Balloons"]], "default": "none"}, {"id": "centreSize", "type": "number", "label": "Its size (% of the matrix's height)", "min": 20, "max": 100, "default": 60, "when": {"centre": ["emblem", "rosette", "star", "snowflake", "tree", "fireworks", "heart", "hearts", "dove", "egg", "pumpkin", "turkey", "mask", "cake", "balloons"]}, "end": true}, {"id": "tileFrame", "type": "select", "label": "🎄 A frame round each photo", "options": [["lights", "💡 Christmas lights, twinkling"], ["candy", "🍬 Candy cane"], ["gold", "✨ Gold, shining"], ["holly", "🌿 Holly (green with red berries)"], ["snow", "❄️ Snow and sparkles"], ["plain", "One colour (below)"], ["none", "No frame"]], "default": "lights"}, {"id": "look", "type": "select", "label": "Look", "options": [["natural", "Natural colours (a little brighter: LEDs look pale)"], ["vivid", "Vivid colours"], ["bw", "Black and white"], ["warm", "Old photo (warm)"]], "default": "natural", "end": true}, {"id": "newBig", "type": "check", "text": "🔍 Show each new photo big for a few seconds first", "default": true}, {"id": "newSecs", "type": "number", "label": "Seconds a new photo is shown big", "min": 2, "max": 30, "default": 6, "when": {"newBig": true}}, {"id": "frame", "type": "color", "label": "The frame's colour (for \"One colour\", and round a new photo when there is no frame)", "default": "ffffff", "end": true}, {"id": "emptyShow", "type": "check", "text": "✨ Before the first photo, decorate the wall (night sky, snow, the season's picture in the middle and the words below)", "default": true}, {"id": "emptyText", "type": "text", "label": "The words (empty: none)", "default": "Take a photo for the wall!", "when": {"emptyShow": true}}, {"id": "emptyColor", "type": "color", "label": "Their colour", "default": "ffd23f", "when": {"emptyShow": true}, "end": true}, {"id": "when", "type": "select", "label": "When the wall is on the lights", "options": [["always", "Always (while the app runs; the matrix is the wall's)"], ["after", "For a while after each new photo (then the show plays)"]], "default": "always"}, {"id": "afterSecs", "type": "number", "label": "For how long after a new photo (seconds)", "min": 10, "max": 3600, "default": 120, "when": {"when": ["after"]}, "end": true}, {"section": "🔳 The QR code"}, {"id": "qrUrl", "type": "text", "label": "The address the QR code opens (empty: this player's visitors' page, for phones on the same network; for phones outside, the show's cloud page)", "default": "", "placeholder": "http://192.168.1.10:3000/apps/photo-wall/"}, {"id": "qr", "type": "check", "text": "Show the QR code on the wall too (needs at least about 40 pixels of height; best on a screen)", "default": false}, {"id": "qrCorner", "type": "select", "label": "In the corner", "options": [["br", "Bottom right"], ["bl", "Bottom left"], ["tr", "Top right"], ["tl", "Top left"]], "default": "br", "when": {"qr": true}, "end": true}, {"section": "📦 Keeping the photos"}, {"id": "keepUntil", "type": "text", "label": "Keep the photos until (year-month-day; the day after, they are deleted and the wall closes; empty: until you delete them)", "default": "", "placeholder": "2027-01-06"}, {"id": "photoSize", "type": "select", "label": "How much detail each photo keeps (photos already taken keep theirs). Bigger photos are sharper but fewer fit", "options": [["0", "Automatic: the matrix's own size (its height, up to 192 x 192): as sharp as the matrix can show"], ["48", "48 x 48 (up to 1500 photos)"], ["64", "64 x 64 (up to 900 photos)"], ["96", "96 x 96 (up to 400 photos)"], ["128", "128 x 128 (up to 225 photos)"], ["160", "160 x 160 (up to 144 photos)"], ["192", "192 x 192 (up to 100 photos)"]], "default": "0"}, {"id": "maxPhotos", "type": "number", "label": "Most photos kept (20 to 1500; never more than the detail above allows)", "min": 20, "max": 1500, "default": 1000}, {"id": "full", "type": "select", "label": "When the wall is full", "options": [["oldest", "The oldest photo goes"], ["refuse", "No more photos are taken"]], "default": "oldest", "end": true}, {"id": "waitSecs", "type": "number", "label": "Each phone waits before sending another photo (seconds)", "min": 0, "max": 3600, "default": 60}, {"id": "perPhone", "type": "number", "label": "Most photos from one phone (0: no limit)", "min": 0, "max": 100, "default": 5, "end": true}, {"section": "📸 The photos"}, {"id": "photos", "type": "host", "label": "The photos on the wall"}];
   const TARGET = "required";   // 'required', 'optional' (a matrix is not needed) or 'none' (no matrix at all)
-  if (TARGET === 'none') el('matrixBlock').querySelectorAll('h2, label, select, .hint').forEach((x) => x.style.display = 'none');
+  const ANY_NODES = 0;   // > 0: any other model with at least this many pixels can be the target too (a tree decorated by where its pixels are)
+  if (TARGET === 'none') el('matrixBlock').style.display = 'none';
   let app;
   // the host's panel (photo wall): the photos are read from the app's documents; each press writes "wall-cmd" with a new n
   const QR_M = [null, [26, 10, 1, 16, 0], [44, 16, 1, 28, 0], [70, 26, 1, 44, 0], [100, 18, 2, 32, 0], [134, 24, 2, 43, 0],
@@ -283,15 +280,37 @@
     if (s.stored !== hostCount) { hostCount = s.stored; setTimeout(hostLoad, 2600); }
   }
   setInterval(hostLoad, 15000);
-  // a list of the show's models and groups: a click adds the name to the field it serves, at the cursor
+  let targetPick = null, savedTarget = '';
+  // the show's models and groups for the boxes of several models, from the player (targets?groups=1): models -> [names],
+  // groups -> { name: [models and "Model/Submodel" members] }
+  async function showModels() {
+    const out = { models: [], groups: {} };
+    if (!app || app.apiBase === null) return out;
+    try {
+      const r = await fetch(`${app.apiBase}/api/ezp/overlays/targets?groups=1`);
+      if (r.ok) {
+        const j = await r.json();
+        out.models = (j.targets || []).map((t) => t.model);
+        for (const g of j.groups || []) if (g && g.name) out.groups[g.name] = [...(g.models || []), ...(g.subModels || [])];
+      }
+    } catch (e) { /* listed only on the home network */ }
+    return out;
+  }
+  // a field of one model: the player's model picker; a tap puts the name in the field it serves (the same setting as before)
+  function singlePicker(f) {
+    const t = el('f_' + f.for);
+    const p = EZApp.modelPicker(el('pk_' + f.id), { value: t.value.trim(), placeholder: 'Search models', submodels: !!f.submodels, min: f.minNodes ? { nodes: f.minNodes } : undefined,
+      onChange: (v) => { t.value = v; t.dispatchEvent(new Event('input', { bubbles: true })); } });
+    t.addEventListener('input', () => { if (p.value !== t.value.trim()) p.value = t.value.trim(); });   // a name typed in the box shows in the list
+  }
+  // the boxes of several models (prop lines): a list of the show's models and groups, a click adds the name to the field it
+  // serves, at the cursor
+  // TODO: player chip picker (the player's picker takes one model and no groups; these boxes take several and groups)
   async function fillPickers() {
     const pk = FIELDS.filter((f) => f.type === 'models');
-    if (!pk.length) return;
-    let models = [], groups = {};
-    try {
-      if (app.apiBase !== null) { const r = await fetch(`${app.apiBase}/api/ezp/overlays/targets`); if (r.ok) models = ((await r.json()).targets || []).map((t) => t.model); }
-    } catch (e) { /* listed only on the home network */ }
-    try { groups = (await app.get('private', 'groups')) || {}; } catch (e) { /* the app writes the groups once it has read the show */ }
+    for (const f of pk) if (f.single) singlePicker(f);
+    if (!pk.some((f) => !f.single)) return;
+    const { models, groups } = await showModels();
     // a box of prop lines ("icon name | models | ..."): a tap on an empty line makes a whole prop line, with an icon and
     // a name guessed from the model or group; a tap on a line that has one adds the model or group to it
     const ICONS = [[/wing|butterfl/, '🦋'], [/\bbats?\b|bat \d|bat_/, '🦇'], [/spider|web|widow/, '🕷️'], [/ghost|boo\b/, '👻'], [/skull|tomb|grave/, '💀'],
@@ -312,7 +331,7 @@
       else { const parts = line.split('|'); const ms = parts[1].trim(); if (ms.split(',').map((x) => x.trim()).includes(n)) return; parts[1] = ' ' + (ms ? ms + ', ' : '') + n + (parts.length > 2 ? ' ' : ''); nl = parts.join('|'); }
       t.value = v.slice(0, s0) + nl + v.slice(e0); t.focus(); t.selectionStart = t.selectionEnd = s0 + nl.length;
     }
-    for (const f of pk) {
+    for (const f of pk.filter((x) => !x.single)) {
       const box = el('pk_' + f.id), q = el('pq_' + f.id);
       if (f.lines && el('nl_' + f.id)) el('nl_' + f.id).addEventListener('click', () => {   // a new prop: an empty line at the end
         const t = el('f_' + f.for); t.value = t.value.replace(/\s*$/, '') + (t.value.trim() ? '\n' : ''); t.focus(); t.selectionStart = t.selectionEnd = t.value.length;
@@ -324,7 +343,6 @@
           const b = document.createElement('button'); b.type = 'button'; b.textContent = (g ? '👥 ' : '') + n; if (g) b.className = 'g';
           b.title = g ? 'Group: ' + groups[n].join(', ') : 'Model';
           b.addEventListener('click', () => {
-            if (f.single) { el('f_' + f.for).value = n; return; }   // a box for one model: the name replaces what was there
             if (f.lines) { addToLine(el('f_' + f.for), n); return; }
             const t = el('f_' + f.for), at = t.selectionStart ?? t.value.length, before = t.value.slice(0, at), after = t.value.slice(at);
             const sep = !before || /[|,\n]\s*$/.test(before) ? (/[|,]$/.test(before) ? ' ' : '') : ', ';
@@ -338,7 +356,7 @@
     }
   }
   // the settings shown at first ("basic" in the app's _src/config.json); every other one folds away under ⚙️ More settings
-  const BASIC = ["approve","layout","tile","wallFrame","centre","tileFrame","dir","speed","keepUntil","qrUrl","photos","display","access"];
+  const BASIC = ["approve", "layout", "wallFrame", "centre", "tileFrame", "dir", "speed", "keepUntil", "qrUrl", "photos", "display"];
   function build() {
     const root = el('fields');
     let box = root, row = null, more = null, sec = '', secIn = new Set(), last = root;
@@ -351,7 +369,6 @@
       more = document.createElement('details'); more.className = 'more';
       const sm = document.createElement('summary'); sm.textContent = '⚙️ More settings'; more.append(sm);
       root.after(more);
-      more.append(el('fps').closest('.row'));   // brightness (the frames per second are the app's own): rarely changed
     }
     for (const f of FIELDS) {
       if (f.section) { sec = f.section; secIn = new Set(); row = null; if (!BASIC && !f.fold) { const h = document.createElement('h2'); h.textContent = f.section; box.append(h); } continue; }
@@ -393,6 +410,14 @@
       }
       if (f.type === 'models') {
         const wrap = document.createElement('div');
+        if (f.single) {   // one model: the player's picker (filled in fillPickers)
+          const l = document.createElement('label'); l.textContent = f.label;
+          const pkb = document.createElement('div'); pkb.id = 'pk_' + f.id;
+          wrap.append(l, pkb); box.append(wrap); row = null;
+          if (f.hint) { const p = document.createElement('p'); p.className = 'hint'; p.textContent = f.hint; wrap.append(p); }
+          if (f.when) WHEN.push([wrap, f.when]);
+          continue;
+        }
         const l = document.createElement('label'); l.textContent = f.label; l.htmlFor = 'pq_' + f.id;
         const q = document.createElement('input'); q.type = 'text'; q.id = 'pq_' + f.id; q.placeholder = 'Search models and groups (👥)…';
         const pkb = document.createElement('div'); pkb.className = 'picker'; pkb.id = 'pk_' + f.id; pkb.textContent = 'Loading…';
@@ -447,8 +472,6 @@
     return typeof saved === 'string' || (typeof saved === 'number' && Number.isFinite(saved));
   }
   function fill(s) {
-    if (typeof s.fps === 'number') el('fps').value = s.fps;
-    if (typeof s.brightness === 'number') el('brightness').value = s.brightness;
     for (const f of FIELDS) {
       if (f.section || f.type === 'models' || f.type === 'host') continue;
       const v = s[f.id] !== undefined && fitsSaved(f, s[f.id]) ? s[f.id] : f.default;   // a value of the wrong type: the default
@@ -460,7 +483,7 @@
   }
   function gather() {
     const clamp = (i, lo, hi, st = 1) => { const n = i.value.trim() === '' ? NaN : Number(i.value), x = Math.min(hi, Math.max(lo, Number.isFinite(n) ? n : lo)), v = Math.round(Math.round(x / st) * st * 1000) / 1000; i.value = v; return v; };
-    const out = { target: el('target').value, fps: clamp(el('fps'), 5, 30), brightness: clamp(el('brightness'), 10, 100) };
+    const out = { target: targetPick ? targetPick.value : savedTarget };
     for (const f of FIELDS) {
       if (f.section || f.type === 'models' || f.type === 'host') continue;
       if (f.type === 'checks') out[f.id] = [...document.querySelectorAll(`[data-f="${f.id}"]:checked`)].map((c) => c.value);
@@ -471,33 +494,40 @@
     }
     return out;
   }
+  // which models make a matrix of at least min.w x min.h: a grid, or a custom model drawn as a grid (a garage door, a panel)
+  // when its pixels fill at least half of its render buffer (a star or an outline has a buffer too, but is no matrix).
+  // The player's picker lists the models without their buffers: detail=submodels gives them, read once.
+  let shapesP = null;
+  function shapes() {
+    if (!shapesP) shapesP = (async () => {
+      const m = new Map();
+      if (!app || app.apiBase === null) return m;
+      try {
+        const res = await fetch(`${app.apiBase}/api/ezp/overlays/targets?detail=submodels`);
+        if (res.ok) for (const t of (await res.json()).targets || []) if (!t.subModel && t.model && !m.has(t.model)) m.set(t.model, t);
+      } catch (e) { /* the picker says what went wrong */ }
+      return m;
+    })();
+    return shapesP;
+  }
+  /** { fits(row) for the picker's filter, none: the show has models but none fits } */
+  async function matrixFilter(min, anyNodes = 0) {
+    const sh = await shapes();
+    const isMatrix = (t) => {
+      const s = sh.get(t.model) || t;
+      const w = s.width || (s.buffer && s.nodeCount >= 0.5 * s.buffer.width * s.buffer.height ? s.buffer.width : 0), h = s.width ? s.height : s.buffer?.height;
+      return w >= min.w && h >= min.h;
+    };
+    const fits = (t) => !t.subModel && (isMatrix(t) || (anyNodes > 0 && t.nodeCount >= anyNodes));
+    return { fits, none: sh.size > 0 && ![...sh.values()].some(fits) };
+  }
   async function loadTargets(current) {
     if (typeof current !== 'string') current = '';   // a saved target that is not a model name (a number, an object): none
-    if (app.apiBase === null) {
-      el('target').replaceChildren(new Option(current || 'Open this page on the home network to pick a matrix', current || ''));
-      el('target').disabled = true;
-      el('targetsNote').textContent = 'The list of models is only available on the home network; the other settings can still be saved.';
-      return;
-    }
-    // detail=submodels also gives each model's render buffer, so a custom model drawn as a grid (a garage door, a panel)
-    // can be picked too: when its pixels fill at least half of its buffer (a star or an outline has a buffer too, but is no matrix)
-    const res = await fetch(`${app.apiBase}/api/ezp/overlays/targets?detail=submodels`);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const { targets = [] } = await res.json();
-    const whole = targets.filter((t) => !t.subModel && t.model && (t.target ?? t.model) === t.model);
-    const dense = (t) => t.width || (t.buffer && t.nodeCount >= 0.5 * t.buffer.width * t.buffer.height);
-    const seen = new Set();
-    const rows = whole.filter((t) => dense(t) && !seen.has(t.model) && seen.add(t.model))
-      .map((t) => ({ name: t.model, width: t.width ?? t.buffer?.width, height: t.height ?? t.buffer?.height }))
-      .filter((t) => t.width >= MIN.w && t.height >= MIN.h)
-      .map((t) => ({ name: t.name, label: `${t.name} (${t.width} x ${t.height})` }))
-      .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
-    const sel = el('target');
-    sel.replaceChildren(new Option(TARGET === 'optional' ? 'None' : 'Pick a matrix...', ''));
-    for (const r of rows) sel.append(new Option(r.label, r.name));
-    if (current && !rows.some((r) => r.name === current)) sel.append(new Option(`${current} (not in this layout)`, current));
-    sel.value = current || '';
-    if (!rows.length) el('targetsNote').textContent = `No matrix found: the show has no model at least ${MIN.w} x ${MIN.h} pixels.`;
+    savedTarget = current;
+    if (app.apiBase === null) el('targetsNote').textContent = 'The list of models is only available on the home network; the other settings can still be saved.';
+    const { fits, none } = await matrixFilter(MIN, ANY_NODES);
+    targetPick = EZApp.modelPicker(el('target'), { value: current, allowNone: TARGET === 'optional', noneLabel: 'None', placeholder: 'Search the matrices', filter: fits });
+    if (none) el('targetsNote').textContent = ANY_NODES ? 'No model found in the show.' : `No matrix found: the show has no model at least ${MIN.w} x ${MIN.h} pixels.`;
   }
   async function init() {
     build();
@@ -525,10 +555,16 @@
     }
     el('save').disabled = false;
   });
-  // The player serves the SDK next to every app page, on the LAN and through the cloud.
+  // The player serves the SDK and the model picker next to every app page, on the LAN and through the cloud.
   const sdk = document.createElement('script');
   sdk.src = '_sdk.js';
-  sdk.onload = init;
+  sdk.onload = () => {   // and the model picker, which needs the SDK first
+    const pick = document.createElement('script');
+    pick.src = '_picker.js';
+    pick.onload = init;
+    pick.onerror = () => { el('note').textContent = 'Could not load the model picker.'; };
+    document.head.appendChild(pick);
+  };
   sdk.onerror = () => { el('note').textContent = 'Could not load the app SDK.'; };
   document.head.appendChild(sdk);
 </script>

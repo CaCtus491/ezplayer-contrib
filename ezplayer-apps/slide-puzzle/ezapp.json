@@ -1,7 +1,7 @@
 {
     "id": "slide-puzzle",
     "name": "Slide the Picture",
-    "version": "1",
+    "version": "2",
     "description": "A sliding picture puzzle on a matrix of the show: one of 13 Christmas pictures cut into 3 x 3, 4 x 4 or 5 x 5 tiles with one missing and shuffled; slide the tiles back from your phone (tap, swipe, tilt or the body sensor) until the picture is whole and shines. Alone with a waiting line, a race of 2 to 4 phones, or a team",
     "icon": "🧩",
     "runtime": "node",

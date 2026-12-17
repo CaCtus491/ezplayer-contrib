@@ -13,7 +13,8 @@ has its lights back. When another app has the track, the race says who and does 
 
 ## Install
 
-In the player, open the Apps tile and install from the contrib repository, or point it at this folder
+In the player (EZPlayer with the apps framework, 0.7+ built-in games), open the Apps tile and install from the contrib
+repository, or point it at this folder
 (the one holding `ezapp.json`). The player creates an instance and gives it a token.
 
 ## Configure
@@ -31,7 +32,9 @@ be listed.
 - **Star** (optional): a prop (model or submodel) that stays dim during the race, shows the leader's
   color faintly, and lights in the winner's color with a sparkle for 8 seconds at the finish. Without
   one, the top 6 % of the track becomes the star.
-- **Frames per second**, **brightness**, how the **climbers look** (a little figure with moving legs
+- **Frame rate, brightness and who can use it** are set in the player: the frame rate under Options → Defaults for
+  apps, the model's own brightness, and the instance's exposure on the Apps card (public, unlisted or local).
+- How the **climbers look** (a little figure with moving legs
   on tracks 50 pixels tall or more, a rope filled to the height on shorter ones) and the **track
   background** (dim lane colors, or off).
 - **Waiting room**: how long it stays open after the first player opens a race (30 s by default), and
@@ -92,20 +95,18 @@ A section of the settings, **🎉 When someone wins or loses**, all off by defau
 
 - **🔊 Sound:** built in (a short fanfare for a win, a sad "wah wah wah waaah" for a loss, made by the app, no files
   needed) or your own WAV files (one for a win, one for a loss, on the player computer). Volume, and where it plays:
-  the show's speakers through EZPlayer (at once, or mixed with the show's music), the computer's own speaker, or a
-  Raspberry Pi on the network running the ShowPlay speaker (`pi-speaker/`: its IP address and key).
+  the show's speakers through EZPlayer (at once, or mixed with the show's music), or the computer's own speaker. Another
+  computer can play the sound too, as an EZPlayer listener of that audio bus.
 - **🗣️ Say the words out loud:** after the sound, the computer's own voice says the words (Windows and macOS have
   voices; on Linux or a Raspberry Pi install `espeak-ng`). **Voice language** picks a voice of that language when the
   computer has one (`en` by default; `pt` for Portuguese, for example Windows' "Helia" voice). No voice: only the sound.
 - **The words** can use `{winner}` (the player's name, or "The computer"), `{colour}` (the winner's colour as a word:
   Red, Blue…) and `{score}`. Write them in any language.
-- **🫧 A machine** for a few seconds (bubbles, fog, snow, its lights…), reached in the same five ways as 🌨️ snow on
-  request in the fun app (a web address, or DMX through EZPlayer, DDP, Art-Net or E1.31; its README explains each way,
-  with wiring and safety): the DMX channels and seconds for a win, and for a loss (empty: the machine stays off; for
-  example only a red light), and a rest between two runs. With a web address the machine runs for a win, and for a loss
-  only when ticked.
+- **🫧 Machines** (bubbles, fog, snow, their lights…) are the **Show effects** app's. Whatever is ticked here, the
+  game posts EZPlayer show inputs: `win`, `lose` and `end` (and `record` for a new best score), with the winner, their
+  colour and the score. On the Apps card, map them to Show effects' inputs; its rules say which machine runs.
 
-Every part works on its own: only the sound, only the words, only the machine, or everything.
+Every part works on its own: only the sound, only the words, or everything.
 
 **In this game:** a win is someone reaching the star, or being highest when the time is up. There is no loss, and no words on the lights (the track is not a matrix).
 
@@ -128,3 +129,4 @@ Every part works on its own: only the sound, only the words, only the machine, o
 - **Version 12:** 📽️ a projector or a screen: the new setting "How the matrix is seen" (Auto, LED lights, a projector or a screen). When EZPlayer's Virtual Matrix (EZPlayer 0.7 and later: Settings, Virtual Matrix) shows the matrix as a picture, on a projector or a TV over HDMI, a window for LED panel software or a browser, Auto sees it by itself; the app then draws with more pixels and with smooth letters instead of the square blocks that suit LEDs.
 - **Version 13:** 🔍 from a test of everything: the settings page copes with odd saved settings (it kept unknown values and stopped on a settings document that was not an object).
 - **Version 14:** 🌐 a new setting, **Where visitors can use it** (under Access): both (as before), only phones on the show's Wi-Fi, or only through the show's page on the internet. Phones on the other one see a note saying where to open it, and what they send is not taken.
+- **Version 15:** Uses EZPlayer's apps framework: frame rate, brightness and exposure come from the player (the frame rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are ignored); the matrix and the model fields of the settings page use the player's model picker. 🫧 The machines (bubbles, fog, snow…) of the 🎉 ending moved to the new **Show effects** app: the game now posts EZPlayer show inputs `win`, `lose` and `end` (and `record` for a new best score) with the winner, their colour and the score; on the Apps card, map Show effects' inputs to them and its rules say which machine runs. 🔈 Sound no longer goes to a Raspberry Pi: another computer can play it as an EZPlayer listener of the audio bus. The old machine and Raspberry Pi settings are ignored.

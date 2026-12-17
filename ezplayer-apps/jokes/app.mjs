@@ -35,12 +35,12 @@ const INTROS_PT = ['Hora da piada!', 'Aí vem uma piada!', 'Preparem-se para rir
 const INTROS_FOR_PT = ['Uma piada para {name}!', '{name} pediu uma piada!', 'Esta é para {name}!'];
 const CLOSERS_PT = ['Ba-dum-tss!', 'Ah ah ah!', 'Boa!', 'Ai, esta foi mesmo má!', 'Ho ho ho!', 'Ri-me tanto!'];
 const NAMES = THEME.names ?? ['Jingle', 'Jangle'], COLS = THEME.cols ?? ['ff3b3b', '39d353', 'ffd23f'];
-const DEFAULTS = { target: '', fps: 20, brightness: 100, propN: '', propA: '', propB: '', source: 'builtin', own: '', cats: CATS.map(([k]) => k), pickCat: true,
+const DEFAULTS = { target: '', propN: '', propA: '', propB: '', source: 'builtin', own: '', cats: CATS.map(([k]) => k), pickCat: true,
     nameN: 'Narrator', nameA: NAMES[0], nameB: NAMES[1], colN: COLS[2], colA: COLS[0], colB: COLS[1], speed: 'normal', intro: true, laugh: true,
     waitSecs: 60, queueMax: 5, everyMins: 0, badWords: '',
-    voice: true, voiceN: 'woman', voiceA: 'man', voiceB: 'girl', accentN: 'gb', accentA: 'us', accentB: 'us', voiceBus: 'immediate', piHost: '', piKey: '', volume: 100, voiceLang: 'en', voiceEngine: 'auto', piperDir: '', jokesLang: 'en' };
+    voice: true, voiceN: 'woman', voiceA: 'man', voiceB: 'girl', accentN: 'gb', accentA: 'us', accentB: 'us', voiceBus: 'immediate', volume: 100, voiceLang: 'en', voiceEngine: 'auto', piperDir: '', jokesLang: 'en' };
 const ENGINES = { auto: 1, system: 1 };
-const BUSES = { immediate: 1, main: 1, local: 1, pi: 1 };
+const BUSES = { immediate: 1, main: 1, local: 1 };
 
 const hex = (v, d) => (typeof v === 'string' && /^#?[0-9a-fA-F]{6}$/.test(v) ? v.replace('#', '').toLowerCase() : d);
 const rgb = (h) => [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
@@ -49,7 +49,7 @@ const pickOne = (l) => l[Math.floor(Math.random() * l.length)];
 export function cleanSettings(raw) {
     const s = { ...DEFAULTS, cats: [...DEFAULTS.cats] };
     if (!raw || typeof raw !== 'object') return s;
-    for (const [k, lo, hi] of [['fps', 5, 30], ['brightness', 10, 100], ['waitSecs', 0, 3600], ['queueMax', 1, 20], ['everyMins', 0, 240], ['volume', 5, 100]]) s[k] = Math.round(num(raw[k], lo, hi, s[k]));
+    for (const [k, lo, hi] of [['waitSecs', 0, 3600], ['queueMax', 1, 20], ['everyMins', 0, 240], ['volume', 5, 100]]) s[k] = Math.round(num(raw[k], lo, hi, s[k]));
     for (const k of ['target', 'propN', 'propA', 'propB']) if (typeof raw[k] === 'string') s[k] = raw[k].trim().slice(0, 200);
     for (const k of ['nameN', 'nameA', 'nameB']) if (typeof raw[k] === 'string') s[k] = cleanName(plain(raw[k]), s[k]);
     for (const k of ['colN', 'colA', 'colB']) s[k] = hex(raw[k], s[k]);
@@ -59,8 +59,6 @@ export function cleanSettings(raw) {
     if (typeof raw.voiceBus === 'string' && Object.hasOwn(BUSES, raw.voiceBus)) s.voiceBus = raw.voiceBus;
     if (typeof raw.voiceEngine === 'string' && Object.hasOwn(ENGINES, raw.voiceEngine)) s.voiceEngine = raw.voiceEngine;
     if (typeof raw.piperDir === 'string' && !/[\0\n]/.test(raw.piperDir)) s.piperDir = raw.piperDir.trim().slice(0, 300);
-    if (typeof raw.piHost === 'string' && (raw.piHost.trim() === '' || /^[\w.-]{1,253}(:\d{1,5})?$/.test(raw.piHost.trim()))) s.piHost = raw.piHost.trim();
-    if (typeof raw.piKey === 'string') s.piKey = raw.piKey.trim().slice(0, 64);
     if (typeof raw.voiceLang === 'string' && /^[a-zA-Z-]{0,10}$/.test(raw.voiceLang.trim())) s.voiceLang = raw.voiceLang.trim() || 'en';
     if (LANGS.includes(raw.jokesLang)) s.jokesLang = raw.jokesLang;
     if (typeof raw.source === 'string' && Object.hasOwn(SOURCES, raw.source)) s.source = raw.source;
@@ -148,6 +146,7 @@ export class App {
             else if (r.geoms[0]) problems.push(`${s.target}: not a matrix of at least 16 x 8 pixels`);
         }
         const wanted = ROLES.map((k) => s['prop' + k]).filter(Boolean);
+        // the faces stay read from the show's xml until the player exposes them (the rest comes from the player's API)
         const faces = wanted.length ? facesOf(showXml()) : {};
         const roles = { N: [], A: [], B: [] }, used = new Set();
         for (const k of ROLES) {
@@ -230,7 +229,7 @@ export class App {
         console.log(`joke (${item.cat}${j.online ? ', from the internet' : ''}): ${lines.map((l) => l.who + ': ' + l.text).join(' / ')}`);
         if (!s.voice) return this.begin(item, j, lines, null, now);
         this.preparing = item;
-        const late = new Promise((r) => setTimeout(() => r(null), 20000));   // a voice that hangs: the joke is told without it
+        const late = new Promise((r) => setTimeout(() => r(null), 20000).unref());   // a voice that hangs: the joke is told without it (and never holds a stopped app)
         Promise.race([Promise.resolve().then(() => this.say(lines.map((l) => ({ text: l.text, type: s['voice' + l.who], accent: s['accent' + l.who] })), (s.jokesLang === 'pt' && /^en/i.test(s.voiceLang) ? 'pt' : s.voiceLang), s.voiceEngine, s.piperDir)), late])   // Portuguese jokes: a Portuguese voice
             .catch((e) => { console.log('voice:', e.message); return null; })
             .then((voices) => {
@@ -261,7 +260,7 @@ export class App {
         const cur = this.cur;
         cur.t0 = now + 6000; cur.end = cur.t0 + cur.total * 1000;
         const go = (lead) => { if (cur.t0 > Date.now() + lead + 50 || cur.waiting !== false) { cur.waiting = false; cur.t0 = Date.now() + lead; cur.end = cur.t0 + cur.total * 1000; } };
-        Promise.resolve().then(() => this.play(clip.samples, clip.rate, s.volume / 100, busFor(s.voiceBus, s.piHost, s.piKey), go))
+        Promise.resolve().then(() => this.play(clip.samples, clip.rate, s.volume / 100, busFor(s.voiceBus), go))
             .then((how) => { if (!how) { console.log('voice: nothing could play the sound'); go(0); } })
             .catch((e) => { console.log('voice:', e.message); go(0); });
     }

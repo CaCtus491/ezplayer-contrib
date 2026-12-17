@@ -12,7 +12,8 @@ The colours are corrected for LEDs (gamma and colour balance), with a colour tes
 
 ## Install
 
-In the player, open the Apps tile and install from the contrib repository, or point it at this folder (the one
+In the player (EZPlayer with the apps framework, 0.7+ built-in games), open the Apps tile and install from the contrib
+repository, or point it at this folder (the one
 holding `ezapp.json`). The player creates an instance and gives it a token. Open the instance's settings page (the
 gear on the Apps tile) on the home network so the models can be listed, pick the model and Save. Settings are saved
 to the instance's private `settings` document and re-read every few seconds.
@@ -54,8 +55,9 @@ positions for the model, the app uses its grid instead (`grid` lease), as before
 - **Effects visitors can choose for their decoration**, each clearly different: glow (breathes slowly from dim to
   bright), steady (always on), blink (fully on, fully off), twinkle (white sparkles pixel by pixel), pulse (a heartbeat:
   two quick beats, dark between), rainbow (runs through the colours). Nothing flashes faster than about 3 times a second.
-- **Size of the decorations** (100 %; 50 to 200: bigger on a coarse mega tree). A decoration whose spot covers fewer
-  than about 12 pixels is lit as one solid patch of its colour (no white shine, stripes or ribbon), so it keeps its colour.
+- **The size of the decorations** is worked out from the tree's own pixels (no setting): from the space between the
+  spots, and bigger (up to 1.5 times) on a coarse mega tree, so each lights about 12 pixels. A decoration whose spot
+  covers fewer than about 12 pixels is lit as one solid patch of its colour (no white shine, stripes or ribbon), so it keeps its colour.
 - **Baubles** (30), **each phone waits** between baubles, **show the tree for** after each new one.
 - **Show the decorated tree all the time** (off: the show's sequence plays between baubles).
 - **When the tree is full**: a party on the lights, then it starts again.
@@ -63,7 +65,8 @@ positions for the model, the app uses its grid instead (`grid` lease), as before
   the tree's colour** (on): they tap the tree on the phone and pick one of 8 colours.
 - **🎨 Colours for the LEDs**: the colour test, **gamma** (2.2), **the tree's dim level** (6 % of light), **red, green,
   blue** (100 % each). See "Colours and gamma" below.
-- **Frames per second** and **brightness**.
+- **Frame rate, brightness and who can use it** are set in the player: the frame rate under Options → Defaults for
+  apps, the model's own brightness, and the instance's exposure on the Apps card (public, unlisted or local).
 
 ## Use
 
@@ -107,7 +110,7 @@ So every colour sent goes through `colour.mjs` (the same as in Decorate the tree
 2. Dimming **in linear light**: the tree's dim level, the effects and the white shine multiply the light, so a dim
    colour stays the same colour. The dim level is in % of light: 6 % (the default) gives #1e9e3c → 0, 5, 1: green, not cyan.
 3. **Balance** per channel (R/G/B %): LEDs often look green or blue at full white; lower that channel.
-4. × 255, rounded. The app's brightness setting multiplies the result (light again).
+4. × 255, rounded. The model's own brightness, set in the player, applies after that.
 
 This applies to the decorations, the tree's colour, the star, the tree, trunk and star drawn on a matrix, the party and
 the stripes.
@@ -139,8 +142,8 @@ the left of the phone lights up on their left. Set it once on the settings page,
    2 s where the middle of their drawing is, so they can find their side on the real tree.
 
 **The top of a round tree**: there is no fixed part kept for the star. A spot may be as high as the tree is still
-0.9 decoration radii from its trunk, so a decoration there never wraps round the tree; a bigger **size** keeps the spots
-lower. On the phone the part above the highest spot is shaded ("the star’s place"). In the 180° view the spots reach
+0.9 decoration radii from its trunk, so a decoration there never wraps round the tree; bigger decorations (a tree with fewer pixels) keep the
+spots lower. On the phone the part above the highest spot is shaded ("the star’s place"). In the 180° view the spots reach
 0.3 turn each way from the front, a little past the sides, so the sides of the tree are decorated too.
 
 Changing the front or the 180°/360° choice places the spots again (the decorations hung so far stay on the same spot
@@ -162,7 +165,7 @@ numbers). A matrix or a flat model is not changed by any of this.
   had undone it, giving "Could not light …: overlay: mode must be 'exclusive' or 'layer'"). A model another app is
   using is refused with that app's name.
 
-- **Version 13:** ready for the theme packs (New Year, wedding, baptism, Easter, Halloween, Thanksgiving): a `theme.mjs` next to the app (empty here, so this Christmas app looks and plays exactly as before) and the small pictures of `sprites.mjs`. The packs are made from this app by `_themes/make_pack.py`.
+- **Version 13:** ready for the theme packs (New Year, wedding, baptism, Easter, Halloween, Thanksgiving): a `theme.mjs` next to the app (empty here, so this Christmas app looks and plays exactly as before) and the small pictures of `sprites.mjs`.
 
 - **Version 2:** the Hang button stays off until the app answers (3 s at most), so a status arriving in between cannot let a phone send a second bauble.
 
@@ -214,3 +217,4 @@ numbers). A matrix or a flat model is not changed by any of this.
 - **Version 29:** The shared player and phone page are ready for the "here" heartbeat of the games that wait for players (nothing changes in how this app works).
 - **Version 30:** A model with a very big grid (a matrix or a custom model over 40,000 pixels) is shrunk to the pixel limit again: the limit had stopped working with the projector update, so such a model was drawn at full size, slowly.
 - **Version 31:** 🌐 a new setting, **Where visitors can use it** (under Access): both (as before), only phones on the show's Wi-Fi, or only through the show's page on the internet. Phones on the other one see a note saying where to open it, and what they send is not taken.
+- **Version 32:** Uses EZPlayer's apps framework: frame rate, brightness and exposure come from the player (the frame rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are ignored); the size of the decorations is worked out from the tree's own pixels (the **Size** setting is gone), and besides the matrices any model with enough pixels can be picked as the tree; the show's groups come from the player (`/api/ezp/overlays/targets?groups=1`) instead of the xLights layout file; the matrix and the model fields of the settings page use the player's model picker.

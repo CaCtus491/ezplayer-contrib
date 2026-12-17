@@ -2,22 +2,18 @@
 // This code is licensed under the Affero General Public License, version 3.0 or later.  Other licenses may be available from the copyright holders.
 
 /**
- * Finishes the built settings page of Decorate the tree 3.0 (config/index.html; build.mjs runs it as "afterBuild", also
+ * Finishes the built settings page of Decorate the tree 3.0 (config/index.html; the build step runs it as "afterBuild", also
  * on each theme pack's copy). The shared settings page has no field for these, so they are added here:
  *   - "front": the front of a round tree, turned in 15° steps while a white stripe shows it on the tree;
  *   - "ctest": the 🎨 colour test: bands of colour on the tree for 120 s; while it shows, the gamma, balance and dim
  *     inputs are tried live (the app uses them for the test only, until Save);
- *   - every model in the model picker, not only matrices (decorate-the-tree/_src/picker.mjs);
  *   - in a theme pack: the pack's decorations in "Decorations visitors can hang" and its tree colour as the default.
  * Both live parts write ONE private document, "calib" ({ deg, mirror, secs, test, gamma, balR, balG, balB, dim, n }),
  * which the app reads twice a second (multi.mjs, app.live) and acts on each new n. Running it twice changes nothing.
- *
- *   node ezplayer-apps/_tools/build.mjs ezplayer-apps/decorate-the-tree-3
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { anyModel } from '../../decorate-the-tree/_src/picker.mjs';   // every model in the picker, not only matrices
 
 const MARK = '// the live parts (decorate-the-tree-3)';
 
@@ -108,8 +104,8 @@ const FIELD = `      if (f.type === 'front') {
 
 export async function finish(dir) {
     const file = path.join(dir, 'config', 'index.html');
-    let s = anyModel(fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n'));
-    if (s.includes(MARK)) { fs.writeFileSync(file, s); return false; }
+    let s = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+    if (s.includes(MARK)) return false;
     const edits = [
         ['</style>', CSS],
         ['  let app;', CODE],

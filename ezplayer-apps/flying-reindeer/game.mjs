@@ -50,7 +50,7 @@ const WHITE = [255, 255, 255], GOLD = [255, 200, 60];
 // the season (theme.mjs; empty for Christmas): a colour from the theme (hex), or the Christmas one
 const tc = (k, def) => (typeof THEME[k] === 'string' && /^[0-9a-f]{6}$/i.test(THEME[k]) ? hexRgb(THEME[k]) : def);
 const TC = THEME.colors ?? {};
-const DEFAULTS = { ...SENSOR_DEFAULTS, target: '', fps: 30, brightness: 100, difficulty: 'normal', lives: 1, maxMinutes: 5, partySecs: 8, snow: true,
+const DEFAULTS = { ...SENSOR_DEFAULTS, target: '', difficulty: 'normal', lives: 1, maxMinutes: 5, partySecs: 8, snow: true,
     colorDeer: TC.colorDeer ?? '9c5a28', colorNose: TC.colorNose ?? 'ff1e1e', colorChimney: TC.colorChimney ?? 'c0392b', colorIce: TC.colorIce ?? '9fe6ff' };
 const ANTLER = tc('deco', [235, 190, 100]), HEAD = tc('head', null);
 const CAP = THEME.cap === 'none' ? null : tc('cap', WHITE), TIP = tc('tip', WHITE), LIT = tc('lit', [255, 210, 63]);
@@ -77,8 +77,6 @@ function cleanGame(raw) {
     const s = { ...DEFAULTS };
     if (!raw || typeof raw !== 'object') return s;
     if (typeof raw.target === 'string') s.target = raw.target.trim();
-    s.fps = num(raw.fps, 5, 30, s.fps);
-    s.brightness = num(raw.brightness, 10, 100, s.brightness);
     if (typeof raw.difficulty === 'string' && Object.hasOwn(LEVELS, raw.difficulty)) s.difficulty = raw.difficulty;
     const l = typeof raw.lives === 'number' || typeof raw.lives === 'string' ? Number(raw.lives) : NaN;
     if (l === 1 || l === 3) s.lives = l;

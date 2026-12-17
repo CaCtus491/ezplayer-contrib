@@ -12,7 +12,8 @@ types the amounts given in person on the settings page; visitors never type an a
 
 ## Install
 
-In the player (EZPlayer 0.7 or later), open the Apps tile and install from the contrib repository, or point it at
+In the player (EZPlayer with the apps framework, 0.7+ built-in games), open the Apps tile and install from the contrib
+repository, or point it at
 this folder (the one holding `ezapp.json`). The player creates an instance and gives it a token. Open the instance's
 settings page (the gear on the Apps tile) on the home network, so the models can be listed, pick the models and / or
 a matrix, and Save. Settings are saved to the instance's private `settings` document and re-read every few seconds.
@@ -75,7 +76,9 @@ moment, **📍 Where to give** (the host's plain text, never a link: a web addre
 - **When the meter shows**: every … minutes (5; 0 = all the time), for … seconds (30).
 - **Cheers**: on or off, the wait per phone (30 s), a cheer shows the meter, 📱 shake, 🧍 the body sensor, and the
   body sensor's address and area.
-- **How the matrix is seen**, brightness, **Where visitors can use it** (Access).
+- **How the matrix is seen**.
+- **Frame rate, brightness and who can use it** are set in the player: the frame rate under Options → Defaults for
+  apps, the model's own brightness, and the instance's exposure on the Apps card (public, unlisted or local).
 
 ## How it is built
 
@@ -101,3 +104,8 @@ The page sends `cheer` with `how`: `tap` or `shake`. Nothing else.
 - **Version 1:** the first version: a goal meter on the models and / or a matrix (tree, thermometer, hearts, stars,
   bar), the host's box for the amounts given, celebrations at each amount and milestone, a party at 100 %, showings
   every few minutes, and the phones' cheer (tap, shake, the body sensor).
+- **Version 2:** Uses EZPlayer's apps framework: frame rate, brightness and exposure come from the player (the frame
+  rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the
+  settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are
+  ignored); the show's groups come from the player (`/api/ezp/overlays/targets?groups=1`) instead of the xLights layout
+  file; the matrix and the model fields of the settings page use the player's model picker.

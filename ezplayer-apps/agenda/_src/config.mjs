@@ -2,7 +2,7 @@
 // This code is licensed under the Affero General Public License, version 3.0 or later.  Other licenses may be available from the copyright holders.
 
 /**
- * Agenda's settings page is its own page, not the generic one: run this AFTER _tools/build.mjs (which writes the
+ * Agenda's settings page is its own page, not the generic one: run this AFTER the build step (which writes the
  * generic config/index.html) to replace it with _src/agenda.html, filled in with
  *   - the app's name and icon (from ezapp.json, so a theme pack's own name shows),
  *   - the colours of theme.mjs (const THEME),

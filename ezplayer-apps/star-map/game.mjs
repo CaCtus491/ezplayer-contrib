@@ -51,7 +51,7 @@ const STAR_RGB = LOOK.starColors.map(rgb);
 // where the moon is, in the sky's own units: x and y from 0 to 1 across and down, r in heights of the sky
 export const MOON = { x: 0.86, y: 0.26, r: 0.17 };
 
-const DEFAULTS = { target: '', fps: 25, brightness: 100, title: LOOK.title, titleColor: LOOK.titleColor, invite: LOOK.invite,
+const DEFAULTS = { target: '', title: LOOK.title, titleColor: LOOK.titleColor, invite: LOOK.invite,
     showNew: true, everyMins: 5, moon: LOOK.moon !== 'none', drift: true, lines: true, tilt: true, badWords: '',
     waitSecs: 300, gap: 10, keepNights: 30, keep: 300, sky: 1 };
 
@@ -62,8 +62,6 @@ export function cleanSettings(raw) {
     // it is when settings already cleaned are cleaned again
     s.loaded = raw.loaded !== false;
     if (typeof raw.target === 'string') s.target = raw.target.trim().slice(0, 200);
-    s.fps = num(raw.fps, 5, 30, s.fps);
-    s.brightness = num(raw.brightness, 10, 100, s.brightness);
     if (typeof raw.title === 'string') s.title = plain(raw.title).replace(/\s+/g, ' ').trim().slice(0, 40);
     if (typeof raw.invite === 'string') s.invite = plain(raw.invite).replace(/\s+/g, ' ').trim().slice(0, 60);
     if (typeof raw.titleColor === 'string' && /^#?[0-9a-fA-F]{6}$/.test(raw.titleColor)) s.titleColor = raw.titleColor.replace('#', '').toLowerCase();

@@ -8,7 +8,8 @@ children: classes, families, two sides of the street.
 
 ## Install
 
-In the player, open the Apps tile and install from the contrib repository, or point it at this folder (the one
+In the player (EZPlayer with the apps framework, 0.7+ built-in games), open the Apps tile and install from the contrib
+repository, or point it at this folder (the one
 holding `ezapp.json`). Open the instance's settings page on the home network, pick the matrix and Save.
 
 ## How to play
@@ -42,7 +43,7 @@ computer off, the players are split into two teams.
 ## When someone wins
 
 Like the other games: a sound (built in or your own WAV), the words said out loud and/or written across the lights,
-and a machine for a few seconds (bubbles, fog, snow, lights…). The words for a win can use `{winner}` (the team's
+and the show inputs for the Show effects app (bubbles, fog, snow…). The words for a win can use `{winner}` (the team's
 name) and `{colour}`. When the computer wins, that counts as a loss.
 
 ## Configure
@@ -50,16 +51,18 @@ name) and `{colour}`. When the computer wins, that counts as a loss.
 - **Matrix**: any model at least 8 x 4.
 - **Team 1 and team 2**: their names (empty: their colour, e.g. "Red team") and colours.
 - **Seconds of pulling** (30), **how hard the rope is to move** (easy, normal, hard), **the computer** (off, easy,
-  normal, hard), **most players** (16), **seconds to join** (20), frames per second and brightness.
+  normal, hard), **most players** (16), **seconds to join** (20).
+- **Frame rate, brightness and who can use it** are set in the player: the frame rate under Options → Defaults for
+  apps, the model's own brightness, and the instance's exposure on the Apps card (public, unlisted or local).
 - **Body sensor (optional)**: its address (an ESP32 with an HLK-LD2450 radar, see body-sensor), the play area's width and
   distances, and whether it faces the players. If it stops answering, the phones no longer offer 🧍 Body and a phone
   asking for it is told to tap or shake.
-- **🎉 When someone wins or loses**: as in the other games (the fun README explains machines and DMX).
+- **🎉 When someone wins or loses**: as in the other games (machines: the Show effects app).
 
 ## How it is built
 
 Plain Node (22+), no dependencies: `game.mjs` (the teams, the rope, the drawing), `player.mjs` (the talking to the
-player, with the ending), `ending.mjs`, `audio.mjs` and `machine.mjs` (shared by every game), `sensor.mjs` (the body sensor, shared with the games that use it), `main.mjs`. The phones
+player, with the ending), `ending.mjs`, `audio.mjs` and `inputs.mjs` (shared by every game), `sensor.mjs` (the body sensor, shared with the games that use it), `main.mjs`. The phones
 send their taps in small batches four times a second; more than about 30 taps a second do not count.
 
 ## Changes
@@ -83,3 +86,4 @@ send their taps in small batches four times a second; more than about 30 taps a 
 - **Version 14:** 💓 a phone that opened a game and closed its page (or locked the phone) no longer keeps the game waiting: while the game waits for players, the page says "here" every 5 s, and a waiting player not heard from for 30 s is taken out as if they had pressed Leave (before, the game waited until the wait for a friend was over, up to 5 minutes).
 - **Version 15:** 🌐 a new setting, **Where visitors can use it** (under Access): both (as before), only phones on the show's Wi-Fi, or only through the show's page on the internet. Phones on the other one see a note saying where to open it, and what they send is not taken.
 - **Version 16:** 📱🧍 more ways to pull, picked on each phone (👆 Tap stays the default): **shake the phone** (how hard and how fast, capped at 8 pulls a second and under the same limits as taps), or, with a **body sensor** (new settings, as in Catch the presents), **move in front of the lights**: the left half of the play area pulls for team 1, the right half for team 2, each person's movement counts, capped.
+- **Version 17:** Uses EZPlayer's apps framework: frame rate, brightness and exposure come from the player (the frame rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are ignored); a waiting player whose page is closed is taken out when the player says the page is gone (the phones no longer say "here" every 5 s); the matrix and the model fields of the settings page use the player's model picker. 🫧 The machines (bubbles, fog, snow…) of the 🎉 ending moved to the new **Show effects** app: the game now posts EZPlayer show inputs `win`, `lose` and `end` (and `record` for a new best score) with the winner, their colour and the score; on the Apps card, map Show effects' inputs to them and its rules say which machine runs. 🔈 Sound no longer goes to a Raspberry Pi: another computer can play it as an EZPlayer listener of the audio bus. The old machine and Raspberry Pi settings are ignored.

@@ -32,7 +32,8 @@ bells, a dove of peace, a carnival mask and a harvest turkey.
 
 ## Install
 
-In the player, open the Apps tile and install from the contrib repository, or point it at this folder (the one
+In the player (EZPlayer with the apps framework, 0.7+ built-in games), open the Apps tile and install from the contrib
+repository, or point it at this folder (the one
 holding `ezapp.json`). The player creates an instance and gives it a token. Open the instance's settings page (the
 gear on the Apps tile) on the home network so the models can be listed, pick the matrix and Save. Settings are saved
 to the instance's private `settings` document and re-read between games.
@@ -52,8 +53,10 @@ to the instance's private `settings` document and re-read between games.
   **cooldown** (1 second), the **waiting line** (on), the **longest game** (5 minutes; a turn when taking turns), the
   **seconds of celebration** (10).
 - **📱 Tilting** and **🧍 the body sensor** as ways to play (both on); the colours of the hint and of the celebration.
-- **📽️ How the matrix is seen** (LED lights, a projector or a screen, or Auto), **🎉 When someone wins or loses**,
-  **🌐 Access**, and the **body sensor** section: as in the other games.
+- **📽️ How the matrix is seen** (LED lights, a projector or a screen, or Auto), **🎉 When someone wins or loses**
+  and the **body sensor** section: as in the other games.
+- **Frame rate, brightness and who can use it** are set in the player: the frame rate under Options → Defaults for
+  apps, the model's own brightness, and the instance's exposure on the Apps card (public, unlisted or local).
 
 ## Play
 
@@ -68,8 +71,8 @@ Tiles that can move have a light edge. **💡 Hint** makes the best next tile bl
 seconds; **👀 Peek** shows the finished picture for 3 seconds; **🔢 Numbers** writes each tile's number on the phone's
 board (tile 1 goes top left, then along the rows).
 
-- **Alone**: one phone plays, the others wait in the **line** (up to 12; a phone in line says it is still there every 5
-  seconds, else it loses its turn; when a game ends, the first in line starts by itself). A game ends when the picture
+- **Alone**: one phone plays, the others wait in the **line** (up to 12; a phone whose page is closed leaves the line within
+  about 20 seconds; when a game ends, the first in line starts by itself). A game ends when the picture
   is whole, when the longest game is over (time is up: a loss), or when the phone stops; nobody moving for 90 seconds
   ends it too.
 - **🏁 Race**: 2 to 4 phones get the **same shuffle**, each on its own part of the matrix: side by side, one over the
@@ -111,7 +114,8 @@ Plain Node (22+), no dependencies, the same parts as every ShowPlay game app:
 - `player.mjs`: the part that talks to the player (settings, the matrix, the phones' events, the overlay lease while a
   game is on, released between games, and the app's status);
 - `main.mjs` starts the two together; `page/` is the phones' page and `config/` the settings page (both built from
-  `_src/` by `_tools/build.mjs`); `theme.mjs`: everything that changes with the season (empty here: Christmas).
+  `_src/`); `theme.mjs`: everything that changes with the season (empty here: Christmas); `turns.mjs`: the waiting line (the same
+  in every app where phones take turns).
 
 **Hints.** On a 3 x 3 board the hint is the first move of a shortest solution, from IDA* guided by the Manhattan
 distance plus linear conflicts (the tests check every hint against a full table of all 181,440 boards: each one brings
@@ -136,7 +140,7 @@ in a lobby), `move` (`tile`: the tile's number from 0), `dir` (`up`, `down`, `le
 ## When someone wins or loses
 
 A section of the settings, **🎉 When someone wins or loses**, all off by default: a sound, the words said out loud or
-written across the lights, and a machine (bubbles, fog, snow…) for a few seconds; the same as in the other games (see
+written across the lights, and the show inputs for the Show effects app (bubbles, fog, snow…); the same as in the other games (see
 flying-reindeer's README). **In this game:** a picture made whole is a win (the first in a race, the fastest when taking
 turns, a team), with `{score}` the time; the best time of the night is a win with its own words; the time running out
 alone is a loss. Stopping (or nobody moving) does nothing.
@@ -146,8 +150,7 @@ alone is a loss. Stopping (or nobody moving) does nothing.
 Everything that changes with the season is in `theme.mjs` (empty here: Christmas). A pack names its own set of pictures
 from the library by key (`pictures`), may rename them (`picNames`), and sets the emoji, the words between games, the
 players' and the sparkles' colours and the ending's words; `theme.mjs`'s header lists every key and the pictures of the
-library. A pack should also give the settings fields `pictures` and `fixedPicture` the same list (make_pack's
-`fields`). The rules, settings and ways to play stay the same.
+library. A pack should also give the settings fields `pictures` and `fixedPicture` the same list. The rules, settings and ways to play stay the same.
 
 ## Changes
 
@@ -157,3 +160,9 @@ library. A pack should also give the settings fields `pictures` and `fixedPictur
   phones (side by side or taking turns), a team on one board; hints (IDA* on 3 x 3, weighted A* on bigger boards),
   peeks, numbers and borders; pictures picked by the phone from a gallery, at random, in turn or fixed; the projector or
   screen mode and the 🎉 ending; ways to play: 👆 tap, swipe and arrows, 📱 tilting the phone and 🧍 the body sensor.
+- **Version 2:** Uses EZPlayer's apps framework: frame rate, brightness and exposure come from the player (the frame
+  rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the
+  settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are
+  ignored); a phone in line whose page is closed leaves the line within about 20 s, the player tells the app, instead of
+  the page saying "still here" every 5 s (`turns.mjs`, the same in every app where phones take turns); the matrix and
+  the model fields of the settings page use the player's model picker. 🫧 The machines (bubbles, fog, snow…) of the 🎉 ending moved to the new **Show effects** app: the game now posts EZPlayer show inputs `win`, `lose` and `end` (and `record` for a new best score) with the winner, their colour and the score; on the Apps card, map Show effects' inputs to them and its rules say which machine runs. 🔈 Sound no longer goes to a Raspberry Pi: another computer can play it as an EZPlayer listener of the audio bus. The old machine and Raspberry Pi settings are ignored.

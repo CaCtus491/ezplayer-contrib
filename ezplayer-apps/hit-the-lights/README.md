@@ -9,7 +9,8 @@ moment gets shorter with every target. Look at the props, not at the phone: the 
 
 ## Install
 
-In the player, open the Apps tile and install from the contrib repository, or point it at this folder (the one
+In the player (EZPlayer with the apps framework, 0.7+ built-in games), open the Apps tile and install from the contrib
+repository, or point it at this folder (the one
 holding `ezapp.json`). Open the instance's settings page (the gear on the Apps tile) on the home network so the models
 and groups can be listed, add the props and Save. Settings are saved to the instance's private `settings` document and
 re-read between games.
@@ -21,8 +22,7 @@ Plain Node (22+), no dependencies.
   player's API;
 - `props-player.mjs`: the part that talks to the player. It is `player.mjs` (the games' clock, phones, ending,
   statistics) joined with the way the props apps (`props/`, `play-the-lights/`, `multi.mjs`) light models: it reads
-  the show's groups from `xlights_rgbeffects.xml` (and writes them to the private `groups` document for the settings
-  page's model picker), finds each model's pixels (`models.mjs`, the same file as in the props apps), and while a game is
+  the show's groups from the player (`/api/ezp/overlays/targets?groups=1`, as the settings page does), finds each model's pixels (`models.mjs`, the same file as in the props apps), and while a game is
   on holds an exclusive overlay lease on every model of the game's props, each filled with one colour (black between
   targets). With a matrix chosen it also holds a lease on the matrix for the score. All leases are closed between games
   (and while a duel waits for its second phone), so the props go back to the sequence;
@@ -50,7 +50,9 @@ Plain Node (22+), no dependencies.
   the width of the play area, where it starts and ends (metres from the sensor) and whether the sensor faces the players
   (on: their left is its right), the same fields as in Catch the presents. Empty: no sensor, the phones play with the
   buttons only.
-- **Brightness** and the **🎉 When someone wins or loses** section.
+- The **🎉 When someone wins or loses** section.
+- **Frame rate, brightness and who can use it** are set in the player: the frame rate under Options → Defaults for
+  apps, the model's own brightness, and the instance's exposure on the Apps card (public, unlisted or local).
 
 ## Play
 
@@ -97,21 +99,19 @@ A section of the settings, **🎉 When someone wins or loses**, all off by defau
 
 - **🔊 Sound:** built in (a short fanfare for a win, a sad "wah wah wah waaah" for a loss, made by the app, no files
   needed) or your own WAV files (one for a win, one for a loss, on the player computer). Volume, and where it plays:
-  the show's speakers through EZPlayer (at once, or mixed with the show's music), the computer's own speaker, or a
-  Raspberry Pi on the network running the ShowPlay speaker (`pi-speaker/`: its IP address and key).
+  the show's speakers through EZPlayer (at once, or mixed with the show's music), or the computer's own speaker. Another
+  computer can play the sound too, as an EZPlayer listener of that audio bus.
 - **🗣️ Say the words out loud:** after the sound, the computer's own voice says the words (Windows and macOS have
   voices; on Linux or a Raspberry Pi install `espeak-ng`). **Voice language** picks a voice of that language when the
   computer has one (`en` by default; `pt` for Portuguese, for example Windows' "Helia" voice). No voice: only the sound.
 - **🔤 Write the words across the lights:** the words scroll once over the end of the game, on a darker picture.
 - **The words** can use `{winner}` (the player's name, or "The computer"), `{colour}` (the winner's colour as a word:
   Red, Blue…) and `{score}`. Write them in any language.
-- **🫧 A machine** for a few seconds (bubbles, fog, snow, its lights…), reached in the same five ways as 🌨️ snow on
-  request in the fun app (a web address, or DMX through EZPlayer, DDP, Art-Net or E1.31; its README explains each way,
-  with wiring and safety): the DMX channels and seconds for a win, and for a loss (empty: the machine stays off; for
-  example only a red light), and a rest between two runs. With a web address the machine runs for a win, and for a loss
-  only when ticked.
+- **🫧 Machines** (bubbles, fog, snow, their lights…) are the **Show effects** app's. Whatever is ticked here, the
+  game posts EZPlayer show inputs: `win`, `lose` and `end` (and `record` for a new best score), with the winner, their
+  colour and the score. On the Apps card, map them to Show effects' inputs; its rules say which machine runs.
 
-Every part works on its own: only the sound, only the words, only the machine, or everything.
+Every part works on its own: only the sound, only the words, or everything.
 
 **In this game:** alone, a new best score (since the app started) is a record; playing until the time is up is a win;
 running out of misses is a loss. In a duel the winner wins (a draw does nothing). Stopping or leaving does nothing.
@@ -121,3 +121,9 @@ running out of misses is a loss. In a duel the winner wins (a draw does nothing)
 - **Version 1:** first version: 3 to 12 props with their colours, targets that get shorter, misses, bad targets, duels,
   an optional matrix for the score, the ending, and 🧍 run to the prop with the body sensor (props as zones across the
   play area).
+- **Version 2:** Uses EZPlayer's apps framework: frame rate, brightness and exposure come from the player (the frame
+  rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the
+  settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are
+  ignored); a waiting player whose page is closed is taken out when the player says the page is gone (the phones no
+  longer say "here" every 5 s); the show's groups come from the player (`/api/ezp/overlays/targets?groups=1`) instead of
+  the xLights layout file; the matrix and the model fields of the settings page use the player's model picker. 🫧 The machines (bubbles, fog, snow…) of the 🎉 ending moved to the new **Show effects** app: the game now posts EZPlayer show inputs `win`, `lose` and `end` (and `record` for a new best score) with the winner, their colour and the score; on the Apps card, map Show effects' inputs to them and its rules say which machine runs. 🔈 Sound no longer goes to a Raspberry Pi: another computer can play it as an EZPlayer listener of the audio bus. The old machine and Raspberry Pi settings are ignored.

@@ -32,7 +32,7 @@
 
 <h2>The board</h2>
 <label for="target">Matrix (any model at least 6 x 6 pixels; the board is the largest square that fits, centred)</label>
-<select id="target"><option value="">Loading models...</option></select>
+<div id="target"></div>
 <p class="hint" id="targetsNote"></p>
 <div class="row3">
   <div><label for="colorX">X colour</label><input type="color" id="colorX" value="#ff2a2a"></div>
@@ -40,8 +40,6 @@
   <div><label for="colorGrid">Grid colour</label><input type="color" id="colorGrid" value="#ffffff"></div>
 </div>
 <div class="row">
-  <div style="display:none"><label for="fps">Frames per second (5 to 30)</label><input id="fps" type="number" min="5" max="30" step="1" value="15"></div>
-  <div><label for="brightness">Brightness (%)</label><input id="brightness" type="number" min="10" max="100" step="5" value="100"></div>
   <div><label for="display">📽️ How the matrix is seen</label><select id="display"><option value="auto">Auto: a projector or screen when EZPlayer's Virtual Matrix shows it, else LED lights</option><option value="lights">LED lights</option><option value="screen">A projector or a screen (TV, monitor, LED panel software)</option></select>
     <p class="hint">To show it on a projector or a TV: in EZPlayer open Settings, Virtual Matrix, Add output, pick this matrix, Show: Full screen on the projector's display (HDMI), and Smooth for a wall. On a projector or a screen the app draws with more pixels and smooth letters instead of the square blocks that suit LEDs. Taken at the next game.</p></div>
 </div>
@@ -72,7 +70,7 @@
 </style>
 <script>
   // 🎉 When someone wins or loses: the same fields as in the other ShowPlay games (built from ending.mjs's endFields)
-  const END_FIELDS = [{"section": "🎉 When someone wins or loses"}, {"id": "endWin", "type": "check", "text": "🏆 When someone wins", "default": true}, {"id": "endLose", "type": "check", "text": "😢 When someone loses (or the computer wins)", "default": true}, {"id": "endSound", "type": "select", "label": "🔊 Sound", "options": [["off", "Off"], ["built", "Built in: a fanfare for a win, a \"wah wah\" for a loss"], ["files", "My own WAV files"]], "default": "off"}, {"id": "endVolume", "type": "number", "label": "Volume (5 to 100)", "min": 5, "max": 100, "default": 80}, {"id": "endBus", "type": "select", "label": "Where it plays", "options": [["immediate", "The show's speakers (EZPlayer)"], ["main", "Mixed with the show's music (EZPlayer)"], ["local", "This computer's speaker"], ["pi", "A Raspberry Pi on the network (ShowPlay speaker)"]], "default": "immediate", "end": true}, {"id": "endPi", "type": "text", "label": "Raspberry Pi: its IP address (add :port if not 8765)", "default": "", "placeholder": "192.168.1.70"}, {"id": "endPiKey", "type": "text", "label": "Raspberry Pi: its key (only if you set one)", "default": "", "end": true}, {"id": "endWinWav", "type": "text", "label": "My own sound for a win (a WAV file on this computer)", "default": "", "placeholder": "C:\\Sounds\\win.wav"}, {"id": "endLoseWav", "type": "text", "label": "My own sound for a loss", "default": "", "placeholder": "C:\\Sounds\\lose.wav", "end": true}, {"id": "endVoice", "type": "check", "text": "🗣️ Say the words out loud (the computer's own voice, after the sound)", "default": false}, {"id": "endVoiceLang", "type": "text", "label": "Voice language (en, pt, es…; the computer must have that voice)", "default": "en", "placeholder": "en"}, {"id": "endBanner", "type": "check", "text": "🔤 Write the words across the lights", "default": false}, {"id": "endWinText", "type": "text", "label": "Words for a win: {winner}, {colour}, {score}", "default": "{winner} wins!"}, {"id": "endLoseText", "type": "text", "label": "Words for a loss", "default": "The computer wins!", "end": true}, {"id": "endMachine", "type": "check", "text": "🫧 A machine for a few seconds (bubbles, fog, snow, lights…)", "default": false}, {"id": "endHow", "type": "select", "label": "How the app reaches the machine", "options": [["url", "Web address (smart plug, relay, Shelly, Tasmota)"], ["ezp", "DMX through EZPlayer (a model in the layout)"], ["ddp", "DMX by DDP (WLED or a board with a DMX output)"], ["artnet", "DMX by Art-Net (a DMX node)"], ["e131", "DMX by E1.31 / sACN (a DMX node)"]], "default": "url", "end": true}, {"id": "endOnUrl", "type": "text", "label": "Web address: for on", "default": "", "placeholder": "http://192.168.1.50/relay/0?turn=on"}, {"id": "endOffUrl", "type": "text", "label": "Web address: for off", "default": "", "placeholder": "http://192.168.1.50/relay/0?turn=off"}, {"id": "endLoseUrl", "type": "check", "text": "Web address: also when someone loses", "default": false, "end": true}, {"id": "endHost", "type": "text", "label": "DMX by DDP / Art-Net / E1.31: the board's IP address", "default": "", "placeholder": "192.168.1.60"}, {"id": "endUniverse", "type": "number", "label": "Art-Net / E1.31: universe", "min": 0, "max": 63999, "default": 1, "end": true}, {"id": "endModel", "type": "text", "label": "DMX through EZPlayer: the model", "default": "", "placeholder": "BubbleMachine", "end": true}, {"id": "endWinCh", "type": "text", "label": "DMX for a win: channel=value (e.g. 1=255, 2=180, 3=220, 5=255, 9=255)", "default": "1=255"}, {"id": "endWinSecs", "type": "number", "label": "Seconds for a win", "min": 1, "max": 60, "default": 5}, {"id": "endLoseCh", "type": "text", "label": "DMX for a loss (empty: the machine stays off; e.g. only a red light 5=255, 6=255)", "default": ""}, {"id": "endLoseSecs", "type": "number", "label": "Seconds for a loss", "min": 1, "max": 60, "default": 3}, {"id": "endGap", "type": "number", "label": "The machine rests between two (seconds)", "min": 0, "max": 600, "default": 20, "end": true, "hint": "Every other DMX channel is 0, and all go back to 0 at the end. The fun README explains each way of reaching a machine, and DMX channels."}];
+  const END_FIELDS = [{"section": "🎉 When someone wins or loses"}, {"id": "endWin", "type": "check", "text": "🏆 When someone wins", "default": true}, {"id": "endLose", "type": "check", "text": "😢 When someone loses (or the computer wins)", "default": true}, {"id": "endSound", "type": "select", "label": "🔊 Sound", "options": [["off", "Off"], ["built", "Built in: a fanfare for a win, a \"wah wah\" for a loss"], ["files", "My own WAV files"]], "default": "off"}, {"id": "endVolume", "type": "number", "label": "Volume (5 to 100)", "min": 5, "max": 100, "default": 80}, {"id": "endBus", "type": "select", "label": "Where it plays", "options": [["immediate", "The show's speakers (EZPlayer)"], ["main", "Mixed with the show's music (EZPlayer)"], ["local", "This computer's speaker"]], "default": "immediate", "end": true}, {"id": "endWinWav", "type": "text", "label": "My own sound for a win (a WAV file on this computer)", "default": "", "placeholder": "C:\\Sounds\\win.wav"}, {"id": "endLoseWav", "type": "text", "label": "My own sound for a loss", "default": "", "placeholder": "C:\\Sounds\\lose.wav", "end": true}, {"id": "endVoice", "type": "check", "text": "🗣️ Say the words out loud (the computer's own voice, after the sound)", "default": false}, {"id": "endVoiceLang", "type": "text", "label": "Voice language (en, pt, es…; the computer must have that voice)", "default": "en", "placeholder": "en"}, {"id": "endBanner", "type": "check", "text": "🔤 Write the words across the lights", "default": false}, {"id": "endWinText", "type": "text", "label": "Words for a win: {winner}, {colour}, {score}", "default": "{winner} wins!"}, {"id": "endLoseText", "type": "text", "label": "Words for a loss", "default": "The computer wins!", "end": true, "hint": "Machines (bubbles, fog, snow…) are in the Show effects app: map this game's inputs (win, lose, end) to it on the Apps card. To hear the sound on another computer, play an EZPlayer audio bus there."}];
   (() => {
     const box = document.getElementById('endBox');
     for (const f of END_FIELDS) {
@@ -105,11 +103,6 @@
   }
 </script>
 
-<h2>🌐 Access</h2>
-<label for="access">🌐 Where visitors can use it</label>
-<select id="access"><option value="both">Both: on the show&#39;s Wi-Fi and through the show&#39;s page on the internet</option><option value="lan">🏠 Only on the show&#39;s Wi-Fi (phones on the same network as the player)</option><option value="cloud">🌍 Only through the show&#39;s page on the internet (the cloud)</option></select>
-<p class="hint">Phones opening it from the other place see a note saying where to open it, and what they send is not taken. Taken within a few seconds.</p>
-
 <button id="save" disabled>Save</button><span id="note"></span>
 
 <details>
@@ -121,48 +114,43 @@
   const el = (id) => document.getElementById(id);
   let app;
 
+  let targetPick = null, savedTarget = '';
   async function loadTargets(current) {
-    if (app.apiBase === null) {
-      el('target').replaceChildren(new Option(current || 'Open this page on the home network to pick a matrix', current || ''));
-      el('target').disabled = true;
-      el('targetsNote').textContent = 'The list of models is only available on the home network; the other settings can still be saved.';
-      return;
+    savedTarget = current;
+    if (app.apiBase === null) el('targetsNote').textContent = 'The list of models is only available on the home network; the other settings can still be saved.';
+    // the player's picker lists the models; detail=submodels also gives each model's render buffer, so a custom model drawn
+    // as a grid (a garage door, a panel) can be picked too: when its pixels fill at least half of its buffer (a star or an
+    // outline has a buffer too, but is no matrix)
+    const shapes = new Map();
+    if (app.apiBase !== null) {
+      try {
+        const res = await fetch(`${app.apiBase}/api/ezp/overlays/targets?detail=submodels`);
+        if (res.ok) for (const t of (await res.json()).targets || []) if (!t.subModel && t.model && !shapes.has(t.model)) shapes.set(t.model, t);
+      } catch (e) { /* the picker says what went wrong */ }
     }
-    // detail=submodels also gives each model's render buffer, so a custom model drawn as a grid (a garage door, a panel)
-    // can be picked too: when its pixels fill at least half of its buffer (a star or an outline has a buffer too, but is no matrix)
-    const res = await fetch(`${app.apiBase}/api/ezp/overlays/targets?detail=submodels`);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const { targets = [] } = await res.json();
-    const whole = targets.filter((t) => !t.subModel && t.model && (t.target ?? t.model) === t.model);
-    const dense = (t) => t.width || (t.buffer && t.nodeCount >= 0.5 * t.buffer.width * t.buffer.height);
-    const seen = new Set();
-    const rows = whole.filter((t) => dense(t) && !seen.has(t.model) && seen.add(t.model))
-      .map((t) => ({ name: t.model, width: t.width ?? t.buffer?.width, height: t.height ?? t.buffer?.height }))
-      .filter((t) => t.width >= 6 && t.height >= 6)
-      .map((t) => ({ name: t.name, label: `${t.name} (${t.width} x ${t.height})` }))
-      .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
-    const sel = el('target');
-    sel.replaceChildren(new Option('Pick a matrix...', ''));
-    for (const r of rows) sel.append(new Option(r.label, r.name));
-    if (current && !rows.some((r) => r.name === current)) sel.append(new Option(`${current} (not in this layout)`, current));
-    sel.value = current || '';
-    if (!rows.length) el('targetsNote').textContent = 'No matrix found: the show has no model at least 6 x 6 pixels.';
+    const fits = (t) => {
+      if (t.subModel) return false;
+      const s = shapes.get(t.model) || t;
+      const w = s.width || (s.buffer && s.nodeCount >= 0.5 * s.buffer.width * s.buffer.height ? s.buffer.width : 0), h = s.width ? s.height : s.buffer?.height;
+      return w >= 6 && h >= 6;
+    };
+    targetPick = EZApp.modelPicker(el('target'), { value: current, placeholder: 'Search the matrices', filter: fits });
+    if (shapes.size && ![...shapes.values()].some(fits)) el('targetsNote').textContent = 'No matrix found: the show has no model at least 6 x 6 pixels.';
   }
 
   function fill(s) {
     if (['auto', 'lights', 'screen'].includes(s.display)) el('display').value = s.display;
     for (const k of ['colorX', 'colorO', 'colorGrid']) if (typeof s[k] === 'string' && /^#?[0-9a-fA-F]{6}$/.test(s[k])) el(k).value = '#' + s[k].replace('#', '');
-    for (const k of ['fps', 'brightness', 'turnSecs', 'waitSecs', 'partySecs']) if (typeof s[k] === 'number') el(k).value = s[k];
+    for (const k of ['turnSecs', 'waitSecs', 'partySecs']) if (typeof s[k] === 'number') el(k).value = s[k];
     // cpu, friend and levels are retired (visitors choose on the phone): their hidden boxes keep the defaults, all ticked
   }
 
   function gather() {
     const num = (id, lo, hi) => { const v = Math.round(Math.min(hi, Math.max(lo, Number(el(id).value) || lo))); el(id).value = v; return v; };
     return {
-      target: el('target').value,
+      target: targetPick ? targetPick.value : savedTarget,
       display: el('display').value,
       colorX: el('colorX').value.slice(1), colorO: el('colorO').value.slice(1), colorGrid: el('colorGrid').value.slice(1),
-      fps: num('fps', 5, 30), brightness: num('brightness', 10, 100),
       cpu: el('cpu').checked, friend: el('friend').checked,
       levels: [...document.querySelectorAll('.level:checked')].map((c) => c.value),
       turnSecs: num('turnSecs', 10, 120), waitSecs: num('waitSecs', 15, 300), partySecs: num('partySecs', 3, 30),
@@ -176,13 +164,13 @@
     let settings = null;
     try { settings = await app.get('private', 'settings'); } catch (e) { /* not readable here; the form keeps its defaults */ }
     if (!settings || typeof settings !== 'object' || Array.isArray(settings)) settings = {};   // not a settings document: the defaults
-    fill(settings); endFill(settings); el('access').value = ['lan', 'cloud'].includes(settings.access) ? settings.access : 'both';
+    fill(settings); endFill(settings);
     try { await loadTargets(typeof settings.target === 'string' ? settings.target : ''); } catch (e) { el('note').textContent = `Could not list models: ${e.message}`; }
     el('save').disabled = false;
   }
 
   el('save').addEventListener('click', async () => {
-    const body = Object.assign(gather(), endGather(), { access: el('access').value });
+    const body = Object.assign(gather(), endGather());
     if (!body.target) { el('note').textContent = 'Pick a matrix first.'; return; }
     el('save').disabled = true;
     try {
@@ -194,10 +182,16 @@
     el('save').disabled = false;
   });
 
-  // The player serves the SDK next to every app page, on the LAN and through the cloud.
+  // The player serves the SDK and the model picker next to every app page, on the LAN and through the cloud.
   const sdk = document.createElement('script');
   sdk.src = '_sdk.js';
-  sdk.onload = init;
+  sdk.onload = () => {   // and the model picker, which needs the SDK first
+    const pick = document.createElement('script');
+    pick.src = '_picker.js';
+    pick.onload = init;
+    pick.onerror = () => { el('note').textContent = 'Could not load the model picker.'; };
+    document.head.appendChild(pick);
+  };
   sdk.onerror = () => { el('note').textContent = 'Could not load the app SDK.'; };
   document.head.appendChild(sdk);
 </script>

@@ -23,15 +23,13 @@ const LEVELS = {
 };
 const PRESENT_COLS = [[255, 40, 40], [40, 120, 255], [60, 220, 90], [255, 95, 200], [160, 90, 255], [255, 140, 26], [60, 240, 255]];
 const GOLD = [255, 200, 60];
-const DEFAULTS = { ...SENSOR_DEFAULTS, target: '', fps: 30, brightness: 100, level: 'normal', secs: 60, coal: true, stars: true, friend: true, waitSecs: 60,
+const DEFAULTS = { ...SENSOR_DEFAULTS, target: '', level: 'normal', secs: 60, coal: true, stars: true, friend: true, waitSecs: 60,
     partySecs: 6, snow: true, color1: 'ff3c3c', color2: '3c8cff' };
 
 function cleanGame(raw) {
     const s = { ...DEFAULTS };
     if (!raw || typeof raw !== 'object') return s;
     if (typeof raw.target === 'string') s.target = raw.target.trim();
-    s.fps = num(raw.fps, 5, 30, s.fps);
-    s.brightness = num(raw.brightness, 10, 100, s.brightness);
     if (typeof raw.level === 'string' && Object.hasOwn(LEVELS, raw.level)) s.level = raw.level;
     s.secs = num(raw.secs, 20, 300, s.secs);
     for (const k of ['coal', 'stars', 'friend', 'snow']) if (typeof raw[k] === 'boolean') s[k] = raw[k];

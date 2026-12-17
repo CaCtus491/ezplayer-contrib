@@ -31,7 +31,7 @@ export const LOOK = {
     win: THEME.win ?? 'ffd23f',
     sparkle: THEME.sparkle ?? ['ffffff', 'ffd23f', 'ff2a2a', '39d353'],
 };
-const DEFAULTS = { target: '', fps: 30, brightness: 100, entries: 'both', names: '', numFrom: 1, numTo: 100, open: true, maxVisitors: 300,
+const DEFAULTS = { target: '', entries: 'both', names: '', numFrom: 1, numTo: 100, open: true, maxVisitors: 300,
     badWords: '', perDraw: 1, removeWinners: true, suspense: 6, showSecs: 8, title: '', ownColours: false, nameColor: 'ffffff', winColor: LOOK.win,
     sparkle: true };
 
@@ -39,8 +39,6 @@ function cleanGame(raw) {
     const s = { ...DEFAULTS };
     if (!raw || typeof raw !== 'object') return s;
     if (typeof raw.target === 'string') s.target = raw.target.trim();
-    s.fps = num(raw.fps, 5, 30, s.fps);
-    s.brightness = num(raw.brightness, 10, 100, s.brightness);
     if (ENTRIES.includes(raw.entries)) s.entries = raw.entries;
     if (typeof raw.names === 'string') s.names = raw.names.slice(0, 40000);
     s.numFrom = num(raw.numFrom, 0, 99999, s.numFrom);

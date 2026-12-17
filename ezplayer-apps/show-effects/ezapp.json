@@ -1,0 +1,21 @@
+{
+    "id": "show-effects",
+    "name": "Show effects",
+    "version": "1",
+    "description": "The show's machines (bubbles, fog, snow, their lights) started by other apps' show inputs: a win in a game, a visitor asking for snow, a button",
+    "icon": "🫧",
+    "runtime": "node",
+    "start": ["main.mjs"],
+    "page": "page/",
+    "config": "config/",
+    "inputs": [
+        { "name": "win", "kind": "object" },
+        { "name": "lose", "kind": "object" },
+        { "name": "record", "kind": "object" },
+        { "name": "end", "kind": "object" },
+        { "name": "snow", "kind": "object" },
+        { "name": "trigger", "kind": "event" }
+    ],
+    "platforms": ["win32", "darwin", "linux"],
+    "events": { "perMinute": 600, "perClientPerSecond": 5 }
+}

@@ -10,51 +10,39 @@
  * the app's status for every phone to draw (players and anyone watching). Between games the lease is released so
  * the show has its lights back.
  *
- * The rules and the drawing are in game.mjs; this file only talks to the player.
- * Environment (set by the player): EZP_API_URL, EZP_APP_INSTANCE, EZP_APP_TOKEN.
- * Settings come from the instance's private data key "settings".
+ * The rules and the drawing are in game.mjs; this file only talks to the player, through the player's app library
+ * (EZP_APP_LIB): the settings (the instance's private data key "settings"), the events and who is there, the lease
+ * (exclusive, blend replace, with the app token), the status. The frame rate is the player's (its defaults for apps).
  */
 
-import { accessOk } from './access.mjs';   // the "Access" setting: events from a network the host closed are dropped
+import { pathToFileURL } from 'node:url';
 import { retire } from './retired.mjs';
 import { Game, cleanSettings, render } from './game.mjs';
 import { Ending } from './ending.mjs';
 import { statsReporter } from './stats.mjs';
 import { withDisplay, gridMax } from './screen.mjs';
 
-const base = (process.env.EZP_API_URL ?? 'http://127.0.0.1:3000').replace(/\/$/, '');
-const instance = process.env.EZP_APP_INSTANCE;
-const token = process.env.EZP_APP_TOKEN;
-if (!instance || !token) {
-    console.error('EZP_APP_INSTANCE and EZP_APP_TOKEN must be set (this program is started by the player)');
+if (!process.env.EZP_APP_LIB) {
+    console.error('EZP_APP_LIB is not set: this app is started by EZPlayer, which gives it its app library');
     process.exit(1);
 }
+const lib = await import(pathToFileURL(process.env.EZP_APP_LIB).href);
+const settingsDoc = lib.settings((raw) => cleanSettings(withDisplay(retire(raw))));
 
-const authHeaders = { 'x-ezp-app-token': token };
-const jsonHeaders = { ...authHeaders, 'content-type': 'application/json' };
-const appUrl = (path) => `${base}/api/ezp/apps/${encodeURIComponent(instance)}${path}`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const within = (ms) => AbortSignal.timeout(ms);   // no request to the player may hang the app
+// no request to the player may hang the app (the wait never keeps the app running)
+const within = (p, ms, late) => Promise.race([p, new Promise((r) => setTimeout(r, ms, late).unref())]);
 const MAX_GRID_PIXELS = 40000;
 const NOTICE_MS = 5000;
 const IDLE_MS = 250;
 
 // ---- Player API: settings, targets, leases, status ----
 
-async function findTarget(name) {
-    const res = await fetch(`${base}/api/ezp/overlays/targets?model=${encodeURIComponent(name)}&detail=submodels`, { signal: within(5000) });
-    if (!res.ok) throw new Error(`targets: HTTP ${res.status}`);
-    const { targets = [] } = await res.json();
-    return targets.find((t) => (t.target ?? t.model) === name) ?? null;
-}
-
 async function loadConfig() {
-    const res = await fetch(appUrl('/data/private/settings'), { headers: authHeaders, signal: within(5000) });
-    if (res.status === 404) return { error: 'Not set up yet: open the app settings and pick a matrix.' };
-    if (!res.ok) throw new Error(`settings: HTTP ${res.status}`);
-    const settings = cleanSettings(withDisplay(retire(await res.json().catch(() => null))));
-    if (!settings.target) return { error: 'Not set up yet: no matrix chosen in the app settings.' };
-    const t = await findTarget(settings.target);
+    const settings = await settingsDoc.refresh();   // the player's defaults (the frame rate) are read again with them
+    if (settingsDoc.error) return { error: settingsDoc.error };
+    if (!settings.target) return { error: 'Not set up yet: open the app settings and pick a matrix.' };
+    const t = await lib.target(settings.target);
     if (!t) return { error: `"${settings.target}" is not in the show any more; check the app settings.` };
     // a matrix model has a grid; a custom model drawn as a grid (a garage door, a panel) has only a render buffer, and its
     // frames go through that buffer so the picture follows the layout (as the shared player.mjs, PR #41)
@@ -70,49 +58,27 @@ async function loadConfig() {
     return { settings, target: { name: t.target ?? t.model, width: w, height: h, format } };
 }
 
-async function openLease(body) {
+async function openLease(t) {
     // The app token puts the instance title on the lease, so a refused game names who has the matrix.
-    const res = await fetch(`${base}/api/ezp/overlays`, {
-        method: 'POST',
-        headers: jsonHeaders,
-        body: JSON.stringify({ ...body, mode: 'exclusive', blend: 'replace', ttlMs: 10_000 }),
-        signal: within(5000),
-    });
-    const opened = await res.json().catch(() => ({}));
-    if (!opened.ok || !opened.lease) throw new Error(opened.error ?? `HTTP ${res.status}`);
-    return { ...opened.lease, payload: new Uint8Array(opened.lease.frameBytes), seq: 1 };
+    const l = await within(lib.lease({ target: t.name, format: t.format ?? 'grid', width: t.width, height: t.height, name: 'tic-tac-toe', ttlMs: 10_000 }), 8000, null);
+    if (!l) throw new Error('the player did not answer');
+    return l;
 }
 
 async function closeLease(lease) {
-    if (!lease) return;
-    await fetch(`${base}/api/ezp/overlays/${lease.id}?token=${lease.token}`, { method: 'DELETE', signal: within(3000) }).catch(() => undefined);
+    if (lease && !lease.lost) await within(lease.close(), 3000);
 }
 
 /** -> true when the player took the frame */
-function putFrame(lease) {
-    return fetch(`${base}/api/ezp/overlays/${lease.id}/frame?token=${lease.token}&seq=${lease.seq++}`, {
-        method: 'PUT',
-        headers: { 'content-type': 'application/octet-stream' },
-        body: lease.payload,
-        signal: within(3000),
-    }).then((r) => r.ok, () => false);
-}
+const putFrame = (lease) => within(lease.send(), 3000, false);
 
-async function publishStatus(status) {
-    await fetch(appUrl('/status'), { method: 'PUT', headers: jsonHeaders, body: JSON.stringify(status), signal: within(3000) }).catch(() => undefined);
-}
+const publishStatus = (status) => within(lib.publishStatus(status, { minIntervalMs: 0, heartbeatMs: 0 }), 3000);
 
 // ---- Main ----
 
 async function main() {
     let quit = false;
-    const poll = new AbortController();
-    const stop = () => {
-        quit = true;
-        poll.abort();
-    };
-    process.on('SIGTERM', stop);
-    process.on('SIGINT', stop);
+    lib.onStop(() => { quit = true; });
 
     let config = null;
     let configError = 'Starting up';
@@ -121,31 +87,24 @@ async function main() {
     let lease = null, frameFails = 0, leaseFailedAt = 0;   // frames refused in a row; when opening the lease last failed
     let pending = null;              // { client, data } of a phone asking for a new game; the main loop opens it
     const notices = new Map();       // client -> { text, at }: why a request was refused, for that phone only
-    const startedAt = Date.now();
     const note = (client, text) => { if (client && text) notices.set(client, { text, at: Date.now() }); };
 
-    // v-heartbeat: a player waiting for a friend whose page has said nothing for AWAY_MS (closed, the phone locked) is
-    // taken out as if they had pressed Leave; the page says "here" every few seconds while it waits
-    const AWAY_MS = 30000;
-    const heard = new Map();
-    const awayCheck = (now) => {
-        if (game.phase !== 'waiting') return;
-        for (const p of [...game.players]) {
-            if (!p || typeof p.id !== 'string' || p.id === 'cpu') continue;
-            if (!heard.has(p.id)) { heard.set(p.id, now); continue; }
-            if (now - heard.get(p.id) > AWAY_MS) { heard.delete(p.id); game.quit(p.id, now); note(p.id, 'You were away, so you left the game.'); }
-        }
-        if (heard.size > 5000) for (const [k, t] of heard) if (now - t > 600000) heard.delete(k);
-    };
+    // a player waiting for a friend whose page has closed (the player says so: a page not heard from for a while is gone)
+    // is taken out as if they had pressed Leave
+    lib.presence.onLeave((who) => {
+        const id = who?.client;
+        if (game.phase !== 'waiting' || typeof id !== 'string' || id === 'cpu' || !game.players.some((p) => p && p.id === id)) return;
+        game.quit(id, Date.now()); note(id, 'You were away, so you left the game.');
+    });
+    void lib.presence.load();
 
     const handleEvent = (ev) => {
         const d = ev?.data;
         if (!d || typeof d !== 'object') return;
+        if (d.type === 'ezp.presence' || d.type === 'here') return;   // who is there (lib.presence); 'here' from an older page
         const client = typeof ev.client === 'string' && ev.client ? ev.client : null;
         if (!client) return;
         const now = Date.now();
-        heard.set(client, now);
-        if (d.type === 'here') return;   // a waiting phone saying it is still there
         if (d.type === 'new') {
             if (game.phase === 'waiting' || game.phase === 'playing') note(client, 'A game is already on. Wait for it to end.');
             else if (!pending) pending = { client, data: d };
@@ -155,29 +114,11 @@ async function main() {
         else if (d.type === 'quit') game.quit(client, now);
     };
 
-    const pollEvents = async () => {
-        let since = 0;
-        while (!quit) {
-            try {
-                const res = await fetch(appUrl(`/events?since=${since}&wait=30`), { headers: authHeaders, signal: poll.signal });
-                if (!res.ok) throw new Error(`events: HTTP ${res.status}`);
-                const { events = [] } = await res.json();
-                for (const ev of events) {
-                    since = Math.max(since, ev.id);
-                    if (ev.ts >= startedAt - 2000 && accessOk(ev)) handleEvent(ev);   // events queued before this process started are stale
-                }
-            } catch (e) {
-                if (quit) return;
-                console.log(`events: ${e.message}`);
-                await sleep(2000);
-            }
-        }
-    };
-    void pollEvents();
+    lib.events(handleEvent);   // events queued before this process started are stale: skipped
 
     let lastJson = '';
     let lastAt = 0;
-    const ending = new Ending();   // a sound, the words, a machine when someone wins or loses
+    const ending = new Ending();   // a sound, the words and the show inputs when someone wins or loses
     const stats = statsReporter();   // each game played, for the host panel's statistics
     let endPhase = game.phase;
     while (!quit) {
@@ -185,7 +126,7 @@ async function main() {
         if (game.phase === 'idle' && now - lastConfigCheck > 5000) {   // settings are re-read between games
             lastConfigCheck = now;
             try {
-                const c = await loadConfig();
+                const c = await within(loadConfig(), 8000, { error: 'Player not reachable: no answer' });
                 config = c.settings ? c : null;
                 configError = c.error ?? '';
                 if (config) game.s = config.settings;
@@ -202,12 +143,12 @@ async function main() {
             else {
                 const why = game.open(client, data, now);
                 if (why) note(client, why);
-                else if (!lease) {
+                else if (!lease && !quit) {
                     try {
                         const t = config.target;
-                        lease = await openLease({ model: t.name, format: t.format ?? 'grid', width: t.width, height: t.height, name: 'tic-tac-toe' });
+                        lease = await openLease(t);
                         frameFails = 0;
-                        console.log(`Lease ${lease.id} on ${t.name} (${lease.width} x ${lease.height})`);
+                        console.log(`Lease ${lease.info.id} on ${t.name} (${lease.width} x ${lease.height})`);
                     } catch (e) {
                         game.reset();
                         note(client, `Could not start: ${e.message}`);
@@ -221,21 +162,20 @@ async function main() {
         // a game that is over can give the lights back before its phones stop showing the result (game.lights(now) is 0)
         const lightsOff = (now) => (game.lights?.(now) ?? 1) <= 0 && !ending.busy();
         // the lease was lost during a game (frames refused): opened again, at most every 3 s
-        if (!lease && config && game.phase !== 'idle' && !lightsOff(now) && now - leaseFailedAt > 3000) {
+        if (!lease && config && !quit && game.phase !== 'idle' && !lightsOff(now) && now - leaseFailedAt > 3000) {
             try {
                 const t = config.target;
-                lease = await openLease({ model: t.name, format: t.format ?? 'grid', width: t.width, height: t.height, name: 'tic-tac-toe' });
+                lease = await openLease(t);
                 frameFails = 0;
-                console.log(`Lease ${lease.id} on ${t.name} opened again`);
+                console.log(`Lease ${lease.info.id} on ${t.name} opened again`);
             } catch (e) { leaseFailedAt = Date.now(); console.log(`Could not open the lease again: ${e.message}`); }
         }
 
         game.step(now);
-        awayCheck(now);
         if (game.phase !== endPhase) {
             endPhase = game.phase;
             if (endPhase === 'finished') { try { stats.game(game.statResult()); } catch (e) { console.log('stats:', e.message); } }
-            if (endPhase === 'finished') { try { const o = game.outcome(); if (o) ending.fire(game.s, o.kind, o.vars); } catch (e) { console.log('ending:', e.message); } }
+            if (endPhase === 'finished') { try { const o = game.outcome(); if (o) ending.fire(game.s, o.kind, o.vars); else ending.over(); } catch (e) { console.log('ending:', e.message); } }
         }
 
         if (lease) {
@@ -244,9 +184,9 @@ async function main() {
                 lease = null;
                 await closeLease(l);
             } else {
-                render(lease.payload, lease.width, lease.height, game, { ...game.s, brightness: 100 }, now);
+                render(lease.payload, lease.width, lease.height, game, game.s, now);
                 ending.draw(lease.payload, lease.width, lease.height, now);
-                const k = (game.s.brightness ?? 100) / 100 * (ending.busy() ? 1 : Math.max(0, Math.min(1, game.lights?.(Date.now()) ?? 1)));   // the board and the ending's banner, both dimmed; fading out at the end
+                const k = ending.busy() ? 1 : Math.max(0, Math.min(1, game.lights?.(Date.now()) ?? 1));   // fading out at the end
                 if (k < 1) for (let i = 0; i < lease.payload.length; i++) lease.payload[i] = lease.payload[i] * k;
                 if (await putFrame(lease)) frameFails = 0;
                 else if (++frameFails >= 3) {   // the lease is gone (the player restarted): opened again in 3 s
@@ -287,7 +227,7 @@ async function main() {
             lastAt = now;
             await publishStatus(status);
         }
-        await sleep(lease ? 1000 / s.fps : IDLE_MS);
+        await sleep(lease ? Math.max(5, 1000 / lib.defaults.fps - (Date.now() - now)) : IDLE_MS);
     }
 
     await closeLease(lease);

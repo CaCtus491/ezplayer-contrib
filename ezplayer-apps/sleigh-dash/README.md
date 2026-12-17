@@ -9,7 +9,8 @@ in front of the lights with the optional body sensor. Alone, or two phones with 
 
 ## Install
 
-In the player, open the Apps tile and install from the contrib repository, or point it at this folder (the one
+In the player (EZPlayer with the apps framework, 0.7+ built-in games), open the Apps tile and install from the contrib
+repository, or point it at this folder (the one
 holding `ezapp.json`). The player creates an instance and gives it a token. Open the instance's settings page (the
 gear on the Apps tile) on the home network so the models can be listed, pick the matrix and Save. Settings are saved
 to the instance's private `settings` document and re-read between games.
@@ -18,13 +19,13 @@ to the instance's private `settings` document and re-read between games.
 
 Plain Node (22+), no dependencies, built like the other ShowPlay games.
 - `game.mjs`: the rules and the drawing, with nothing about the player's API;
-- `theme.mjs` and `pictures.mjs`: the season (empty for Christmas; the theme packs made by `_tools/make_pack.mjs` put their
+- `theme.mjs` and `pictures.mjs`: the season (empty for Christmas; the theme packs put their
   vehicle, obstacles, prize, scenery colours and words there) and the little pictures drawn for each;
 - `sensor.mjs`: the body sensor (the same file in every game that can use it);
 - `player.mjs`: the part that talks to the player, the same in every ShowPlay game app (settings, the matrix, the
   phones' events, the overlay lease while a game is on, released between games, and the app's status);
 - `main.mjs`: starts the two together; `page/` is the phones' page and `config/` the settings page (both built
-  from `_src/` by `_tools/build.mjs`).
+  from `_src/`).
 
 The road is cut into 3 to 7 lanes from the matrix's size (a lane about a fifth of the height wide; a wide matrix keeps
 snowy fields with pines going by at the sides). Everything moves in lanes and fractions of the road's height, so a
@@ -42,7 +43,8 @@ the road is the speed. On a projector or a screen the sprites get soft edges.
 - **Body sensor (optional)**: the address of an ESP32 with an HLK-LD2450 radar (see `body-sensor/`; empty = no
   sensor), the width of the play area and where it starts and ends (metres from the sensor), and whether the sensor
   faces the players (their left is its right; on by default).
-- **Brightness**; the frames per second are the app's own.
+- **Frame rate, brightness and who can use it** are set in the player: the frame rate under Options → Defaults for
+  apps, the model's own brightness, and the instance's exposure on the Apps card (public, unlisted or local).
 
 ## Play
 
@@ -91,21 +93,19 @@ A section of the settings, **🎉 When someone wins or loses**, all off by defau
 
 - **🔊 Sound:** built in (a short fanfare for a win, a sad "wah wah wah waaah" for a loss, made by the app, no files
   needed) or your own WAV files (one for a win, one for a loss, on the player computer). Volume, and where it plays:
-  the show's speakers through EZPlayer (at once, or mixed with the show's music), the computer's own speaker, or a
-  Raspberry Pi on the network running the ShowPlay speaker (`pi-speaker/`: its IP address and key).
+  the show's speakers through EZPlayer (at once, or mixed with the show's music), or the computer's own speaker. Another
+  computer can play the sound too, as an EZPlayer listener of that audio bus.
 - **🗣️ Say the words out loud:** after the sound, the computer's own voice says the words (Windows and macOS have
   voices; on Linux or a Raspberry Pi install `espeak-ng`). **Voice language** picks a voice of that language when the
   computer has one (`en` by default; `pt` for Portuguese, for example Windows' "Helia" voice). No voice: only the sound.
 - **🔤 Write the words across the lights:** the words scroll once over the end of the game, on a darker picture.
 - **The words** can use `{winner}` (the player's name, or "The computer"), `{colour}` (the winner's colour as a word:
   Red, Blue…) and `{score}`. Write them in any language.
-- **🫧 A machine** for a few seconds (bubbles, fog, snow, its lights…), reached in the same five ways as 🌨️ snow on
-  request in the fun app (a web address, or DMX through EZPlayer, DDP, Art-Net or E1.31; its README explains each way,
-  with wiring and safety): the DMX channels and seconds for a win, and for a loss (empty: the machine stays off; for
-  example only a red light), and a rest between two runs. With a web address the machine runs for a win, and for a loss
-  only when ticked.
+- **🫧 Machines** (bubbles, fog, snow, their lights…) are the **Show effects** app's. Whatever is ticked here, the
+  game posts EZPlayer show inputs: `win`, `lose` and `end` (and `record` for a new best score), with the winner, their
+  colour and the score. On the Apps card, map them to Show effects' inputs; its rules say which machine runs.
 
-Every part works on its own: only the sound, only the words, only the machine, or everything.
+Every part works on its own: only the sound, only the words, or everything.
 
 **In this game:** a new best score (since the app started) is a win with its own words; alone, lasting to the end of the time is a win and crashing out is a loss; with two sleighs the higher score wins (a draw does nothing). Stopping does nothing.
 
@@ -115,3 +115,8 @@ Every part works on its own: only the sound, only the words, only the machine, o
   lives and a rising speed, alone or two phones in one race, and the shared ShowPlay parts (🎉 when someone wins or
   loses, 📽️ projector or screen, 📊 statistics, 🌐 access), and three ways to steer: 👆 finger, 📱 tilt and 🧍 the
   body sensor.
+- **Version 2:** Uses EZPlayer's apps framework: frame rate, brightness and exposure come from the player (the frame
+  rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the
+  settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are
+  ignored); a waiting player whose page is closed is taken out when the player says the page is gone (the phones no
+  longer say "here" every 5 s); the matrix and the model fields of the settings page use the player's model picker. 🫧 The machines (bubbles, fog, snow…) of the 🎉 ending moved to the new **Show effects** app: the game now posts EZPlayer show inputs `win`, `lose` and `end` (and `record` for a new best score) with the winner, their colour and the score; on the Apps card, map Show effects' inputs to them and its rules say which machine runs. 🔈 Sound no longer goes to a Raspberry Pi: another computer can play it as an EZPlayer listener of the audio bus. The old machine and Raspberry Pi settings are ignored.

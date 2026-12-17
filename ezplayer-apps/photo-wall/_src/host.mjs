@@ -5,9 +5,9 @@
  * Adds the host's panel to the photo wall's built settings page (config/index.html): the photos waiting for approval
  * (approve or delete each, or all), every photo on the wall (tap one to delete it), "Delete all the photos", and the QR
  * code of the visitors' page, to print. The shared settings page has no field for this, so it runs after the page is
- * built (build.mjs runs it, from "afterBuild"; make_pack.mjs too, on each pack's copy):
+ * built (the build step runs it, from "afterBuild", also on each pack's copy). By hand:
  *
- *   node _tools/build.mjs ezplayer-apps/photo-wall        (or: node ezplayer-apps/photo-wall/_src/host.mjs ezplayer-apps/photo-wall)
+ *   node ezplayer-apps/photo-wall/_src/host.mjs ezplayer-apps/photo-wall
  *
  * The panel reads the app's photo documents ("wall-meta", "wall-0"…) and writes its commands in "wall-cmd"
  * ({ what, id, n }); the app reads it twice a second (player.mjs, game.live). Running it twice changes nothing.

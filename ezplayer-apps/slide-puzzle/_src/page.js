@@ -214,9 +214,8 @@
   el('peek').addEventListener('click', () => { if (playing()) send({ type: 'peek' }); });
   el('nums').addEventListener('click', () => { showNums = !showNums; try { localStorage.setItem('spzNums', showNums ? '1' : '0'); } catch (e) { /* */ } render(); });
 
-  // ---- the waiting line: a phone in line says it is still there every 5 s (else it loses its turn) ----
+  // ---- the waiting line (a phone whose page is closed leaves it: the player tells the app) ----
   const myPlace = () => (app ? (status.line || []).findIndex((x) => x.id === app.clientId) : -1);
-  setInterval(() => { if (myPlace() >= 0 && document.visibilityState !== 'hidden') send({ type: 'still' }); }, 5000);
 
   const MODE_NAMES = { solo: EMO + ' Alone', race: '🏁 Race', team: '🤝 Team' };
   draw = () => {

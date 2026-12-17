@@ -4,9 +4,9 @@
 /**
  * Adds the host's panel to the raffle's built settings page (config/index.html): the "Draw now", "Start again" and
  * "Empty the visitors' list" buttons, what is in the draw and the winners so far. The shared settings page has no
- * field for buttons, so this runs after the page is built (and after make_pack.mjs, on each pack's copy):
+ * field for buttons, so this runs after the page is built (also on each pack's copy):
  *
- *   node _tools/build.mjs ezplayer-apps/raffle && node ezplayer-apps/raffle/_src/host.mjs ezplayer-apps/raffle
+ *   node ezplayer-apps/raffle/_src/host.mjs ezplayer-apps/raffle
  *
  * The buttons write the private document "draw" ({ what, n }); the app reads it twice a second (player.mjs, game.live)
  * and acts on each new n. Running it twice changes nothing.

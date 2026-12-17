@@ -40,7 +40,7 @@ const CPU_NAMES = Array.isArray(THEME.names) && THEME.names.length ? THEME.names
 
 export const MODES = ['draw', 'block', 'choose'], LEVELS = ['easy', 'normal', 'hard'], GOALS = [50, 100, 150];
 const DEFAULTS = {
-    target: '', fps: 15, brightness: 100, seats: 4, pairs: true, mode: 'draw', goal: 100, level: 'normal', turnSecs: 30,
+    target: '', seats: 4, pairs: true, mode: 'draw', goal: 100, level: 'normal', turnSecs: 30,
     lobbySecs: 60, awayAfter: 2, onLeave: 'cpu', shake: true, pipColours: true, scoreSecs: 10, partySecs: 10,
 };
 
@@ -48,8 +48,6 @@ function cleanGame(raw) {
     const s = { ...DEFAULTS };
     if (!raw || typeof raw !== 'object') return s;
     if (typeof raw.target === 'string') s.target = raw.target.trim();
-    s.fps = num(raw.fps, 5, 30, s.fps);
-    s.brightness = num(raw.brightness, 10, 100, s.brightness);
     s.seats = num(raw.seats, 2, 4, s.seats);
     for (const k of ['pairs', 'shake', 'pipColours']) if (typeof raw[k] === 'boolean') s[k] = raw[k];
     if (MODES.includes(raw.mode)) s.mode = raw.mode;

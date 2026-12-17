@@ -7,7 +7,8 @@ a snowball bouncing between them. The phone steers the sled (a finger, tilting t
 
 ## Install
 
-In the player, open the Apps tile and install from the contrib repository, or point it at this folder (the one
+In the player (EZPlayer with the apps framework, 0.7+ built-in games), open the Apps tile and install from the contrib
+repository, or point it at this folder (the one
 holding `ezapp.json`). The player creates an instance and gives it a token. Open the instance's settings page (the
 gear on the Apps tile) on the home network so the models can be listed, pick the matrix and Save. Settings are saved
 to the instance's private `settings` document and re-read between games.
@@ -19,8 +20,7 @@ Plain Node (22+), no dependencies.
 - `sensor.mjs`: the optional body sensor (the same file as in Catch the presents, Pong and the other games that move);
 - `player.mjs`: the part that talks to the player, the same in every ShowPlay game app (settings, the matrix, the
   phones' events, the overlay lease while a game is on, released between games, and the app's status);
-- `main.mjs`: starts the two together; `page/` is the phones' page and `config/` the settings page (built from `_src/`
-  with `node _tools/build.mjs break-the-ice`).
+- `main.mjs`: starts the two together; `page/` is the phones' page and `config/` the settings page (built from `_src/`).
 
 The snowball moves in virtual time with sub-pixel positions, in small steps (never more than 0.4 of a field pixel)
 and one axis at a time, so even at the fastest levels it never passes through a block or the sled. On a big matrix,
@@ -29,9 +29,10 @@ its exact place.
 
 ## Configure
 
-- **Matrix**: any model at least 12 x 12 pixels; the field fills the matrix.
-- **Snowball speed** (slow, normal, fast; each level is 10% faster, up to 1.8 times), **lives** (3), **rows of ice
-  blocks** (5; fewer if the matrix is small), **golden presents with bonuses** (on).
+- **Matrix**: any model at least 12 x 12 pixels; the field fills the matrix, and the rows of ice blocks follow its
+  height (5 on a 64 x 32 matrix, 2 to 10).
+- **Snowball speed** (slow, normal, fast; each level is 10% faster, up to 1.8 times), **lives** (3), **golden presents with
+  bonuses** (on).
 - **Longest game** (5 minutes) and **seconds of result** (8).
 - **Colours** of the ice, the thick ice, the sled and the snowball.
 - **Body sensor** (optional, see Ways to play).
@@ -84,24 +85,23 @@ A section of the settings, **🎉 When someone wins or loses**, all off by defau
 
 - **🔊 Sound:** built in (a short fanfare for a win, a sad "wah wah wah waaah" for a loss, made by the app, no files
   needed) or your own WAV files (one for a win, one for a loss, on the player computer). Volume, and where it plays:
-  the show's speakers through EZPlayer (at once, or mixed with the show's music), the computer's own speaker, or a
-  Raspberry Pi on the network running the ShowPlay speaker (`pi-speaker/`: its IP address and key).
+  the show's speakers through EZPlayer (at once, or mixed with the show's music), or the computer's own speaker. Another
+  computer can play the sound too, as an EZPlayer listener of that audio bus.
 - **🗣️ Say the words out loud:** after the sound, the computer's own voice says the words (Windows and macOS have
   voices; on Linux or a Raspberry Pi install `espeak-ng`). **Voice language** picks a voice of that language when the
   computer has one (`en` by default; `pt` for Portuguese, for example Windows' "Helia" voice). No voice: only the sound.
 - **🔤 Write the words across the lights:** the words scroll once over the end of the game, on a darker picture.
 - **The words** can use `{winner}` (the player's name, or "The computer"), `{colour}` (the winner's colour as a word:
   Red, Blue…) and `{score}`. Write them in any language.
-- **🫧 A machine** for a few seconds (bubbles, fog, snow, its lights…), reached in the same five ways as 🌨️ snow on
-  request in the fun app (a web address, or DMX through EZPlayer, DDP, Art-Net or E1.31; its README explains each way,
-  with wiring and safety): the DMX channels and seconds for a win, and for a loss (empty: the machine stays off; for
-  example only a red light), and a rest between two runs. With a web address the machine runs for a win, and for a loss
-  only when ticked.
+- **🫧 Machines** (bubbles, fog, snow, their lights…) are the **Show effects** app's. Whatever is ticked here, the
+  game posts EZPlayer show inputs: `win`, `lose` and `end` (and `record` for a new best score), with the winner, their
+  colour and the score. On the Apps card, map them to Show effects' inputs; its rules say which machine runs.
 
-Every part works on its own: only the sound, only the words, only the machine, or everything.
+Every part works on its own: only the sound, only the words, or everything.
 
 **In this game:** a new best score (since the app started) is a win with its own words; playing until the time is up is a win; running out of snowballs is a loss. Stopping does nothing.
 
 ## Changes
 
 - **Version 1:** the first version.
+- **Version 2:** Uses EZPlayer's apps framework: frame rate, brightness and exposure come from the player (the frame rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are ignored); the rows of ice follow the matrix's height (the **Rows** setting is gone); the matrix and the model fields of the settings page use the player's model picker. 🫧 The machines (bubbles, fog, snow…) of the 🎉 ending moved to the new **Show effects** app: the game now posts EZPlayer show inputs `win`, `lose` and `end` (and `record` for a new best score) with the winner, their colour and the score; on the Apps card, map Show effects' inputs to them and its rules say which machine runs. 🔈 Sound no longer goes to a Raspberry Pi: another computer can play it as an EZPlayer listener of the audio bus. The old machine and Raspberry Pi settings are ignored.

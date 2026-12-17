@@ -11,7 +11,7 @@ import { cleanEnd, colourName } from './ending.mjs';
 import { hexRgb, painter, cleanName, num, hex } from './player.mjs';
 
 export const minSize = { w: 4, h: 4 };
-const DEFAULTS = { target: '', fps: 20, brightness: 100, speed: 'normal', maxRounds: 30, pressSecs: 8, partySecs: 8,
+const DEFAULTS = { target: '', speed: 'normal', maxRounds: 30, pressSecs: 8, partySecs: 8,
     colors: ['39d353', 'ff2a2a', 'ffd23f', '2a7bff'] };
 const SPEEDS = { slow: 1.35, normal: 1, fast: 0.75 };
 
@@ -19,8 +19,6 @@ function cleanGame(raw) {
     const s = { ...DEFAULTS, colors: [...DEFAULTS.colors] };
     if (!raw || typeof raw !== 'object') return s;
     if (typeof raw.target === 'string') s.target = raw.target.trim();
-    s.fps = num(raw.fps, 5, 30, s.fps);
-    s.brightness = num(raw.brightness, 10, 100, s.brightness);
     if (typeof raw.speed === 'string' && Object.hasOwn(SPEEDS, raw.speed)) s.speed = raw.speed;
     s.maxRounds = num(raw.maxRounds, 5, 99, s.maxRounds);
     s.pressSecs = num(raw.pressSecs, 3, 30, s.pressSecs);

@@ -11,9 +11,9 @@
 //                 flag), flowers (tulips), weddingbells, dove, mask (a carnival mask), turkey (a harvest turkey); and
 //                 the Christmas ones: tree, snowman, sleigh, gingerbread, wreath, stocking, village, penguins, reindeer,
 //                 presents, ornaments, cabin, bells. Unknown keys are left out; none left: the Christmas set.
-//                 A pack should also change the settings fields "pictures" and "fixedPicture" (make_pack's "fields":
-//                 { "pictures": { "options": [[key, name]...], "default": [keys] }, "fixedPicture": { "options": ...,
-//                 "default": key } }) so the settings page lists the same pictures.
+//                 A pack should also change the settings fields "pictures" and "fixedPicture" ({ "pictures":
+//                 { "options": [[key, name]...], "default": [keys] }, "fixedPicture": { "options": ..., "default": key } })
+//                 so the settings page lists the same pictures.
 //   picNames      { key: 'name' } a picture's own name in this season (shown on the phones and the projector)
 //   emoji         the game's emoji on the phones ('🧩')
 //   idle          the words between games ('Slide the tiles and make the picture whole!')

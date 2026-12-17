@@ -20,15 +20,13 @@ export const N = 8;   // the board of the 8 x 8 rules (the 10 x 10 game: sizeOf(
 export const LEVELS = ['easy', 'normal', 'hard'];
 export const RULES = ['intl', 'simple', 'intl10'];
 export const minSize = { w: 8, h: 8 };
-const DEFAULTS = { target: '', fps: 15, brightness: 100, rules: 'intl', color1: LOOK.colors[0], color2: LOOK.colors[1], colorDark: LOOK.colors[2], colorLight: LOOK.colors[3],
+const DEFAULTS = { target: '', rules: 'intl', color1: LOOK.colors[0], color2: LOOK.colors[1], colorDark: LOOK.colors[2], colorLight: LOOK.colors[3],
     cpu: true, friend: true, levels: [...LEVELS], turnSecs: 60, waitSecs: 90, partySecs: 8, drawMoves: 50, pickRules: false };
 
 function cleanGame(raw) {
     const s = { ...DEFAULTS, levels: [...DEFAULTS.levels] };
     if (!raw || typeof raw !== 'object') return s;
     if (typeof raw.target === 'string') s.target = raw.target.trim();
-    s.fps = num(raw.fps, 5, 30, s.fps);
-    s.brightness = num(raw.brightness, 10, 100, s.brightness);
     if (RULES.includes(raw.rules)) s.rules = raw.rules;
     for (const k of ['color1', 'color2', 'colorDark', 'colorLight']) s[k] = hex(raw[k], s[k]);
     for (const k of ['cpu', 'friend', 'pickRules']) if (typeof raw[k] === 'boolean') s[k] = raw[k];

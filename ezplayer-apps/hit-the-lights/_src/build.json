@@ -1,0 +1,14 @@
+{
+ "shared": [
+  {"from": "audio.mjs", "to": "audio.mjs"},
+  {"from": "ending/game.mjs", "to": "ending.mjs"},
+  {"from": "inputs.mjs", "to": "inputs.mjs"},
+  {"from": "lights.mjs", "to": "lights.mjs"},
+  {"from": "models.mjs", "to": "models.mjs"},
+  {"from": "player/game.mjs", "to": "player.mjs"},
+  {"from": "retired/basic.mjs", "to": "retired.mjs"},
+  {"from": "screen.mjs", "to": "screen.mjs"},
+  {"from": "sensor.mjs", "to": "sensor.mjs"},
+  {"from": "stats.mjs", "to": "stats.mjs"}
+ ]
+}

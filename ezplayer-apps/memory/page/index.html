@@ -207,17 +207,12 @@
     });
     app.ready.then(render).catch((e) => say('Could not reach the player: ' + e.message));
     setInterval(() => { el('timer').textContent = tickGame() || ''; }, 250);
-    // a game waiting for players: this phone says it is still here every few seconds, so a phone that was closed is
-    // taken out instead of keeping the game waiting
-    const hereNow = () => { if (['waiting', 'lobby'].includes(status.phase) && document.visibilityState !== 'hidden') send({ type: 'here' }); };
-    setInterval(hereNow, 5000);
-    document.addEventListener('visibilitychange', hereNow);
     render();
   }
   // The player serves the SDK next to every app page, on the LAN and through the cloud.
   const sdk = document.createElement('script');
   sdk.src = '_sdk.js';
-  sdk.onload = () => { init(); const ac = document.createElement('script'); ac.src = 'access.js'; document.head.appendChild(ac); };   // + the "Access" note
+  sdk.onload = init;
   sdk.onerror = () => say('Could not load the app SDK.');
   document.head.appendChild(sdk);
 </script>

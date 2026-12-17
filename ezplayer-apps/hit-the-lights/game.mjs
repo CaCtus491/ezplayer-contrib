@@ -45,14 +45,12 @@ const DUEL = THEME.duel ?? [['ffc828', 'Gold'], ['28dcff', 'Cyan']];   // the du
 const P_RGB = DUEL.map((d) => hexRgb(d[0]));
 const WIN_RGB = hexRgb(THEME.win ?? 'ffc828'), LOSE_RGB = hexRgb(THEME.lose ?? 'ff3232'), COUNT_RGB = hexRgb(THEME.count ?? 'ffffff');
 const BACK = THEME.back ?? 'none';   // what falls in the back of the matrix (Christmas: nothing)
-const DEFAULTS = { target: '', fps: 20, brightness: 100, props: '', startMs: 2000, minMs: 700, misses: 3, bad: false, duel: true, maxMinutes: 3, partySecs: 8, ...SENSOR_DEFAULTS };
+const DEFAULTS = { target: '', props: '', startMs: 2000, minMs: 700, misses: 3, bad: false, duel: true, maxMinutes: 3, partySecs: 8, ...SENSOR_DEFAULTS };
 
 function cleanGame(raw) {
     const s = { ...DEFAULTS };
     if (!raw || typeof raw !== 'object') return s;
     if (typeof raw.target === 'string') s.target = raw.target.trim().slice(0, 200);
-    s.fps = num(raw.fps, 5, 30, s.fps);
-    s.brightness = num(raw.brightness, 10, 100, s.brightness);
     if (typeof raw.props === 'string') s.props = raw.props.slice(0, 6000);
     s.startMs = num(raw.startMs, 500, 5000, s.startMs);
     s.minMs = Math.min(s.startMs, num(raw.minMs, 250, 3000, s.minMs));

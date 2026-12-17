@@ -6,7 +6,10 @@ A Raspberry Pi as a **network speaker** for the show: the ShowPlay bridge and th
 sounds to it, and it plays them on its sound output. Handy to have the sound outside next to the lights, with the Pi
 on an amplifier or powered speakers, while the show computer stays indoors.
 
-What it plays, when "Where it plays" is set to **A Raspberry Pi on the network**:
+**The EZPlayer apps no longer send their sounds here** (since 2026-12-17): for the sound on another computer, play
+an EZPlayer audio bus there as a listener. The Pi speaker stays for the ShowPlay bridge.
+
+What it plays, when "Where it plays" is set to **A Raspberry Pi on the network** (in the ShowPlay bridge):
 - the endings of the games (the fanfare, the "wah wah", your own WAV files and the voice saying the words);
 - the bell and the songs of guess the song (the fun app, and the /fun page of the bridge);
 - the songs sung by visitors (the sing app, and the bridge).

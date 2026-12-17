@@ -32,15 +32,13 @@ export const LOOK = {
     sparkle: THEME.sparkle ?? ['ffffff', 'ffd23f', 'ff2a2a', '39d353'],
     back: THEME.back ?? '0a1030',
 };
-const DEFAULTS = { target: '', fps: 25, brightness: 100, title: '', format: 'b90', customBalls: 50, customRows: 4, customCols: 4, drawMode: 'auto', drawSecs: 10, prizes: 'both', claim: 'auto', joinUntil: 10,
+const DEFAULTS = { target: '', title: '', format: 'b90', customBalls: 50, customRows: 4, customCols: 4, drawMode: 'auto', drawSecs: 10, prizes: 'both', claim: 'auto', joinUntil: 10,
     maxPlayers: 1000, showSecs: 10, callVoice: true, callVoiceName: '', callLang: 'en', callText: 'Number {n}', callVolume: 90, badWords: '', qr: true, qrUrl: '' };
 
 function cleanGame(raw) {
     const s = { ...DEFAULTS };
     if (!raw || typeof raw !== 'object') return s;
     if (typeof raw.target === 'string') s.target = raw.target.trim();
-    s.fps = num(raw.fps, 5, 30, s.fps);
-    s.brightness = num(raw.brightness, 10, 100, s.brightness);
     if (typeof raw.title === 'string') s.title = plain(raw.title).trim().slice(0, 30);
     if (['b90', 'b75', 'b30', 'custom'].includes(raw.format)) s.format = raw.format;
     for (const [k, lo, hi] of [['customBalls', 4, 99], ['customRows', 2, 5], ['customCols', 2, 9]]) s[k] = num(raw[k], lo, hi, s[k]);
@@ -99,7 +97,7 @@ export class Game {
         const s = this.s, voice = typeof doc.voice === 'string' ? doc.voice.slice(0, 80) : s.callVoiceName;
         const lang = typeof doc.lang === 'string' && /^[a-z]{2}(-[A-Za-z]{2})?$/.test(doc.lang) ? doc.lang : s.callLang;
         const text = (typeof doc.text === 'string' && doc.text.trim() ? doc.text.trim().slice(0, 60) : s.callText).replace('{n}', '42');
-        const bus = busFor(s.endBus, s.endPi, s.endPiKey);
+        const bus = busFor(s.endBus);
         this.speaking = this.speaking.then(async () => { try { const v = await speak(text, lang, voice); if (v) await playSound(v.samples, v.rate, s.callVolume / 100, bus); } catch (e) { console.log('bingo: the test voice could not be played:', e.message); } });
     }
     onInput(name, d, now) { if (name === 'draw') this.command(this.phase === 'lobby' ? 'start' : 'draw', now); }
@@ -187,7 +185,7 @@ export class Game {
         if (!s.callVoice) return;
         const letter = this.fmt.kind === 'b75' ? 'BINGO'[columnOf(this.fmt, n)] + ' ' : '';
         const words = s.callText.replace('{n}', letter + String(n));
-        const bus = busFor(s.endBus, s.endPi, s.endPiKey), vol = s.callVolume / 100;
+        const bus = busFor(s.endBus), vol = s.callVolume / 100;
         this.speaking = this.speaking.then(async () => {
             try { const v = await speak(words, s.callLang, s.callVoiceName); if (v) await playSound(v.samples, v.rate, vol, bus); } catch (e) { console.log('bingo: the number could not be said:', e.message); }
         });

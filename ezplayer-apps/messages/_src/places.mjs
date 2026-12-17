@@ -6,9 +6,7 @@
  * places, each a matrix (one model) or the house (icicle and outline models with how the letters look), with a name and
  * an emoji for visitors and what it takes (messages, pictures, effects, drawings); add, remove, move up and down; and
  * on each house place "🏠 Show a test on the house" and "⏹ Stop". The shared settings page has no field for this, so
- * this runs after the page is built (build.mjs "afterBuild", also on each pack's copy):
- *
- *   node _tools/build.mjs ezplayer-apps/messages     (runs this too)
+ * this runs after the page is built (the build step's "afterBuild", also on each pack's copy).
  *
  * The app's setup.mjs is put in the page as it is, so the page turns old settings (where / target / house) into
  * places exactly as the app does, and refuses to save two places on the same model. The places are saved in the
@@ -70,25 +68,25 @@ ${setup.replace(/^export /gm, '').replace(/^/gm, '    ').replace(/^\s+$/gm, '')}
   const HOUSE_D = { ...SETUP.HOUSE_DEFAULTS, col1: PF.col1 || SETUP.HOUSE_DEFAULTS.col1, col2: PF.col2 || SETUP.HOUSE_DEFAULTS.col2 };
   const HOUSE_FIELDS = ${JSON.stringify(HOUSE_FIELDS)};
   const KIND_TEXT = { text: 'Messages', gif: 'Pictures', fx: 'Effects', draw: 'Drawings' };
-  let places = [], shown = null, lastStatus = null, testN = Date.now();
+  let places = [], shown = null, matrixFits = null, lastStatus = null, testN = Date.now();
   const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
   const newId = () => 'p' + Math.random().toString(36).slice(2, 8);
   const autoName = (p, model) => !p.name.trim() || /^Matrix \\d+$/.test(p.name) || p.name === SETUP.niceName(model);
-  // the show's models, for the pickers (only on the home network)
+  // the show's models, for the pickers (only on the home network): the house's boxes list them (showModels, as the
+  // shared page's boxes of several models); a matrix place uses the player's picker with the shared page's matrix rule
   async function loadModels() {
-    shown = [];
-    try { if (app.apiBase !== null) { const r = await fetch(app.apiBase + '/api/ezp/overlays/targets?detail=submodels'); if (r.ok) { const seen = new Set(); shown = ((await r.json()).targets || []).filter((t) => !t.subModel && t.model && !seen.has(t.model) && seen.add(t.model)).map((t) => { const dense = t.width || (t.buffer && t.nodeCount >= 0.5 * t.buffer.width * t.buffer.height); return { name: t.model, w: dense ? t.width ?? t.buffer?.width : 0, h: dense ? t.height ?? t.buffer?.height : 0 }; }); } } }
-    catch (e) { /* listed only on the home network */ }
+    const [m, f] = await Promise.all([showModels(), matrixFilter(MIN)]);
+    shown = m.models; matrixFits = f;
     drawPlaces();
   }
   function picker(t, label, after) {   // a search box and the models: a tap adds the name to the box t, at the cursor
     const wrap = mk('div'), q = mk('input'), box = mk('div', 'picker');
     q.type = 'text'; q.placeholder = 'Search models…';
     const show = () => {
-      const s = q.value.trim().toLowerCase(), items = (shown || []).filter((m) => !s || m.name.toLowerCase().includes(s)).slice(0, 300);
-      box.replaceChildren(...items.map((m) => { const b = mk('button', '', m.name); b.type = 'button'; b.addEventListener('click', () => {
+      const s = q.value.trim().toLowerCase(), items = (shown || []).filter((n) => !s || n.toLowerCase().includes(s)).slice(0, 300);
+      box.replaceChildren(...items.map((n) => { const b = mk('button', '', n); b.type = 'button'; b.addEventListener('click', () => {
         const at = t.selectionStart ?? t.value.length, before = t.value.slice(0, at), rest = t.value.slice(at), sep = !before || /[,\\n]\\s*$/.test(before) ? (/,$/.test(before) ? ' ' : '') : ', ';
-        t.value = before + sep + m.name + rest; t.focus(); t.selectionStart = t.selectionEnd = (before + sep + m.name).length; after();
+        t.value = before + sep + n + rest; t.focus(); t.selectionStart = t.selectionEnd = (before + sep + n).length; after();
       }); return b; }));
       if (!items.length) box.textContent = shown === null ? 'Loading…' : app && app.apiBase === null ? 'The models are listed only on the home network.' : 'No model found.';
     };
@@ -136,20 +134,18 @@ ${setup.replace(/^export /gm, '').replace(/^/gm, '    ').replace(/^\s+$/gm, '')}
       btn('✕', 'Remove this place', () => { if (confirm('Remove "' + p.name + '"?')) { places.splice(i, 1); redo(); } }));
     card.append(head, tools);
     if (p.kind === 'matrix') {
-      const l = mk('label', '', 'Matrix (any model at least ' + MIN.w + ' x ' + MIN.h + ' pixels)'), sel = mk('select');
-      const rows = (shown || []).filter((m) => m.w >= MIN.w && m.h >= MIN.h).sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
-      sel.append(new Option(shown === null ? 'Loading models…' : rows.length ? 'Pick a matrix…' : app && app.apiBase === null ? 'Open this page on the home network to pick a matrix' : 'No model of at least ' + MIN.w + ' x ' + MIN.h + ' pixels', ''));
-      for (const m of rows) sel.append(new Option(m.name + ' (' + m.w + ' x ' + m.h + ')', m.name));
-      if (p.model && !rows.some((m) => m.name === p.model)) sel.append(new Option(p.model + (shown && shown.length ? ' (not in this layout)' : ''), p.model));
-      sel.value = p.model; sel.id = 'pl_model_' + p.id; l.htmlFor = sel.id;
-      sel.addEventListener('change', () => { if (autoName(p, p.model)) { p.name = SETUP.niceName(sel.value) || p.name; nm.value = p.name; } p.model = sel.value; warn(); });
+      const l = mk('label', '', 'Matrix (any model at least ' + MIN.w + ' x ' + MIN.h + ' pixels)'), sel = mk('div');
+      sel.id = 'pl_model_' + p.id;
+      const pickNote = mk('p', 'hint', matrixFits === null ? 'Loading models…' : matrixFits.none ? 'No model of at least ' + MIN.w + ' x ' + MIN.h + ' pixels' : '');
+      if (matrixFits !== null) EZApp.modelPicker(sel, { value: p.model, placeholder: 'Search the matrices', filter: matrixFits.fits,
+        onChange: (v) => { if (autoName(p, p.model)) { p.name = SETUP.niceName(v) || p.name; nm.value = p.name; } p.model = v; warn(); } });
       const acc = mk('div', 'checks');
       for (const k of SETUP.KINDS) {
         const lb = mk('label'), c = mk('input'); c.type = 'checkbox'; c.checked = p.accepts.includes(k);
         c.addEventListener('change', () => { p.accepts = SETUP.KINDS.filter((x) => x === k ? c.checked : p.accepts.includes(x)); });
         lb.append(c, ' ' + KIND_TEXT[k]); acc.append(lb);
       }
-      card.append(l, sel, mk('label', '', 'Visitors may send here'), acc);
+      card.append(l, sel, pickNote, mk('label', '', 'Visitors may send here'), acc);
     } else {
       const ice = mk('textarea'), out = mk('textarea');
       ice.value = p.house; ice.placeholder = 'e.g. Icicles Left, Icicles Gable, Icicles Garage'; ice.id = 'pl_house_' + p.id;
@@ -256,7 +252,7 @@ export function addPlaces(dir) {
         ["      if (f.type === 'models') {", FIELD],
         ["app.onStatus((s) => { el('status').textContent = JSON.stringify(s, null, 2); });", "app.onStatus((s) => { el('status').textContent = JSON.stringify(s, null, 2); placesStatus(s); });"],
         ['    fill(settings || {});\n', '    fill(settings || {});\n    placesFill(settings || {});\n'],
-        ['    return out;\n  }\n  async function loadTargets', '    placesGather(out);\n    return out;\n  }\n  async function loadTargets'],
+        ['    return out;\n  }\n  // which models make a matrix', '    placesGather(out);\n    return out;\n  }\n  // which models make a matrix'],
         ["    if (!body.target && TARGET === 'required') { el('note').textContent = 'Pick a matrix first.'; return; }\n",
          "    if (!body.target && TARGET === 'required') { el('note').textContent = 'Pick a matrix first.'; return; }\n    const bad = placesCheck(body);\n    if (bad) { el('note').textContent = bad; return; }\n"],
     ];

@@ -8,7 +8,8 @@ several keys, and a finger slid across the keys plays them in turn. Let go and t
 
 ## Install
 
-In the player (EZPlayer 0.7 or later), open the Apps tile and install from the contrib repository, or point it at
+In the player (EZPlayer with the apps framework, 0.7+ built-in games), open the Apps tile and install from the contrib
+repository, or point it at
 this folder (the one holding `ezapp.json`). The player creates an instance and gives it a token. Open the instance's
 settings page (the gear on the Apps tile) on the home network, so the models can be listed, and Save. Settings are
 saved to the instance's private `settings` document and re-read every few seconds.
@@ -18,11 +19,12 @@ saved to the instance's private `settings` document and re-read every few second
 A port of the feature in ShowPlay to the EZPlayer app runtime. Plain Node (22+), no dependencies.
 - `app.mjs`: the feature itself;
 - `models.mjs`: props from the settings lines, where each pixel of a model is (EZPlayer's overlay targets with
-  `detail=nodes`), the 12 prop effects and 11 palettes of ShowPlay, and the show's groups (read from
-  `xlights_rgbeffects.xml` in the show folder);
+  `detail=nodes`), the 12 prop effects and 11 palettes of ShowPlay, and the show's groups (from the
+  player: `/api/ezp/overlays/targets?groups=1`);
 - `multi.mjs`: the part that talks to the player, the same in every ShowPlay app that lights props: settings, the
   phones' events, one overlay lease per model while it is lit (closed as soon as it is free, so the model goes back
   to the sequence), and the app's status, with `notices` for the phone a refusal is meant for;
+- `turns.mjs`: the player and the line (the same in every app where phones take turns);
 - `main.mjs` starts the two together; `page/` is the phones' page and `config/` the settings page.
 
 Props are written one a line, `icon name | models or groups, separated by commas | across`. The settings page lists
@@ -35,7 +37,8 @@ Pixel models get a `nodes` lease, matrices and trees a `grid` lease.
   is its own key. **Order of the keys**: left to right as in the layout, or as listed.
 - **How a key lights its model**: plain colours or one of the moving effects; **rainbow keyboard** (each key its own
   colour; the visitor can also pick one colour for all).
-- **Seconds of a turn** (30), **the turn passes on** after 10 s without a tap, **most in line** (20).
+- **Seconds of a turn** (30), **the turn passes on** after 10 s without a tap, **most in line** (20). A phone whose page
+  is closed leaves the line, or passes its turn on, within about 20 s (the player tells the app).
 - **A tap lights for** (0.5 s), **attack** and **release** (fade in / out).
 - On a computer, the keys 1–0, Q–P, A–L and Z–M play the first 36 keys.
 
@@ -68,3 +71,4 @@ Nothing. (In ShowPlay a key was only a tap, because of the relay's delay; here a
 - **Version 14:** The shared player and phone page are ready for the "here" heartbeat of the games that wait for players (nothing changes in how this app works).
 - **Version 15:** A model with a very big grid (a matrix or a custom model over 40,000 pixels) is shrunk to the pixel limit again: the limit had stopped working with the projector update, so such a model was drawn at full size, slowly.
 - **Version 16:** 🌐 a new setting, **Where visitors can use it** (under Access): both (as before), only phones on the show's Wi-Fi, or only through the show's page on the internet. Phones on the other one see a note saying where to open it, and what they send is not taken.
+- **Version 17:** Uses EZPlayer's apps framework: frame rate, brightness and exposure come from the player (the frame rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are ignored); a phone whose page is closed leaves the line, or passes its turn on, within about 20 s, the player tells the app (`turns.mjs`, the same in every app where phones take turns); the show's groups come from the player (`/api/ezp/overlays/targets?groups=1`) instead of the xLights layout file; the matrix and the model fields of the settings page use the player's model picker.

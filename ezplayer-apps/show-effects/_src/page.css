@@ -1,0 +1,4 @@
+#namePanel { display: none !important; }
+#machines div { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+#machines div:last-child { border-bottom: 0; }
+#machines span:last-child { color: var(--dim); text-align: right; }

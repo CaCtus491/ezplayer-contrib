@@ -1,0 +1,13 @@
+{
+ "shared": [
+  {"from": "colour.mjs", "to": "colour.mjs"},
+  {"from": "models.mjs", "to": "models.mjs"},
+  {"from": "multi-helpers.mjs", "to": "multi-helpers.mjs"},
+  {"from": "multi.mjs", "to": "multi.mjs"},
+  {"from": "retired/decorate.mjs", "to": "retired.mjs"},
+  {"from": "screen.mjs", "to": "screen.mjs"},
+  {"from": "sprites.mjs", "to": "sprites.mjs"},
+  {"from": "stats.mjs", "to": "stats.mjs"},
+  {"from": "theme/decorate.mjs", "to": "theme.mjs"}
+ ]
+}

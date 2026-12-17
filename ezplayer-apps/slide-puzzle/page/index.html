@@ -118,9 +118,9 @@
 //                 flag), flowers (tulips), weddingbells, dove, mask (a carnival mask), turkey (a harvest turkey); and
 //                 the Christmas ones: tree, snowman, sleigh, gingerbread, wreath, stocking, village, penguins, reindeer,
 //                 presents, ornaments, cabin, bells. Unknown keys are left out; none left: the Christmas set.
-//                 A pack should also change the settings fields "pictures" and "fixedPicture" (make_pack's "fields":
-//                 { "pictures": { "options": [[key, name]...], "default": [keys] }, "fixedPicture": { "options": ...,
-//                 "default": key } }) so the settings page lists the same pictures.
+//                 A pack should also change the settings fields "pictures" and "fixedPicture" ({ "pictures":
+//                 { "options": [[key, name]...], "default": [keys] }, "fixedPicture": { "options": ..., "default": key } })
+//                 so the settings page lists the same pictures.
 //   picNames      { key: 'name' } a picture's own name in this season (shown on the phones and the projector)
 //   emoji         the game's emoji on the phones ('🧩')
 //   idle          the words between games ('Slide the tiles and make the picture whole!')
@@ -1021,9 +1021,8 @@ function paintPicture(key, w, h, ss = 2) {
   el('peek').addEventListener('click', () => { if (playing()) send({ type: 'peek' }); });
   el('nums').addEventListener('click', () => { showNums = !showNums; try { localStorage.setItem('spzNums', showNums ? '1' : '0'); } catch (e) { /* */ } render(); });
 
-  // ---- the waiting line: a phone in line says it is still there every 5 s (else it loses its turn) ----
+  // ---- the waiting line (a phone whose page is closed leaves it: the player tells the app) ----
   const myPlace = () => (app ? (status.line || []).findIndex((x) => x.id === app.clientId) : -1);
-  setInterval(() => { if (myPlace() >= 0 && document.visibilityState !== 'hidden') send({ type: 'still' }); }, 5000);
 
   const MODE_NAMES = { solo: EMO + ' Alone', race: '🏁 Race', team: '🤝 Team' };
   draw = () => {
@@ -1159,17 +1158,12 @@ function paintPicture(key, w, h, ss = 2) {
     });
     app.ready.then(render).catch((e) => say('Could not reach the player: ' + e.message));
     setInterval(() => { el('timer').textContent = tickGame() || ''; }, 250);
-    // a game waiting for players: this phone says it is still here every few seconds, so a phone that was closed is
-    // taken out instead of keeping the game waiting
-    const hereNow = () => { if (['waiting', 'lobby'].includes(status.phase) && document.visibilityState !== 'hidden') send({ type: 'here' }); };
-    setInterval(hereNow, 5000);
-    document.addEventListener('visibilitychange', hereNow);
     render();
   }
   // The player serves the SDK next to every app page, on the LAN and through the cloud.
   const sdk = document.createElement('script');
   sdk.src = '_sdk.js';
-  sdk.onload = () => { init(); const ac = document.createElement('script'); ac.src = 'access.js'; document.head.appendChild(ac); };   // + the "Access" note
+  sdk.onload = init;
   sdk.onerror = () => say('Could not load the app SDK.');
   document.head.appendChild(sdk);
 </script>

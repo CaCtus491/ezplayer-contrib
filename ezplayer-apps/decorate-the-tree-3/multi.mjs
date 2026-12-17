@@ -3,11 +3,11 @@
 
 /**
  * The part of a ShowPlay app that lights props (real models of the show) which talks to EZPlayer, the same in every such
- * app: it reads the settings and the show's groups, polls the phones' events, opens an overlay lease on each model the
+ * app: it reads the settings and the show's groups, takes the phones' events, opens an overlay lease on each model the
  * app lights (closed again as soon as the model is free, so the model goes back to the sequence) and publishes the
  * app's status. The same idea as player.mjs, for many models at once instead of one matrix.
  *
- * An app (app.mjs) gives: cleanSettings(raw) with at least { fps, brightness }, and a class with
+ * An app (app.mjs) gives: cleanSettings(raw), and a class with
  *   static startTypes      the events refused while the app is not set up
  *   ready                  true when the app is set up (set by prepare)
  *   prepare(ctx)           (async) called when the settings change: ctx = { base, groups }; reads where the pixels are
@@ -16,11 +16,15 @@
  *   frames(now)            -> [{ geom, bytes }]: what to send now (no entries: every model is free)
  *   status(), message()    for the phones; statusMs: least time between two statuses (default 0)
  *   saveState(), restore() optional, kept in the instance's private "state" document
+ *   presence(client, state, now) optional: a visitor page came (here) or closed (gone), from the player
+ *
+ * It uses the player's app library (EZP_APP_LIB, written by the player) for the settings, the events, the leases, the
+ * status and the documents; the frame rate is the player's (its defaults for apps).
  */
 
-import { accessOk } from './access.mjs';   // the "Access" setting: events from a network the host closed are dropped
+import { pathToFileURL } from 'node:url';
 import { retire } from './retired.mjs';
-import { groupsOf, showXml } from './models.mjs';
+import { showGroups } from './models.mjs';
 import { statsReporter } from './stats.mjs';
 import { withDisplay } from './screen.mjs';
 
@@ -28,50 +32,39 @@ const IDLE_MS = 100;
 const NOTICE_MS = 6000;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // no request to the player may hang the app: a stalled player would freeze the lights and the phones
-const within = (ms) => AbortSignal.timeout(ms);
+const within = (p, ms, late) => Promise.race([p, new Promise((r) => setTimeout(r, ms, late).unref())]);   // (the wait never keeps the app running)
 
 export async function run({ name, App, cleanSettings }) {
-    const base = (process.env.EZP_API_URL ?? 'http://127.0.0.1:3000').replace(/\/$/, '');
-    const instance = process.env.EZP_APP_INSTANCE;
-    const token = process.env.EZP_APP_TOKEN;
-    if (!instance || !token) {
-        console.error('EZP_APP_INSTANCE and EZP_APP_TOKEN must be set (this program is started by the player)');
+    if (!process.env.EZP_APP_LIB) {
+        console.error('EZP_APP_LIB is not set: this app is started by EZPlayer, which gives it its app library');
         process.exit(1);
     }
-    const authHeaders = { 'x-ezp-app-token': token };
-    const jsonHeaders = { ...authHeaders, 'content-type': 'application/json' };
-    const appUrl = (p) => `${base}/api/ezp/apps/${encodeURIComponent(instance)}${p}`;
-    const publishStatus = (status) => fetch(appUrl('/status'), { method: 'PUT', headers: jsonHeaders, body: JSON.stringify(status), signal: within(3000) }).catch(() => undefined);
+    const lib = await import(pathToFileURL(process.env.EZP_APP_LIB).href);
+    const base = lib.base;
+    let saved = false;   // a settings document was saved (an empty one is the same as none)
+    const settings = lib.settings((raw) => { saved = Object.keys(raw).length > 0; return cleanSettings(withDisplay(retire(raw))); });
+    const publishStatus = (status) => within(lib.publishStatus(status, { minIntervalMs: 0, heartbeatMs: 0 }), 3000);
 
     let quit = false;
-    const poll = new AbortController();
-    const stop = () => { quit = true; poll.abort(); };
-    process.on('SIGTERM', stop);
-    process.on('SIGINT', stop);
+    lib.onStop(() => { quit = true; });
 
     let app = new App(cleanSettings(null));
-    let settingsJson = '', groupsJson = '', groups = {}, lastCheck = -Infinity, preparedAt = 0, configError = 'Starting up';
+    let settingsJson = '', groups = {}, lastCheck = -Infinity, preparedAt = 0, configError = 'Starting up';
     const notices = new Map();
     const note = (client, text) => { if (client && text) notices.set(client, { text, at: Date.now() }); };
-    const startedAt = Date.now();
     const stats = statsReporter();   // what visitors did, for the host panel's statistics
     const usesSeen = {};
 
     // ---- settings and the show's groups
     async function checkSettings(now) {
         lastCheck = now;
-        const xml = showXml();
-        if (xml) {
-            const g = groupsOf(xml), j = JSON.stringify(g);
-            if (j !== groupsJson) {
-                groupsJson = j; groups = g;
-                await fetch(appUrl('/data/private/groups'), { method: 'PUT', headers: jsonHeaders, body: j, signal: within(5000) }).catch(() => undefined);
-            }
-        }
-        const res = await fetch(appUrl('/data/private/settings'), { headers: authHeaders, signal: within(5000) });
-        if (res.status === 404) { configError = 'Not set up yet: open the app settings.'; return; }
-        if (!res.ok) throw new Error(`settings: HTTP ${res.status}`);
-        const s = cleanSettings(withDisplay(retire(await res.json().catch(() => null)))), j = JSON.stringify(s);
+        const g = await showGroups(base);   // the show's groups, from the player (no answer: the last ones are kept)
+        if (g) groups = g;
+        const s = await within(settings.refresh(), 6000, null);   // the player's defaults (the frame rate) are read again with them
+        if (!s) throw new Error('no answer');
+        if (settings.error) throw new Error(settings.error.replace(/^Player not reachable: /, ''));
+        if (!saved) { configError = 'Not set up yet: open the app settings.'; return; }
+        const j = JSON.stringify(s);
         // read the pixels again when the settings change, and every minute while something was missing
         if (j === settingsJson && !(app.problems?.length && now - preparedAt > 60000)) { app.s = s; return; }
         settingsJson = j; preparedAt = now;
@@ -85,63 +78,53 @@ export async function run({ name, App, cleanSettings }) {
     const handleEvent = (ev) => {
         const d = ev?.data;
         if (!d || typeof d !== 'object') return;
+        if (d.type === 'ezp.presence') return;   // who is there (lib.presence)
         const client = typeof ev.client === 'string' && ev.client ? ev.client : null;
         if (!client) return;
         if ((App.startTypes ?? []).includes(d.type) && !app.ready) return note(client, configError || 'Not ready yet.');
         note(client, app.handle(client, d, Date.now(), ev));
     };
-    void (async () => {
-        let since = 0;
-        while (!quit) {
-            try {
-                const res = await fetch(appUrl(`/events?since=${since}&wait=30`), { headers: authHeaders, signal: poll.signal });
-                if (!res.ok) throw new Error(`events: HTTP ${res.status}`);
-                const { events = [] } = await res.json();
-                for (const ev of events) {
-                    since = Math.max(since, ev.id);
-                    if (ev.ts >= startedAt - 2000 && accessOk(ev)) handleEvent(ev);
-                }
-            } catch (e) {
-                if (quit) return;
-                console.log(`events: ${e.message}`);
-                await sleep(2000);
-            }
-        }
-    })();
+    // a game with a line of phones or turns (turns.mjs) hears who comes and goes: a phone whose page has closed leaves
+    // the line, or passes its turn on, at once
+    const presenceTo = (state) => (who) => {
+        if (typeof who?.client !== 'string' || !who.client) return;
+        try { app.presence?.(who.client, state, Date.now()); } catch (e) { console.log(`presence: ${e.message}`); }
+    };
+    lib.presence.onJoin(presenceTo('here'));
+    lib.presence.onLeave(presenceTo('gone'));
+    lib.events(handleEvent);   // events queued before this process started are stale: skipped
 
-    // ---- the leases: one per model while the app lights it
-    const leases = new Map();   // model -> { id, token, frameBytes, seq, failedAt, fmt, w, h, n, idleSince }
+    // ---- the leases: one per model while the app lights it (the library's lease: exclusive, blend replace, with the
+    // app token, so a model another app is using is refused with that app's name)
+    const leases = new Map();   // model -> the lease, with fmt, w, h, n, fails, idleSince
     async function openLease(g) {
-        const body = g.fmt === 'grid' ? { model: g.model, format: 'grid', width: g.w, height: g.h } : { model: g.model, format: 'nodes' };
-        // exclusive, with the app token: a model another app is using is refused with that app's name
-        const res = await fetch(`${base}/api/ezp/overlays`, { method: 'POST', headers: jsonHeaders,
-            body: JSON.stringify({ ...body, name: `${name}: ${g.model}`, mode: 'exclusive', blend: 'replace', ttlMs: 8000 }), signal: within(5000) });
-        const o = await res.json().catch(() => ({}));
-        if (!o.ok || !o.lease) throw new Error(o.error ?? `HTTP ${res.status}`);
-        return { id: o.lease.id, token: o.lease.token, frameBytes: o.lease.frameBytes, seq: 1, fmt: g.fmt, w: g.w, h: g.h, n: g.n, fails: 0 };
+        const opts = g.fmt === 'grid' ? { format: 'grid', width: g.w, height: g.h } : { format: 'nodes' };
+        const l = await within(lib.lease({ target: g.model, ...opts, name: `${name}: ${g.model}`, ttlMs: 8000 }), 8000, null);
+        if (!l) throw new Error('the player did not answer');
+        return Object.assign(l, { fmt: g.fmt, w: g.w, h: g.h, n: g.n, fails: 0 });
     }
-    const closeLease = (l) => fetch(`${base}/api/ezp/overlays/${l.id}?token=${l.token}`, { method: 'DELETE', signal: within(3000) }).catch(() => undefined);
+    const closeLease = async (l) => { if (!l.lost) await within(l.close(), 3000); };
     const failed = new Map();   // model -> time a lease last failed to open
-    async function send(list, k) {
+    async function send(list) {
         const now = Date.now(), seen = new Set();
         await Promise.all(list.map(async ({ geom: g, bytes }) => {
             seen.add(g.model);
             let l = leases.get(g.model);
             if (l && (l.fmt !== g.fmt || l.w !== g.w || l.h !== g.h || l.n !== g.n)) { leases.delete(g.model); await closeLease(l); l = null; }
             if (!l) {
-                if (now - (failed.get(g.model) ?? 0) < 5000) return;
-                try { l = await openLease(g); leases.set(g.model, l); console.log(`Lease ${l.id} on ${g.model}`); }
+                if (quit || now - (failed.get(g.model) ?? 0) < 5000) return;
+                try { l = await openLease(g); leases.set(g.model, l); console.log(`Lease ${l.info.id} on ${g.model}`); }
                 catch (e) { failed.set(g.model, now); console.log(`Could not light ${g.model}: ${e.message}`); return; }
             }
             l.idleSince = 0;
-            const out = new Uint8Array(l.frameBytes);
+            const out = l.payload;
+            out.fill(0);
             out.set(bytes.subarray(0, Math.min(bytes.length, out.length)));
-            if (k < 1) for (let i = 0; i < out.length; i++) out[i] = out[i] * k;
-            const r = await fetch(`${base}/api/ezp/overlays/${l.id}/frame?token=${l.token}&seq=${l.seq++}`, { method: 'PUT', headers: { 'content-type': 'application/octet-stream' }, body: out, signal: within(3000) }).catch(() => null);
-            if (r && r.ok) l.fails = 0;
-            else if ((r && r.status >= 400 && r.status < 500) || ++l.fails >= 3) {   // refused, or no answer three times: the lease is opened again
-                leases.delete(g.model); console.log(`Lease on ${g.model} lost (${r ? 'HTTP ' + r.status : 'no answer'}); opening it again`);
-                if (r) failed.set(g.model, now); else void closeLease(l);
+            const r = await within(l.send(), 3000, null);   // false: refused (the lease is gone); null: no answer
+            if (r) l.fails = 0;
+            else if (r === false || ++l.fails >= 3) {   // refused, or no answer three times: the lease is opened again
+                leases.delete(g.model); console.log(`Lease on ${g.model} lost (${r === false ? 'refused' : 'no answer'}); opening it again`);
+                if (r === false) failed.set(g.model, now); else void closeLease(l);
             }
         }));
         for (const [m, l] of leases) {   // a model nobody lights any more goes back to the show (after a moment, so a key let go fades out cleanly)
@@ -152,16 +135,16 @@ export async function run({ name, App, cleanSettings }) {
     }
 
     // ---- state kept across restarts
-    // Nothing is saved until the saved state has been read (or there is none yet, 404) and the app is set up (the tree
+    // Nothing is saved until the saved state has been read (or there is none yet) and the app is set up (the tree
     // puts the saved decorations on its spots only then): otherwise empty decorations would be written over the saved ones.
     let savedJson = '', savedAt = 0, stateReady = false, stateTriedAt = -Infinity;
     const loadState = async (now) => {
         stateTriedAt = now;
         try {
-            const res = await fetch(appUrl('/data/private/state'), { headers: authHeaders, signal: within(5000) });
-            if (res.ok) { const st = await res.json(); app.restore?.(st); savedJson = JSON.stringify(st); stateReady = true; }
-            else if (res.status === 404) stateReady = true;
-            else console.log(`state: HTTP ${res.status}`);
+            const st = await within(lib.docs.get('private', 'state'), 5000, undefined);
+            if (st === undefined) throw new Error('no answer');
+            if (st !== null) { app.restore?.(st); savedJson = JSON.stringify(st); }
+            stateReady = true;
         } catch (e) { console.log(`state: ${e.message}`); }
     };
     if (app.saveState) await loadState(Date.now());
@@ -171,8 +154,7 @@ export async function run({ name, App, cleanSettings }) {
         const j = JSON.stringify(app.saveState());
         if (j === savedJson || (!force && now - savedAt < 2000)) return;
         savedAt = now;
-        const res = await fetch(appUrl('/data/private/state'), { method: 'PUT', headers: jsonHeaders, body: j, signal: within(5000) }).catch(() => null);
-        if (res?.ok) savedJson = j;
+        if (await within(lib.docs.put('private', 'state', j, 'application/json').catch(() => false), 5000, false)) savedJson = j;
     };
 
     let lastJson = '', lastAt = 0, lastPhase = '', liveAt = 0;
@@ -185,13 +167,13 @@ export async function run({ name, App, cleanSettings }) {
         }
         if (app.live && now - liveAt > 500) {   // a document the settings page changes live (the tree's front while it is being set)
             liveAt = now;
-            try { const r = await fetch(appUrl(`/data/private/${app.live}`), { headers: authHeaders, signal: within(2000) }); if (r.ok) app.onLive?.(await r.json(), now); else if (r.status === 404) app.onLive?.(null, now); }
+            try { const v = await within(lib.docs.get('private', app.live), 2000, undefined); if (v !== undefined) app.onLive?.(v, now); }   // null: there is none
             catch { /* tried again in a moment */ }
         }
         app.step(now);
         for (const [w, n] of Object.entries(app.usesBy ?? {})) { const add = n - (usesSeen[w] ?? 0); if (add > 0) { stats.use(add, w === '_' ? '' : w); usesSeen[w] = n; } }
         const list = app.ready ? app.frames(now) : [];
-        await send(list, (app.s.brightness ?? 100) / 100);
+        await send(list);
         if (app.saveState) await saveState(now);
 
         for (const [c, n] of notices) if (now - n.at > NOTICE_MS) notices.delete(c);
@@ -202,7 +184,7 @@ export async function run({ name, App, cleanSettings }) {
             lastJson = json; lastAt = now; lastPhase = phase;
             await publishStatus(status);
         }
-        await sleep(leases.size || list.length ? Math.max(5, 1000 / (app.s.fps || 20) - (Date.now() - now)) : IDLE_MS);
+        await sleep(leases.size || list.length ? Math.max(5, 1000 / lib.defaults.fps - (Date.now() - now)) : IDLE_MS);
       } catch (e) {
         console.log(`error: ${e?.stack ?? e}`);
         for (const [m, l] of leases) { leases.delete(m); await closeLease(l); }   // the models go back to the show

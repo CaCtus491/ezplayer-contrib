@@ -1,0 +1,6 @@
+{
+ "shared": [
+  {"from": "retired/basic.mjs", "to": "retired.mjs"},
+  {"from": "screen.mjs", "to": "screen.mjs"}
+ ]
+}

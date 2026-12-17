@@ -29,8 +29,8 @@ const COLS = THEME.cols ?? ['ff2a2a', '39d353', 'ffc83c', '2bb7ff'];   // the 4 
 const GREETING = THEME.greeting ?? 'Merry Christmas!';
 const TITLE = THEME.title ?? 'Rhythm on the lights';
 
-const DEFAULTS = { target: '', fps: 30, brightness: 100, bpm: 110, level: 'normal', secs: 60, maxPlayers: 4, waitSecs: 15, partySecs: 6,
-    sound: 'built', musicVolume: 70, musicBus: 'immediate', musicPi: '', musicPiKey: '', musicDelay: 0, musicFile: '', musicBpm: 120, musicStart: 0 };
+const DEFAULTS = { target: '', bpm: 110, level: 'normal', secs: 60, maxPlayers: 4, waitSecs: 15, partySecs: 6,
+    sound: 'built', musicVolume: 70, musicBus: 'immediate', musicDelay: 0, musicFile: '', musicBpm: 120, musicStart: 0 };
 
 // a select gives its value as text ("110"); a number field as a number
 const numOf = (v, lo, hi, d) => num(typeof v === 'string' && v.trim() !== '' ? Number(v) : v, lo, hi, d);
@@ -39,8 +39,6 @@ function cleanGame(raw) {
     const s = { ...DEFAULTS };
     if (!raw || typeof raw !== 'object') return s;
     if (typeof raw.target === 'string') s.target = raw.target.trim();
-    s.fps = numOf(raw.fps, 5, 30, s.fps);
-    s.brightness = numOf(raw.brightness, 10, 100, s.brightness);
     s.bpm = numOf(raw.bpm, 60, 180, s.bpm);
     if (typeof raw.level === 'string' && Object.hasOwn(FALL_MS, raw.level)) s.level = raw.level;
     s.secs = numOf(raw.secs, 30, 120, s.secs);
@@ -49,9 +47,7 @@ function cleanGame(raw) {
     s.partySecs = numOf(raw.partySecs, 3, 30, s.partySecs);
     if (['built', 'file', 'off'].includes(raw.sound)) s.sound = raw.sound;
     s.musicVolume = numOf(raw.musicVolume, 5, 100, s.musicVolume);
-    if (['immediate', 'main', 'local', 'pi'].includes(raw.musicBus)) s.musicBus = raw.musicBus;
-    if (typeof raw.musicPi === 'string' && (raw.musicPi.trim() === '' || /^[\w.-]{1,253}(:\d{1,5})?$/.test(raw.musicPi.trim()))) s.musicPi = raw.musicPi.trim();
-    if (typeof raw.musicPiKey === 'string') s.musicPiKey = raw.musicPiKey.trim().slice(0, 64);
+    if (['immediate', 'main', 'local'].includes(raw.musicBus)) s.musicBus = raw.musicBus;
     s.musicDelay = numOf(raw.musicDelay, -500, 1500, s.musicDelay);
     if (typeof raw.musicFile === 'string') s.musicFile = raw.musicFile.trim().slice(0, 300);
     s.musicBpm = numOf(raw.musicBpm, 40, 240, s.musicBpm);
@@ -153,7 +149,7 @@ export class Game {
         this.t0 = null; this.soundAt = now; this.sound = 'starting';
         const begin = (lead, how) => { if (this.id === id && this.phase === 'playing' && this.t0 === null) { this.t0 = Date.now() + lead; this.sound = how; } };
         Promise.resolve()
-            .then(() => this.play(samples, rate, s.musicVolume / 100, busFor(s.musicBus, s.musicPi, s.musicPiKey), (lead) => begin(Math.max(0, lead) + s.musicDelay, 'on')))
+            .then(() => this.play(samples, rate, s.musicVolume / 100, busFor(s.musicBus), (lead) => begin(Math.max(0, lead) + s.musicDelay, 'on')))
             .then((r) => { if (r === false) begin(1500, 'none'); }, (e) => { console.log(`music: ${e.message}`); begin(1500, 'none'); });
     }
 

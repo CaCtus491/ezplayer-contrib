@@ -33,7 +33,7 @@ const MATCH_MM = 900;        // a person seen this near where a player was is st
 const SEEN_MS = 700;         // a person not seen for longer is not judged (the radar loses people now and then)
 const words = () => ({ go: THEME.go ?? 'Dance!', stop: THEME.stop ?? 'Freeze!', greeting: THEME.greeting ?? 'Merry Christmas!' });
 
-const DEFAULTS = { ...SENSOR_DEFAULTS, target: '', fps: 20, brightness: 100, wayBody: true, wayPhone: true, sens: 'normal', graceSecs: 0.6,
+const DEFAULTS = { ...SENSOR_DEFAULTS, target: '', wayBody: true, wayPhone: true, sens: 'normal', graceSecs: 0.6,
     greenMin: 3, greenMax: 8, redMin: 3, redMax: 6, rounds: 8, waitSecs: 30, partySecs: 8, showGo: false, music: false, bpm: 120, back: true,
     goColor: '30e050', stopColor: 'ff2020' };
 
@@ -43,8 +43,6 @@ function cleanGame(raw) {
     const s = { ...DEFAULTS };
     if (!raw || typeof raw !== 'object') return s;
     if (typeof raw.target === 'string') s.target = raw.target.trim();
-    s.fps = Math.round(fl(raw.fps, 5, 30, s.fps));
-    s.brightness = Math.round(fl(raw.brightness, 10, 100, s.brightness));
     for (const k of ['wayBody', 'wayPhone', 'showGo', 'music', 'back']) if (typeof raw[k] === 'boolean') s[k] = raw[k];
     // no way left to play (both off, or only the body with no sensor address): the phone is used
     if (!s.wayPhone && (!s.wayBody || !(typeof raw.sensorUrl === 'string' && raw.sensorUrl.trim()))) s.wayPhone = true;

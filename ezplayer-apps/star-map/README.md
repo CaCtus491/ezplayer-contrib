@@ -13,7 +13,8 @@ The sky is **kept from night to night**: the older nights are dimmer, and the ol
 
 ## Install
 
-In the player, open the Apps tile and install from the contrib repository, or point it at this folder (the one
+In the player (EZPlayer with the apps framework, 0.7+ built-in games), open the Apps tile and install from the contrib
+repository, or point it at this folder (the one
 holding `ezapp.json`). Open the instance's settings page on the home network, pick the matrix and Save.
 
 ## On the phone
@@ -52,7 +53,9 @@ Write your **first name**, **tap a free spot** on the map of the sky (or 🎲 le
 - **The sky**: a moon (on), the sky slowly drifting from side to side (on), the faint lines all the time (on; off: only
   while the constellation is shown), the least space between two of tonight's stars (10 hundredths of the sky's height).
 - **On the phone**: tilt and shake allowed (on), the waiting time.
-- 📽️ **How the matrix is seen** and 🌐 **Where visitors can use it**, like the other apps.
+- 📽️ **How the matrix is seen**, like the other apps.
+- **Frame rate, brightness and who can use it** are set in the player: the frame rate under Options → Defaults for
+  apps, the model's own brightness, and the instance's exposure on the Apps card (public, unlisted or local).
 
 ## Themes
 
@@ -73,3 +76,4 @@ player; the lease is only open while something is on the lights), `main.mjs`, an
 ## Changes
 
 - **Version 1:** the first version.
+- **Version 2:** Uses EZPlayer's apps framework: frame rate, brightness and exposure come from the player (the frame rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are ignored); the matrix and the model fields of the settings page use the player's model picker. 🫧 At the end of a game it posts EZPlayer show inputs (`win`, `lose` and `end`, and `record` for a new best score) for the new **Show effects** app (bubbles, fog, snow…): on the Apps card, map Show effects' inputs to them.

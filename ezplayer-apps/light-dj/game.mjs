@@ -24,6 +24,7 @@
 import { sensor, SENSOR_DEFAULTS, cleanSensor } from './sensor.mjs';
 import { palLut, PALETTES } from './models.mjs';
 import { THEME } from './theme.mjs';
+import { Turns } from './turns.mjs';
 
 export const minSize = { w: 8, h: 4 };
 export const PAD_KEYS = ['strobe', 'sweep', 'wash', 'sparkle', 'chase', 'pulse', 'rainbow', 'drop'];
@@ -45,8 +46,8 @@ export const words = () => ({
 });
 
 const DEFAULTS = {
-    ...SENSOR_DEFAULTS, target: '', fps: 25, brightness: 100, props: '',
-    turnSecs: 45, queueMax: 20, awaySecs: 15, applauseSecs: 4,
+    ...SENSOR_DEFAULTS, target: '', props: '',
+    turnSecs: 45, queueMax: 20, applauseSecs: 4,
     bpm: 120, tapTempo: true, strobe: true, maxFlash: 3, pads: [...PAD_KEYS],
     wayTilt: true, wayShake: true, wayBody: true,
 };
@@ -60,11 +61,8 @@ export function cleanSettings(raw) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return s;
     if (typeof raw.target === 'string') s.target = raw.target.trim().slice(0, 200);
     if (typeof raw.props === 'string') s.props = raw.props.slice(0, 6000);
-    s.fps = n(raw.fps, 5, 30, s.fps);
-    s.brightness = n(raw.brightness, 10, 100, s.brightness);
     s.turnSecs = n(raw.turnSecs, 20, 90, s.turnSecs);
     s.queueMax = n(raw.queueMax, 1, 50, s.queueMax);
-    s.awaySecs = n(raw.awaySecs, 5, 60, s.awaySecs);
     s.applauseSecs = n(raw.applauseSecs, 2, 10, s.applauseSecs);
     s.bpm = n(raw.bpm, 60, 200, s.bpm);
     s.maxFlash = n(raw.maxFlash, 1, 3, s.maxFlash);
@@ -102,13 +100,16 @@ export class Game {
         this.peaks = null; this.luts = new Map(); this.djN = 0;
         this.c = {};                 // the frame's context (made by ctx())
         this.lastFlash = -Infinity;  // the last flash, whoever made it (kept from one DJ to the next: the safety counts them all)
+        // the line and the DJ (turns.mjs): a turn of turnSecs, none during the applause; a phone whose page has closed leaves
+        this.turns = new Turns({ holdSecs: () => this.s.turnSecs, maxQueue: () => this.s.queueMax, canStart: () => this.stage !== 'applause',
+            onTurn: (e, now) => this.started(e, now), onEnd: (e, why, now) => this.ended(e, why, now) });
         this.reset();
     }
 
     reset() {
         this.stage = 'idle';         // idle | playing | applause
-        this.dj = null;              // { id, name, t0, until, heard, way: 'pads' | 'body' }
-        this.queue = [];             // [{ id, name, heard }]
+        this.dj = null;              // the turn (turns.mjs): { id, name, t0, until, way: 'pads' | 'body' }
+        this.turns.clear();
         this.endAt = 0; this.last = '';
         this.deck = this.newDeck(0);
     }
@@ -136,22 +137,32 @@ export class Game {
     setMatrix(g) { this.mat = g && g.fmt === 'grid' && g.w >= minSize.w && g.h >= minSize.h ? g : null; }
 
     // ---- turns
-    next(now) {
-        const q = this.queue.shift();
-        if (!q) { this.stage = 'idle'; this.dj = null; return; }
-        this.dj = { id: q.id, name: q.name, t0: now, until: now + this.s.turnSecs * 1000, heard: now, way: 'pads' };
+    get queue() { return this.turns.queue; }
+
+    /** the next DJ in line, if any (the applause is over, or cut short) */
+    next(now) { this.stage = 'idle'; this.turns.step(now); }
+
+    started(e, now) {
+        e.way = 'pads';
+        this.dj = e;
         this.deck = this.newDeck(now);
         this.stage = 'playing';
         this.usesBy.turn = (this.usesBy.turn ?? 0) + 1;
     }
 
-    endTurn(now, applause) {
-        if (!this.dj) return;
-        this.last = this.dj.name;
+    /** a turn ended: applause when it ran its time or the DJ stopped after a real go; else the next DJ at once */
+    ended(e, why, now) {
+        this.last = e.name;
         this.dj = null;
-        if (applause) { this.stage = 'applause'; this.endAt = now + this.s.applauseSecs * 1000; this.deck.flashAt = -Infinity; this.deck.dropAt = 0; this.deck.pending = 0; }
-        else this.next(now);
+        if (why === 'time' || why === 'done') { this.stage = 'applause'; this.endAt = now + this.s.applauseSecs * 1000; this.deck.flashAt = -Infinity; this.deck.dropAt = 0; this.deck.pending = 0; }
+        else this.stage = 'idle';   // (turns.mjs gives the turn to the next in line)
     }
+
+    /** the host's buttons end a turn without the applause */
+    endTurn(now) { if (this.dj) this.turns.end(this.dj.id, now, 'host'); }
+
+    /** the player's presence events (multi.mjs): a phone whose page has closed leaves the line or the decks */
+    presence(client, state, now) { if (state === 'gone') this.turns.gone(client, now); }
 
     /** the settings page's buttons: { cmd: 'next' | 'stop', n } in the private document "host" */
     onLive(o, now) {
@@ -160,8 +171,8 @@ export class Game {
         const first = this.hostN === null;
         this.hostN = k;
         if (first || k === 'none') return;   // left from before the app started: not done again
-        if (o.cmd === 'stop') { this.queue = []; this.endTurn(now, false); if (this.stage === 'applause') this.stage = 'idle'; }
-        else if (o.cmd === 'next') { if (this.stage === 'applause') this.next(now); else this.endTurn(now, false); }
+        if (o.cmd === 'stop') { this.turns.queue.length = 0; this.endTurn(now); if (this.stage === 'applause') this.stage = 'idle'; }
+        else if (o.cmd === 'next') { if (this.stage === 'applause') this.next(now); else this.endTurn(now); }
     }
 
     // ---- the beat
@@ -185,20 +196,15 @@ export class Game {
     handle(client, d, now) {
         if (!d || typeof d !== 'object' || d.type !== 'dj' || typeof client !== 'string' || !client) return '';
         const a = d.a, s = this.s, mine = !!this.dj && this.dj.id === client;
-        if (mine) this.dj.heard = now;
-        const q = this.queue.find((x) => x.id === client);
-        if (q) q.heard = now;
-        if (a === 'here') return '';
         if (a === 'join') {
-            if (mine || q) return '';
-            if (this.queue.length >= s.queueMax) return 'The line is full. Try again in a moment!';
-            this.queue.push({ id: client, name: cleanName(d.name, `DJ ${++this.djN}`), heard: now });
-            if (this.stage === 'idle') this.next(now);
+            const r = this.turns.join(client, { name: cleanName(d.name, `DJ ${this.djN + 1}`) }, now);   // (already in line or on the decks: nothing)
+            if (r === 'full') return 'The line is full. Try again in a moment!';
+            if (!r) this.djN++;
             return '';
         }
         if (a === 'leave') {
-            if (mine) this.endTurn(now, now - this.dj.t0 > 5000);
-            else this.queue = this.queue.filter((x) => x.id !== client);
+            if (mine) this.turns.end(client, now, now - this.dj.t0 > 5000 ? 'done' : 'left');
+            else this.turns.leave(client, now);
             return '';
         }
         if (!mine || this.stage !== 'playing') return a === 'pad' ? 'It is not your turn yet.' : '';
@@ -245,13 +251,9 @@ export class Game {
         sensor.configure(s);
         const body = !!this.dj && this.dj.way === 'body' && s.wayBody;
         sensor.tick(now, !body);
-        // a phone in line that has said nothing for long has gone (the page was closed, the phone locked)
-        if (this.queue.length) this.queue = this.queue.filter((q) => now - q.heard < Math.max(30000, s.awaySecs * 2000) || now < q.heard);
-        if (this.stage === 'applause' && now >= this.endAt) this.next(now);
-        if (this.stage === 'idle' && this.queue.length) this.next(now);
+        if (this.stage === 'applause' && now >= this.endAt) this.stage = 'idle';
+        this.turns.step(now);   // a turn that ran its time ends (applause), the next DJ in line starts
         if (this.stage !== 'playing' || !this.dj) return;
-        if (now >= this.dj.until) return this.endTurn(now, true);
-        if (now - this.dj.heard > s.awaySecs * 1000) return this.endTurn(now, false);   // the DJ's phone went quiet
         const d = this.deck;
         if (d.pending && now >= d.pending && this.tryFlash(now, true)) d.pending = 0;
         if (d.pending && d.pending - now > 2000) d.pending = 0;   // (a clock that went back)
