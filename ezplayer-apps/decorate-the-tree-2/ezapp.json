@@ -1,7 +1,7 @@
 {
     "id": "decorate-the-tree-2",
     "name": "Decorate the tree 2.0",
-    "version": "16",
+    "version": "17",
     "description": "Visitors drag decorations anywhere onto a tree of the show from their phones and see them blink on the real tree while they place them; colours corrected for LEDs",
     "icon": "🎄",
     "runtime": "node",

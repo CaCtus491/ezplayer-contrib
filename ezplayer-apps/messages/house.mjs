@@ -8,11 +8,10 @@
  * go back to the show. It runs on its own clock, one for each house place, next to the matrix places (places.mjs).
  *
  * The game gives housePlan(now) -> null (the house is free) or { s (settings), draw(scene, now) -> what Scene.frame
- * takes }. The frame rate is the player's (its defaults for apps). Without the player's app library (EZP_APP_LIB, the
+ * takes }. The frame rate is the player's (its defaults for apps). Outside the player (no EZP_APP_TOKEN: the
  * tests) nothing is started; setTargets() gives the pixels directly.
  */
 
-import { pathToFileURL } from 'node:url';
 import { buildRibbon, Scene } from './ribbon.mjs';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -83,10 +82,10 @@ export class House {
     }
 
     start(name) {
-        if (this.started || !process.env.EZP_APP_TOKEN || !process.env.EZP_APP_LIB) return;
+        if (this.started || !process.env.EZP_APP_TOKEN) return;
         this.started = true;
         void (async () => {
-            this.lib = await import(pathToFileURL(process.env.EZP_APP_LIB).href);   // the same module player.mjs uses
+            this.lib = (await import('./ezp.mjs')).default;   // the same module player.mjs uses
             this.lib.onStop(() => { this.quit = true; });
             await this.loop(name);
         })().catch((e) => console.log(`house: ${e?.stack ?? e}`));

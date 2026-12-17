@@ -3,27 +3,25 @@
 
 // Show effects, as an EZPlayer app: the rules and the machines are in effects.mjs, how a machine is reached in
 // machine.mjs. This part reads the settings, takes the show inputs, the owner's Test button and publishes the status.
-import { pathToFileURL } from 'node:url';
 import { Effects, cleanSettings } from './effects.mjs';
+import { openInputKey, keyedInput } from './inputs.mjs';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // no request to the player may hang the app
 const within = (p, ms, late) => Promise.race([p, new Promise((r) => setTimeout(r, ms, late).unref())]);
 
 async function main() {
-    if (!process.env.EZP_APP_LIB) {
-        console.error('EZP_APP_LIB is not set: this app is started by EZPlayer, which gives it its app library');
-        process.exit(1);
-    }
-    const lib = await import(pathToFileURL(process.env.EZP_APP_LIB).href);
+    const { default: lib, compat } = await import('./ezp.mjs');   // the player's app library (on an older player, the bundled copy)
+    // a player without show inputs (404): the other apps send them as events with the key only they can read (inputs.mjs)
+    const inputKey = compat ? openInputKey(lib.dataDir) : '';
     const fx = new Effects();
     const settings = lib.settings(cleanSettings);
     settings.onChange((s) => { fx.s = s; });
     await within(settings.start(), 5000);
     fx.s = settings.value;
-    fx.log(`started; inputs: win, lose, record, end, snow, trigger (map them on the Apps card)`);
+    fx.log(`started; inputs: win, lose, record, end, snow, trigger (${compat ? 'this player has no show inputs: the games send them straight here' : 'map them on the Apps card'})`);
 
-    lib.events((ev) => { fx.handle(ev); });
+    lib.events((ev) => { fx.handle(keyedInput(ev, inputKey)); });
 
     // the owner's Test button writes the private document "test" { m, n }; a new n runs machine m for a moment
     let testN = null;

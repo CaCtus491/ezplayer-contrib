@@ -1,5 +1,7 @@
 {
  "shared": [
+  {"from": "ezp-fallback.mjs", "to": "ezp-fallback.mjs"},
+  {"from": "ezp.mjs", "to": "ezp.mjs"},
   {"from": "lights.mjs", "to": "lights.mjs"},
   {"from": "player/simple.mjs", "to": "player.mjs"},
   {"from": "retired/basic.mjs", "to": "retired.mjs"},

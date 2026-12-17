@@ -19,7 +19,6 @@
  * the player's (its defaults for apps).
  */
 
-import { pathToFileURL } from 'node:url';
 import { retire } from './retired.mjs';
 import { Ending, cleanEnd, colourName } from './ending.mjs';
 import { statsReporter } from './stats.mjs';
@@ -29,11 +28,7 @@ const ending = new Ending();   // a sound, the words and the show inputs when so
 const stats = statsReporter();   // each race, for the host panel's statistics
 const END_TEXTS = { endWinText: '{winner} reached the star!' };
 
-if (!process.env.EZP_APP_LIB) {
-    console.error('EZP_APP_LIB is not set: this app is started by EZPlayer, which gives it its app library');
-    process.exit(1);
-}
-const lib = await import(pathToFileURL(process.env.EZP_APP_LIB).href);
+const lib = (await import('./ezp.mjs')).default;   // the player's app library (on an older player, the bundled copy)
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // no request to the player may hang the race (the wait never keeps the app running)

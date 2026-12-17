@@ -1,7 +1,7 @@
 {
     "id": "show-effects",
     "name": "Show effects",
-    "version": "1",
+    "version": "2",
     "description": "The show's machines (bubbles, fog, snow, their lights) started by other apps' show inputs: a win in a game, a visitor asking for snow, a button",
     "icon": "🫧",
     "runtime": "node",

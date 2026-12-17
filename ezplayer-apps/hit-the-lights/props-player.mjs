@@ -19,7 +19,6 @@
  * player's (its defaults for apps).
  */
 
-import { pathToFileURL } from 'node:url';
 import { retire } from './retired.mjs';
 import { Ending } from './ending.mjs';
 import { statsReporter } from './stats.mjs';
@@ -35,11 +34,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const within = (p, ms, late) => Promise.race([p, new Promise((r) => setTimeout(r, ms, late).unref())]);
 
 export async function run({ name, Game, cleanSettings, minSize, parseProps }) {
-    if (!process.env.EZP_APP_LIB) {
-        console.error('EZP_APP_LIB is not set: this app is started by EZPlayer, which gives it its app library');
-        process.exit(1);
-    }
-    const lib = await import(pathToFileURL(process.env.EZP_APP_LIB).href);
+    const lib = (await import('./ezp.mjs')).default;   // the player's app library (on an older player, the bundled copy)
     const base = lib.base;
     let saved = false;   // a settings document was saved (an empty one is the same as none)
     const settingsDoc = lib.settings((raw) => { saved = Object.keys(raw).length > 0; return cleanSettings(withDisplay(retire(raw))); });

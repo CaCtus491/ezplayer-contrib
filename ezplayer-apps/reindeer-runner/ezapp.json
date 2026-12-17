@@ -1,7 +1,7 @@
 {
     "id": "reindeer-runner",
     "name": "Reindeer Runner",
-    "version": "2",
+    "version": "3",
     "description": "A reindeer runs over the snowy roofs of a matrix of the show: tap your phone to jump over presents and chimneys, duck under icicles, grab golden bells; alone with a waiting line, or two racing side by side",
     "icon": "🏃",
     "runtime": "node",

@@ -1,7 +1,7 @@
 {
     "id": "star-map",
     "name": "Star Map",
-    "version": "2",
+    "version": "3",
     "description": "Each visitor hangs a star with their first name on a night sky on a matrix of the show; the night's stars join into the street's own constellation, shown every few minutes, and the sky is kept from night to night",
     "icon": "⭐",
     "runtime": "node",

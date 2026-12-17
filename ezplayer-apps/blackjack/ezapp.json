@@ -1,7 +1,7 @@
 {
     "id": "blackjack",
     "name": "Blackjack",
-    "version": "5",
+    "version": "6",
     "description": "Blackjack for every phone at once: each guest plays their own hands against the dealer (hit, stand, double, split) with chips only, the dealer's cards big on a matrix of the show; classic or Spanish 21",
     "icon": "🃏",
     "runtime": "node",

@@ -1,7 +1,7 @@
 {
     "id": "snake",
     "name": "Snake",
-    "version": "20",
+    "version": "21",
     "description": "Steer a snake on a matrix of the show from your phone; eat the apples, don't hit the walls",
     "icon": "🐍",
     "runtime": "node",

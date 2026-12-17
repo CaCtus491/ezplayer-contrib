@@ -1,7 +1,7 @@
 {
     "id": "jokes",
     "name": "Jokes",
-    "version": "10",
+    "version": "11",
     "description": "Visitors ask for a joke from their phone; a narrator and two characters (singing models of the show, or faces drawn on a matrix) tell it, each line scrolling on a matrix",
     "icon": "😂",
     "runtime": "node",

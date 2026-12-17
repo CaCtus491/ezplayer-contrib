@@ -17,6 +17,8 @@ In the player (EZPlayer with the apps framework), open the Apps tile and install
 it at this folder (the one holding `ezapp.json`). Open the instance's settings page (the gear on the Apps tile) on the
 home network, set up **Machine 1** (a web address is the easiest) and Save. Then map the inputs (below).
 
+Also runs on EZPlayer 0.7.0-dev builds from before the apps framework (dev.2 to dev.5), in compatibility mode: those players have no show inputs, so the games send theirs straight to this app (no mapping needed) and there are no Inputs on the Apps card; everything else works. Full features with the apps framework (EZPlayer 0.7.0-dev.6 or newer).
+
 ## Quick start: a win in any game starts the bubble machine
 
 1. **Machine 1**: how the app reaches it (for example a smart plug's two web addresses) and the seconds it runs.
@@ -246,3 +248,4 @@ Plain Node (22+), no dependencies.
 - **Version 1:** the first version: the machines of the games' endings and of fun's snow on request moved here, started
   by show inputs, with rules, four machines, the five ways to reach one, modes and lights, the limits, a status with a
   log and a Test button per machine.
+- **Version 2:** 🧩 Also runs on EZPlayer 0.7.0-dev builds from before the apps framework (dev.2 to dev.5), in compatibility mode: the frame rate is 20 frames per second, the idle time 15 minutes and the settings page shows a plain list of the models; everything else works. Full features with the apps framework (EZPlayer 0.7.0-dev.6 or newer). Those players have no show inputs: there the games send their inputs straight to this app (no mapping on the Apps card; the rules still say which machine runs), each with a key only programs on this computer can read (`inputs.key` in this instance's data folder), so a visitor's page cannot fake one.

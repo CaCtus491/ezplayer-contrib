@@ -1,7 +1,7 @@
 {
     "id": "donkey",
     "name": "Donkey",
-    "version": "6",
+    "version": "7",
     "description": "Donkey, the quick card game for children, on a matrix of the show: 2 to 6 players follow the suit or draw from the deck, the cards of each trick big on the lights; the last one with cards is the donkey; the computer takes the empty seats",
     "icon": "🫏",
     "runtime": "node",

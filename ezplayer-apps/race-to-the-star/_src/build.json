@@ -2,6 +2,8 @@
  "shared": [
   {"from": "audio.mjs", "to": "audio.mjs"},
   {"from": "ending/game.mjs", "to": "ending.mjs"},
+  {"from": "ezp-fallback.mjs", "to": "ezp-fallback.mjs"},
+  {"from": "ezp.mjs", "to": "ezp.mjs"},
   {"from": "inputs.mjs", "to": "inputs.mjs"},
   {"from": "lights.mjs", "to": "lights.mjs"},
   {"from": "screen.mjs", "to": "screen.mjs"},

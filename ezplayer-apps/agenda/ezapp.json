@@ -1,7 +1,7 @@
 {
     "id": "agenda",
     "name": "Agenda",
-    "version": "7",
+    "version": "8",
     "description": "One page to give every app its times (the player's own schedules, so they work even when Agenda is off), plus dates: an app only from 1 Dec to 6 Jan",
     "icon": "🗓️",
     "runtime": "node",

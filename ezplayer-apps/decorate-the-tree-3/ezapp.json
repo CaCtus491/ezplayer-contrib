@@ -1,7 +1,7 @@
 {
     "id": "decorate-the-tree-3",
     "name": "Decorate the tree 3.0",
-    "version": "9",
+    "version": "10",
     "description": "Visitors tap to hang decorations anywhere on a tree of the show, then change, move or take off their own ones from their phones; the same decorations as EZPlayer's built-in game, placed by the real pixel positions, colours corrected for LEDs",
     "icon": "🎄",
     "runtime": "node",

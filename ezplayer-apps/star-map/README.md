@@ -17,6 +17,8 @@ In the player (EZPlayer with the apps framework, 0.7+ built-in games), open the 
 repository, or point it at this folder (the one
 holding `ezapp.json`). Open the instance's settings page on the home network, pick the matrix and Save.
 
+Also runs on EZPlayer 0.7.0-dev builds from before the apps framework (dev.2 to dev.5), in compatibility mode: the frame rate is 20 frames per second, the idle time 15 minutes and the settings page shows a plain list of the models; everything else works. Full features with the apps framework (EZPlayer 0.7.0-dev.6 or newer).
+
 ## On the phone
 
 Write your **first name**, **tap a free spot** on the map of the sky (or 🎲 let the phone pick one), choose your star
@@ -77,3 +79,4 @@ player; the lease is only open while something is on the lights), `main.mjs`, an
 
 - **Version 1:** the first version.
 - **Version 2:** Uses EZPlayer's apps framework: frame rate, brightness and exposure come from the player (the frame rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are ignored); the matrix and the model fields of the settings page use the player's model picker. 🫧 At the end of a game it posts EZPlayer show inputs (`win`, `lose` and `end`, and `record` for a new best score) for the new **Show effects** app (bubbles, fog, snow…): on the Apps card, map Show effects' inputs to them.
+- **Version 3:** 🧩 Also runs on EZPlayer 0.7.0-dev builds from before the apps framework (dev.2 to dev.5), in compatibility mode: the frame rate is 20 frames per second, the idle time 15 minutes and the settings page shows a plain list of the models; everything else works. Full features with the apps framework (EZPlayer 0.7.0-dev.6 or newer). The app carries its own copy of EZPlayer's app library (`ezp-fallback.mjs`, loaded by `ezp.mjs` only when the player gives none); on those players the phone page says "here" every few seconds so a phone that was closed is still taken out.

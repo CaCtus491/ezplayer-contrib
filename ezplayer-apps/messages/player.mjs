@@ -15,7 +15,6 @@
  * (its defaults for apps), not a setting of the game.
  */
 
-import { pathToFileURL } from 'node:url';
 import { retire } from './retired.mjs';
 import { statsReporter } from './stats.mjs';
 import { withDisplay, gridMax } from './screen.mjs';
@@ -28,11 +27,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const within = (p, ms, late) => Promise.race([p, new Promise((r) => setTimeout(r, ms, late).unref())]);   // (the wait never keeps the app running)
 
 export async function run({ name, Game, cleanSettings, minSize }) {
-    if (!process.env.EZP_APP_LIB) {
-        console.error('EZP_APP_LIB is not set: this app is started by EZPlayer, which gives it its app library');
-        process.exit(1);
-    }
-    const lib = await import(pathToFileURL(process.env.EZP_APP_LIB).href);
+    const lib = (await import('./ezp.mjs')).default;   // the player's app library (on an older player, the bundled copy)
     const settings = lib.settings((raw) => cleanSettings(withDisplay(retire(raw))));
 
     async function loadConfig() {

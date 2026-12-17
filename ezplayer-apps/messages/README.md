@@ -14,6 +14,8 @@ holding `ezapp.json`). The player creates an instance and gives it a token. Open
 gear on the Apps tile) on the home network so the models can be listed, add the places and Save. Settings are saved
 to the instance's private `settings` document and re-read every few seconds.
 
+Also runs on EZPlayer 0.7.0-dev builds from before the apps framework (dev.2 to dev.5), in compatibility mode: the frame rate is 20 frames per second, the idle time 15 minutes and the settings page shows a plain list of the models; everything else works. Full features with the apps framework (EZPlayer 0.7.0-dev.6 or newer).
+
 ## How it is built
 
 A port of the feature in ShowPlay to the EZPlayer app runtime. Plain Node (22+), no dependencies.
@@ -194,3 +196,4 @@ Picking up to 3 pictures in a row (ShowPlay's page could queue three at once); h
 - **Version 25:** **Fonts visitors can pick** and **Styles visitors can pick**: only the ticked ones are offered (all by default); with only one, the phone does not ask (for example Classic Normal, the easiest to read on icicles).
 - **Version 26:** a place's name made from its model's name is cleaned like a typed one (no < or >), so saving the settings twice gives the same.
 - **Version 27:** Uses EZPlayer's apps framework: frame rate, brightness and exposure come from the player (the frame rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are ignored); the matrix and the model fields of the settings page use the player's model picker.
+- **Version 28:** 🧩 Also runs on EZPlayer 0.7.0-dev builds from before the apps framework (dev.2 to dev.5), in compatibility mode: the frame rate is 20 frames per second, the idle time 15 minutes and the settings page shows a plain list of the models; everything else works. Full features with the apps framework (EZPlayer 0.7.0-dev.6 or newer). The app carries its own copy of EZPlayer's app library (`ezp-fallback.mjs`, loaded by `ezp.mjs` only when the player gives none); on those players the phone page says "here" every few seconds so a phone that was closed is still taken out.

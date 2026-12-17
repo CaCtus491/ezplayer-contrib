@@ -1,7 +1,7 @@
 {
     "id": "sueca",
     "name": "Sueca",
-    "version": "6",
+    "version": "7",
     "description": "Sueca, the Portuguese card game, on a matrix of the show: four players in two pairs, each hand on its own phone, the trick, the trump and the score on the lights; the computer takes the empty seats",
     "icon": "🃏",
     "runtime": "node",

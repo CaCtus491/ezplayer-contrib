@@ -1,7 +1,7 @@
 {
     "id": "ladders-and-slides",
     "name": "Ladders and Slides",
-    "version": "2",
+    "version": "3",
     "description": "A Christmas race over a winding board on a matrix of the show: 2 to 4 phones roll the dice, candy-cane ladders lift tokens up and icy slides drop them down, and the computer fills empty seats",
     "icon": "🪜",
     "runtime": "node",

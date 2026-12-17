@@ -1,7 +1,7 @@
 {
     "id": "elf-maze",
     "name": "Elf Maze",
-    "version": "2",
+    "version": "3",
     "description": "Steer an elf through a maze on a matrix of the show from your phone; eat the candy, dodge the snowmen, melt them with a star",
     "icon": "🧝",
     "runtime": "node",
