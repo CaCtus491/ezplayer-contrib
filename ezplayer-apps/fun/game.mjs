@@ -5,8 +5,9 @@
  * Fun: eight extras for visitors on one page, each switched on in the settings.
  *   photo frame, wheel of fortune, pick an animal, paint by numbers: shown on the matrix in turn;
  *   ring the bell: a bell on the player computer's speaker and a gold flash;
- *   snow on request: the app switches a snow (or bubble) machine on for a few seconds, by web address (smart plug, relay)
- *     or by DMX (through EZPlayer, DDP, Art-Net or E1.31; see machine.mjs);
+ *   snow on request: the visitor's tap is posted as the show input "snow" (with the mode, colour and strobe picked);
+ *     the Show effects app runs the machine when the owner maps it there on the Apps card (its rest, nightly most and
+ *     hours are kept there);
  *   treasure hunt: clues on the phones, word or number answers, a celebration on the matrix;
  *   guess the song: a round for up to 8 phones with WAV songs from a folder on the player computer.
  */
@@ -20,24 +21,15 @@ import { SPRITES as SPRITES8, spriteCell } from './sprites.mjs';
 import { Anim, Text, Fx, FX_NAMES, PAL, hexRgb, hsv, plain, isBad, bigGlyph } from './lights.mjs';
 import { FrameArt } from './frames.mjs';
 import { playSound, busFor, readWav } from './audio.mjs';
-import { runMachine, dmxValues, dmxFrame, machineModes, MachineLink, MACHINE_HOWS, MACHINE_COLOURS } from './machine.mjs';
+import { postInput } from './inputs.mjs';
 
-/** snow can be offered: url needs the on address; DMX needs channels and where to send them */
-export function snowReady(s) {
-    if ((s.snowHow ?? 'url') === 'url') return !!s.snowOn;
-    if (s.snowMulti ? !machineModes(s.snowModes).length : !dmxValues(s.snowChannels)) return false;
-    return s.snowHow === 'ezp' ? !!s.snowModel : !!s.snowHost;
-}
+/** the colours a visitor can pick for the machine's lights: key (what Show effects knows), name, emoji */
+export const SNOW_COLOURS = [['red', 'Red', '🔴'], ['green', 'Green', '🟢'], ['blue', 'Blue', '🔵'], ['amber', 'Gold', '🟠'], ['white', 'White', '⚪'],
+    ['purple', 'Purple', '🟣'], ['pink', 'Pink', '🩷'], ['cyan', 'Ice', '🩵']];
 
-/** the machine as dmxFrame() wants it, from the settings */
-export function machineOf(s) {
-    const n = (v) => (Number.isInteger(v) && v >= 1 && v <= 512 ? v : 0);
-    return {
-        channels: s.snowChannels, multi: !!s.snowMulti, modes: s.snowMulti ? machineModes(s.snowModes) : [], fixed: s.snowFixed,
-        lights: s.snowLights ? { dim: n(s.snowChDim), r: n(s.snowChR), g: n(s.snowChG), b: n(s.snowChB), a: n(s.snowChA), w: n(s.snowChW), macro: n(s.snowChMacro),
-            macroVal: s.snowMacroVal, speed: n(s.snowChSpeed), speedVal: s.snowSpeedVal, strobe: s.snowStrobeOk ? n(s.snowChStrobe) : 0, strobeVal: s.snowStrobeVal, strobeMax: s.snowStrobeMax } : null,
-        runLight: s.snowLightRun, runColour: s.snowRunColour, idle: s.snowIdle, idleColour: s.snowIdleColour,
-    };
+/** what the visitors can pick for the snow (one a line, at most 8; "name | …" of older settings keeps the name) */
+export function snowPicks(s) {
+    return String(s.snowPick ?? '').split('\n').map((l) => l.split('|')[0].trim().slice(0, 24)).filter((x) => x && !isBad(plain(x))).slice(0, 8);
 }
 
 export const minSize = { w: 8, h: 8 };
@@ -54,13 +46,9 @@ const DEFAULTS = {
     animal: true, animals: ANIMALS.map(([k]) => k), animalCross: 6, animalEvery: 20,
     paint: true, paintHold: 15, paintEvery: 30,
     bell: false, bellVolume: 80, bellFlash: true, bellEvery: 10,
-    snow: false, snowHow: 'url', snowOn: '', snowOff: '', snowHost: '', snowUniverse: 1, snowChannels: '1=255', snowModel: '',
-    snowMulti: false, snowModes: '🫧 Bubbles | 1=255, 3=200\n🌫️ Fog | 2=200, 3=150 | 8\n🎉 Everything | 1=255, 2=180, 3=220', snowFixed: '4=0',
-    snowLights: false, snowChDim: 5, snowChR: 6, snowChG: 7, snowChB: 8, snowChA: 9, snowChW: 0, snowChMacro: 10, snowMacroVal: 200, snowChSpeed: 12, snowSpeedVal: 128,
-    snowChStrobe: 11, snowStrobeOk: false, snowStrobeVal: 100, snowStrobeMax: 150, snowPickColour: true, snowPickRainbow: true, snowPickStrobe: false,
-    snowLightRun: 'colour', snowRunColour: 'ffffff', snowIdle: 'off', snowIdleColour: '402000', snowLightOnly: true, snowRun: 10, snowGap: 120, snowNight: 20, snowFrom: 17, snowTo: 23, snowCube: true,
+    snow: false, snowPick: '', snowPickColour: false, snowPickRainbow: false, snowPickStrobe: false, snowLightOnly: false, snowEvery: 30, snowCube: true,
     hunt: false, huntClues: THEME.huntClues ?? "How many reindeer pull Santa's sleigh (without Rudolph)? | 8\nWhat do you put on top of the Christmas tree? | star\nWhat is the snowman's nose made of? | carrot", huntOrder: true,
-    soundBus: 'immediate', piHost: '', piKey: '',
+    soundBus: 'immediate',
     song: false, songFolder: '', songClip: 6, songRounds: 5, songAnswer: 12, songVolume: 90,
 };
 
@@ -71,29 +59,14 @@ function cleanGame(raw) {
     for (const k of KEYS.concat(['bellFlash', 'snowCube', 'huntOrder'])) if (typeof raw[k] === 'boolean') s[k] = raw[k];
     for (const [k, lo, hi] of [['photoHold', 3, 30], ['photoEvery', 0, 600], ['wheelResult', 4, 60], ['wheelEvery', 0, 600],
         ['animalCross', 3, 20], ['animalEvery', 0, 600], ['paintHold', 5, 60], ['paintEvery', 0, 600], ['bellVolume', 5, 100], ['bellEvery', 0, 600],
-        ['snowRun', 2, 120], ['snowGap', 10, 3600], ['snowNight', 1, 500], ['snowFrom', 0, 23], ['snowTo', 0, 24],
+        ['snowEvery', 5, 600],
         ['songClip', 3, 15], ['songRounds', 3, 10], ['songAnswer', 6, 30], ['songVolume', 5, 100]]) s[k] = num(raw[k], lo, hi, s[k]);
     if (Array.isArray(raw.photoFrames)) { const f = FRAMES.map(([k]) => k).filter((k) => raw.photoFrames.includes(k)); if (f.length) s.photoFrames = f; }
     if (Array.isArray(raw.animals)) { const a = ANIMALS.map(([k]) => k).filter((k) => raw.animals.includes(k)); if (a.length) s.animals = a; }
     for (const k of ['wheelSlices', 'huntClues']) if (typeof raw[k] === 'string') s[k] = raw[k].slice(0, 4000);
-    if (MACHINE_HOWS.includes(raw.snowHow)) s.snowHow = raw.snowHow;
-    for (const k of ['snowMulti', 'snowLights', 'snowStrobeOk', 'snowPickColour', 'snowPickRainbow', 'snowPickStrobe', 'snowLightOnly']) if (typeof raw[k] === 'boolean') s[k] = raw[k];
-    for (const [k, lo, hi] of [['snowChDim', 0, 512], ['snowChR', 0, 512], ['snowChG', 0, 512], ['snowChB', 0, 512], ['snowChA', 0, 512], ['snowChW', 0, 512], ['snowChMacro', 0, 512],
-        ['snowChSpeed', 0, 512], ['snowChStrobe', 0, 512], ['snowMacroVal', 0, 255], ['snowSpeedVal', 0, 255], ['snowStrobeVal', 0, 255], ['snowStrobeMax', 0, 255]])
-        if (raw[k] !== '' && raw[k] !== null && Number.isFinite(+raw[k])) s[k] = Math.max(lo, Math.min(hi, Math.round(+raw[k])));
-    if (typeof raw.snowModes === 'string') s.snowModes = raw.snowModes.slice(0, 1500);
-    if (typeof raw.snowFixed === 'string' && (raw.snowFixed.trim() === '' || dmxValues(raw.snowFixed))) s.snowFixed = raw.snowFixed.trim().slice(0, 300);
-    if (['off', 'colour', 'rainbow'].includes(raw.snowLightRun)) s.snowLightRun = raw.snowLightRun;
-    if (['off', 'colour'].includes(raw.snowIdle)) s.snowIdle = raw.snowIdle;
-    for (const k of ['snowRunColour', 'snowIdleColour']) if (typeof raw[k] === 'string' && /^#?[0-9a-f]{6}$/i.test(raw[k])) s[k] = raw[k].replace('#', '').toLowerCase();
-    if (typeof raw.snowHost === 'string' && (raw.snowHost === '' || /^[\w.-]{1,253}$/.test(raw.snowHost.trim()))) s.snowHost = raw.snowHost.trim();
-    if (typeof raw.snowChannels === 'string' && (raw.snowChannels.trim() === '' || dmxValues(raw.snowChannels))) s.snowChannels = raw.snowChannels.trim().slice(0, 300);
-    if (typeof raw.snowModel === 'string') s.snowModel = raw.snowModel.trim().slice(0, 200);
-    if (Number.isFinite(+raw.snowUniverse) && raw.snowUniverse !== '' && raw.snowUniverse !== null) s.snowUniverse = Math.max(0, Math.min(63999, Math.round(+raw.snowUniverse)));
-    for (const k of ['snowOn', 'snowOff']) if (typeof raw[k] === 'string' && (raw[k] === '' || /^https?:\/\/\S+$/.test(raw[k].trim()))) s[k] = raw[k].trim();
-    if (['immediate', 'main', 'local', 'pi'].includes(raw.soundBus)) s.soundBus = raw.soundBus;
-    if (typeof raw.piHost === 'string' && (raw.piHost.trim() === '' || /^[\w.-]{1,253}(:\d{1,5})?$/.test(raw.piHost.trim()))) s.piHost = raw.piHost.trim();
-    if (typeof raw.piKey === 'string') s.piKey = raw.piKey.trim().slice(0, 64);
+    for (const k of ['snowPickColour', 'snowPickRainbow', 'snowPickStrobe', 'snowLightOnly']) if (typeof raw[k] === 'boolean') s[k] = raw[k];
+    if (typeof raw.snowPick === 'string') s.snowPick = raw.snowPick.slice(0, 600);
+    if (['immediate', 'main', 'local'].includes(raw.soundBus)) s.soundBus = raw.soundBus;
     if (typeof raw.songFolder === 'string') s.songFolder = raw.songFolder.trim().slice(0, 400);
     return s;
 }
@@ -299,7 +272,7 @@ export class Game {
         this.s = s; this.w = 32; this.h = 16;
         this.phase = 'idle'; this.queue = []; this.cur = null; this.players = [];
         this.by = new Map(); this.results = new Map(); this.solved = new Map();
-        this.snowBusy = false; this.snowNext = 0; this.snowRuns = []; this.audioBusy = false;
+        this.audioBusy = false;
         this.songs = []; this.songsAt = 0;
         this.usesBy = {};   // what visitors did, for the statistics (player.mjs sends it): { extra: total }
         this.quiz = { st: 'idle', id: 0, players: [], scores: new Map(), answers: new Map(), n: 0, of: 0, opts: [], right: -1, until: 0 };
@@ -311,7 +284,7 @@ export class Game {
     ready() {
         const s = this.s;
         if (this.songsFor !== s.songFolder || Date.now() - this.songsAt > 30000) { this.songs = songsOf(s.songFolder); this.songsAt = Date.now(); this.songsFor = s.songFolder; }
-        return KEYS.filter((k) => s[k] && (k !== 'snow' || snowReady(s)) && (k !== 'hunt' || cluesOf(s).length) && (k !== 'song' || this.songs.length >= 4));
+        return KEYS.filter((k) => s[k] && (k !== 'hunt' || cluesOf(s).length) && (k !== 'song' || this.songs.length >= 4));
     }
 
     wait(client, key, every, now) {
@@ -374,34 +347,26 @@ export class Game {
             const v = parts.reduce((acc, [m, amp]) => acc + amp * Math.sin(2 * Math.PI * hz * m * t) * Math.exp(-t * (2.2 + m * 0.9)), 0);
             a[i] = Math.max(-1, Math.min(1, v / 2.1)) * 32000;
         }
-        try { if (!(await playSound(a, rate, this.s.bellVolume / 100, busFor(this.s.soundBus, this.s.piHost, this.s.piKey)))) console.log('bell: nothing could play the sound here'); }
+        try { if (!(await playSound(a, rate, this.s.bellVolume / 100, busFor(this.s.soundBus)))) console.log('bell: nothing could play the sound here'); }
         catch (e) { console.log('bell:', e.message); }
         finally { this.audioBusy = false; }
     }
 
-    // --- snow on request
-    nightKey(now) { return new Date(now - 12 * 3600000).toDateString(); }   // a night runs from noon to noon
-    snowState(now = Date.now()) {
-        const s = this.s, h = new Date(now).getHours();
-        const hours = s.snowFrom < s.snowTo ? h >= s.snowFrom && h < s.snowTo : h >= s.snowFrom || h < s.snowTo;
-        const runs = this.snowRuns.filter((r) => r === this.nightKey(now)).length;
-        const st = { busy: this.snowBusy, next: Math.max(0, Math.ceil((this.snowNext - now) / 1000)), hours, left: Math.max(0, s.snowNight - runs), from: s.snowFrom, to: s.snowTo };
-        if (s.snowHow !== 'url') {   // a machine with several functions and lights (DMX only)
-            const m = machineOf(s), L = m.lights;
-            if (m.multi) st.modes = m.modes.map((x) => x.name);
-            if (L) {
-                if (s.snowPickColour && (L.r || L.g || L.b)) st.colours = MACHINE_COLOURS.map(([k, n, e]) => [k, n, e]);
-                if (s.snowPickRainbow && L.macro) st.rainbow = true;
-                if (s.snowPickStrobe && L.strobe) st.strobe = true;
-                if (s.snowLightOnly && (L.r || L.g || L.b || L.macro)) st.lightOnly = true;
-            }
-        }
+    // --- snow on request: posted as the show input "snow"; the machine, its rest, nightly most and hours are Show effects'
+    snowState() {
+        const s = this.s, st = {};
+        const picks = snowPicks(s);
+        if (picks.length) st.modes = picks;
+        if (s.snowPickColour) st.colours = SNOW_COLOURS;
+        if (s.snowPickRainbow) st.rainbow = true;
+        if (s.snowPickStrobe) st.strobe = true;
+        if (s.snowLightOnly) st.lightOnly = true;
         return st;
     }
-    /** what the phone picked: { mode, colour, strobe }, checked against the settings ('' when fine, else why not) */
+    /** what the phone picked: { mode, colour, strobe, light }, or null when that is not offered */
     snowChoice(d) {
-        const st = this.snowState(), c = { mode: 0, colour: '', strobe: false };
-        if (d.light === true) { if (!st.lightOnly) return null; c.mode = -1; }
+        const st = this.snowState(), c = { mode: 0, colour: '', strobe: false, light: false };
+        if (d.light === true) { if (!st.lightOnly) return null; c.light = true; c.mode = -1; }
         else if (st.modes) { if (!Number.isInteger(d.mode) || d.mode < 0 || d.mode >= st.modes.length) return null; c.mode = d.mode; }
         if (typeof d.colour === 'string' && d.colour) {
             if (d.colour === 'rainbow' ? !st.rainbow : !(st.colours ?? []).some((x) => x[0] === d.colour)) return null;
@@ -411,62 +376,20 @@ export class Game {
         return c;
     }
     snow(client, now, d = {}) {
-        const st = this.snowState(now), s = this.s, c = this.snowChoice(d);
+        const s = this.s, c = this.snowChoice(d);
         if (!c) return 'That choice is not offered right now.';
-        if (st.busy) return 'The machine is on already!';
-        if (c.mode === -1) {   // only the lights: allowed while the machine rests and out of hours, not counted in the night's runs
-            const w = this.wait(client, 'snowlight', 10, now); if (w) return `You can light it again in ${w} s.`;
-            void this.snowRun(s.snowRun, c);
-            this.usesBy['snow'] = (this.usesBy['snow'] ?? 0) + 1;
-            this.results.set(client, { k: 'snow', ok: true, light: true, at: now });
-            return '';
-        }
-        if (!st.hours) return `Snow is open from ${s.snowFrom}:00 to ${s.snowTo}:00.`;
-        if (st.next) return `The snow machine is resting. Try again in ${st.next} s.`;
-        if (!st.left) return 'No more snow tonight. Come back tomorrow!';
-        const mode = st.modes ? machineModes(s.snowModes)[c.mode] : null, secs = mode?.secs ? Math.min(s.snowRun, mode.secs) : s.snowRun;
-        this.snowRuns = this.snowRuns.filter((r) => r === this.nightKey(now)).concat(this.nightKey(now));
-        this.snowNext = now + (secs + s.snowGap) * 1000;
-        void this.snowRun(secs, c);
-        if (s.snowCube) this.enqueue({ kind: 'fx', client, label: mode ? mode.name : 'falling snow', fx: 'snowfall', secs: secs + 2 });
+        const w = this.wait(client, c.light ? 'snowlight' : 'snow', c.light ? 10 : s.snowEvery, now);
+        if (w) return c.light ? `You can light it again in ${w} s.` : `You can ask for snow again in ${w} s.`;
+        const name = c.mode >= 0 ? (this.snowState().modes ?? [])[c.mode] ?? '' : '';
+        // the phone learns whether anything took it (an app mapped to "snow" on the Apps card), not whether the machine
+        // ran: Show effects may be resting it, or it may be out of its hours
         this.usesBy['snow'] = (this.usesBy['snow'] ?? 0) + 1;
-        this.results.set(client, { k: 'snow', ok: true, at: now });
+        void postInput('snow', { mode: c.mode, modeName: name, colour: c.colour === 'rainbow' ? '' : c.colour, rainbow: c.colour === 'rainbow', strobe: c.strobe, light: c.light })
+            .then((n) => {
+                this.results.set(client, { k: 'snow', ok: n > 0, light: c.light, at: Date.now() });
+                if (n > 0 && !c.light && s.snowCube) this.enqueue({ kind: 'fx', client, label: name || 'falling snow', fx: 'snowfall', secs: 10 });
+            });
         return '';
-    }
-    machineCfg() {
-        const s = this.s;
-        return { how: s.snowHow, on: s.snowOn, off: s.snowOff, host: s.snowHost, universe: s.snowUniverse, channels: s.snowChannels, model: s.snowModel };
-    }
-    /** the waiting colour, when the lights stay on between runs (DMX only) */
-    idleFrame() {
-        const s = this.s;
-        if (s.snowHow === 'url' || !s.snow || !s.snowLights || s.snowIdle !== 'colour' || !snowReady(s)) return null;
-        return dmxFrame(machineOf(s), { wait: true });
-    }
-    async snowRun(secs, choice = { mode: 0 }) {
-        const s = this.s, cfg = this.machineCfg();
-        this.snowBusy = true;
-        this.link ??= new MachineLink((...a) => console.log('snow:', ...a));
-        try {
-            if (cfg.how !== 'url') { cfg.values = dmxFrame(machineOf(s), choice); cfg.after = this.idleFrame(); }
-            await runMachine(cfg, secs, (...a) => console.log('snow:', ...a), this.link);
-        } catch (e) { console.log('snow: the machine could not be switched on:', e.message); }
-        finally { this.snowBusy = false; }
-    }
-    /** keeps the waiting colour alive (every 0.5 s), and switches it off when it is no longer wanted */
-    machineStep(now) {
-        if (this.snowBusy || this.idleSending || now - (this.idleAt ?? 0) < 500) return;
-        this.idleAt = now;
-        let f = this.idleFrame();
-        const cfg = this.machineCfg();
-        if (f && this.idleOn && JSON.stringify(this.idleOn.cfg) !== JSON.stringify(cfg)) f = null;   // moved: the old one goes dark first
-        if (!f && !this.idleOn) return;
-        this.link ??= new MachineLink((...a) => console.log('snow:', ...a));
-        this.idleSending = true;
-        const job = f ? this.link.send(cfg, f).then(() => { this.idleOn = { cfg, n: f.length }; })
-            : (async () => { const o = this.idleOn; this.idleOn = null; for (let i = 0; i < 3; i++) await this.link.send(o.cfg, new Uint8Array(o.n)).catch(() => undefined); await this.link.close(); })();
-        job.catch((e) => { if (!this.idleWarned) { this.idleWarned = true; console.log('snow: the waiting colour could not be sent:', e.message); } })
-            .finally(() => { this.idleSending = false; });
     }
 
     // --- treasure hunt
@@ -544,7 +467,7 @@ export class Game {
                 if (this.cur && this.cur.kind !== 'pulse') this.cur.until = 0;
                 while (this.audioBusy) await sleep(100);
                 this.audioBusy = true;
-                void playSound(clip, wav.rate, s.songVolume / 100, busFor(s.soundBus, s.piHost, s.piKey)).catch(() => false).finally(() => { this.audioBusy = false; });
+                void playSound(clip, wav.rate, s.songVolume / 100, busFor(s.soundBus)).catch(() => false).finally(() => { this.audioBusy = false; });
                 const start0 = Date.now();
                 while (Date.now() < q.until && q.answers.size < q.players.length) await sleep(150);
                 for (const [pid, [c, at]] of q.answers) if (c === q.right) q.scores.set(pid, (q.scores.get(pid) ?? 0) + 100 + Math.round(Math.max(0, s.songAnswer - (at - start0) / 1000) * 5));
@@ -576,7 +499,6 @@ export class Game {
     }
 
     step(now) {
-        this.machineStep(now);
         if (this.quiz.st === 'over' && now > this.quiz.until) this.quiz.st = 'idle';
         for (const [c, r] of this.results) if (now - r.at > 60000) this.results.delete(c);
         if (this.cur && now < this.cur.until) return;
@@ -602,7 +524,7 @@ export class Game {
         if (ready.includes('photo')) st.frames = FRAMES.filter(([k]) => s.photoFrames.includes(k));
         if (ready.includes('wheel')) st.wheel = slicesOf(s).map((x, i) => [x.label.slice(0, 18), WHEEL_COLS[i % WHEEL_COLS.length]]);
         if (ready.includes('animal')) st.animals = ANIMALS.filter(([k]) => s.animals.includes(k));
-        if (ready.includes('snow')) st.snow = this.snowState(now);
+        if (ready.includes('snow')) st.snow = this.snowState();
         if (ready.includes('hunt')) { const cl = cluesOf(s); st.hunt = cl.map((c) => [c.q, c.k]); st.huntId = [...cl.map((c) => c.q + '\u0001' + c.a).join('\u0002')].reduce((h, ch) => (h * 31 + ch.codePointAt(0)) >>> 0, 7).toString(36) + ':' + cl.length;   /* changes with any word of the clues */ st.huntOrder = s.huntOrder; }
         if (ready.includes('song')) st.song = { st: q.st, id: q.id, pl: q.players.map((p) => ({ id: p.id, name: p.name, score: q.scores.get(p.id) ?? 0 })), n: q.n, of: q.of, opts: q.opts,
             right: q.st === 'reveal' || q.st === 'over' ? q.right : -1, until: q.until, ans: q.answers.size };

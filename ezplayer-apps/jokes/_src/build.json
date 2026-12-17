@@ -1,0 +1,10 @@
+{
+ "shared": [
+  {"from": "audio.mjs", "to": "audio.mjs"},
+  {"from": "lights.mjs", "to": "lights.mjs"},
+  {"from": "models.mjs", "to": "models.mjs"},
+  {"from": "multi-helpers.mjs", "to": "multi-helpers.mjs"},
+  {"from": "screen.mjs", "to": "screen.mjs"},
+  {"from": "stats.mjs", "to": "stats.mjs"}
+ ]
+}

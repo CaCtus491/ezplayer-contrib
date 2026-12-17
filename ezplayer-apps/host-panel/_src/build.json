@@ -1,0 +1,5 @@
+{
+ "shared": [
+  {"from": "qr.mjs", "to": "qr.mjs"}
+ ]
+}

@@ -74,8 +74,8 @@ fleet's order.
 ## When someone wins or loses
 
 A section of the settings, **🎉 When someone wins or loses**, all off by default, the same as in the other games: a
-sound (built in or your own WAV files, on the show's speakers, this computer or a Raspberry Pi), the words said out loud
-and/or written across the lights, and a machine (bubbles, fog, snow, lights…) for a few seconds. The words can use
+sound (built in or your own WAV files, on the show's speakers or this computer), the words said out loud
+and/or written across the lights, and the show inputs for the Show effects app (bubbles, fog, snow…). The words can use
 `{winner}`, `{colour}` and `{score}` (the winner's number of shots).
 
 **In this game:** a win is a person sinking the other fleet (the computer's or a friend's); a loss is the computer
@@ -90,4 +90,4 @@ sinking yours. A player who leaves ends the game with no winner and nothing fire
   rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the
   settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are
   ignored); a waiting player whose page is closed is taken out when the player says the page is gone (the phones no
-  longer say "here" every 5 s); the matrix and the model fields of the settings page use the player's model picker.
+  longer say "here" every 5 s); the matrix and the model fields of the settings page use the player's model picker. 🫧 The machines (bubbles, fog, snow…) of the 🎉 ending moved to the new **Show effects** app: the game now posts EZPlayer show inputs `win`, `lose` and `end` (and `record` for a new best score) with the winner, their colour and the score; on the Apps card, map Show effects' inputs to them and its rules say which machine runs. 🔈 Sound no longer goes to a Raspberry Pi: another computer can play it as an EZPlayer listener of the audio bus. The old machine and Raspberry Pi settings are ignored.

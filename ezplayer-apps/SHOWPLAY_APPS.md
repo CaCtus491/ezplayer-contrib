@@ -39,7 +39,7 @@ settings page on the home network.
 | 🎄 **decorate-the-tree-2** | 16 | Decorate the tree 2.0: pick a decoration, colour, effect and size, then drag it anywhere on the tree while it shows live on the real tree; colours with gamma and balance (colour test on the settings page) | 👆 drag |
 | 🎄 **decorate-the-tree-3** | 9 | Decorate the tree 3.0: EZPlayer's built-in Decorate the Tree game on the real tree: tap the tree and the decoration hangs at once; tap yours to change it, drag it to move it, ✕ to take it off (only your own); the built-in game's seven shapes, real pixel positions (360° and Tree 180 mega trees), colours for LEDs (colour test), waits kept by the app | 👆 tap / drag |
 | 😂 **jokes** | 10 | Visitors ask for a joke from their phone; a narrator and two characters (singing models, or faces drawn on a matrix) tell it, each line scrolling on a matrix and said out loud in each character's voice; built-in jokes, the show's own, or new ones from JokeAPI (safe mode) | 👆 tap |
-| 🎁 **fun** | 22 | Photo frame, wheel of fortune, animals, paint by numbers, the bell, snow on request (web address or DMX, with modes and lights), treasure hunt, guess the song | — |
+| 🎁 **fun** | 22 | Photo frame, wheel of fortune, animals, paint by numbers, the bell, snow on request (the machine is the Show effects app's), treasure hunt, guess the song | — |
 | ✨ **props** | 18 | Light up real models of the show (wings, arches, canes…) with an effect and colours | — |
 | 🎹 **play-the-lights** | 17 | Each model becomes a key on the phone: take turns playing the show like a keyboard | — |
 | 🎤 **sing** | 18 | Record a song; a singing model sings it on the show's speakers | — |
@@ -60,19 +60,21 @@ settings page on the home network.
 | 🥁 **rhythm** | 14 | Notes fall down a matrix in 4 coloured lanes to a beat the app makes itself; up to 4 phones tap the pads in time (judged on the phone, to the millisecond) | 👆 tap |
 | 🗽 **statue** | 14 | Musical statues: dance while the lights are green, freeze when they turn red; whoever moves is out (the body sensor or the phone in the hand sees it) | 🧍 body · 📱 phone |
 | 🎟️ **raffle** | 13 | A prize draw: names, ticket numbers or visitors who join from their phone spin on a matrix and stop on the winner; the host draws from the settings page or a show button | — |
-| ⏱️ **live-countdown** | 14 | A big countdown on a matrix to a moment (midnight, the couple's entrance, the finale), the last 10 seconds huge, then fireworks, a message, sound and a machine | — |
+| ⏱️ **live-countdown** | 14 | A big countdown on a matrix to a moment (midnight, the couple's entrance, the finale), the last 10 seconds huge, then fireworks, a message, sound and show inputs for a machine | — |
 | 🎛️ **host-panel** | 10 | For whoever runs the show: one page with every app (state, players now, on/off, start/stop) and "theme of the night" to switch on one pack and off the others, and the messages visitors sent (what went to the lights and what was refused, and why). No visitors' page | — |
 | 🗓️ **agenda** | 7 | For whoever runs the show: one page to give every app its times (the player's own schedules, so they work with Agenda off) and dates such as 1 Dec–6 Jan; 🤖 an automatic mode rotates the chosen apps by the time of night and how busy the street is | — |
 | 💝 **charity-meter** | 2 | A goal meter for the host's charity collection on the house's models or a matrix: the host types the amounts (no payments in the app), milestones are celebrated, visitors cheer "I gave!" | 👆 cheer · 📱 shake · 🧍 body (a step) |
+| 🫧 **show-effects** | 1 | Nothing for visitors (Local only): the show's machines (bubbles, fog, snow, confetti, their lights) in one place, started by show inputs: a game's `win`, `lose`, `end` or `record`, fun's `snow`, a show board's button; up to 4 machines (web address, or DMX through EZPlayer, DDP, Art-Net or E1.31) and 8 rules, with the limits, a status and a Test button | — |
 
 **Ways to play**: 👆 finger on the phone; 📱 tilt: tilting the phone (needs the page in https); 🧍 body: the body
 sensor at the lights, see below.
 
 ## Not an app
 
-- **pi-speaker/**: the ShowPlay speaker, a Raspberry Pi on the network that plays the apps' sounds (endings of the games,
-  the bell, the songs, the singing) next to the lights. Pick "A Raspberry Pi on the network" in "Where it plays". Its own page, http://<the Pi's IP>:8765, sets the
-  volume, the sound output and a key, and plays a test sound.
+- **pi-speaker/**: the ShowPlay speaker, a Raspberry Pi on the network that plays sounds next to the lights, for the
+  ShowPlay bridge. The EZPlayer apps no longer send to it (2026-12-17): for sound on another computer, play an EZPlayer
+  audio bus there as a listener. Its own page, http://<the Pi's IP>:8765, sets the volume, the sound output and a key,
+  and plays a test sound.
 
 - **body-sensor/**: the body sensor, an ESP32 with an HLK-LD2450 radar (about 20 €) that sees up to 3 people in front
   of the lights, for 🧍 body in catch-the-presents, pong and space-invaders (and in ShowPlay). Program, wiring and
@@ -211,3 +213,12 @@ sensor at the lights, see below.
   visitors can use it** (who can open an app's page is the instance's exposure on the Apps card: public, unlisted or
   local), and the sizes that now follow the model (snake, elf-maze, break-the-ice, photo-wall, the decorate-the-tree
   apps). Values saved by older versions are ignored. Every app's version goes up by one (its README says what changed).
+- **🫧 Machines move to a new app, show-effects (2026-12-17):** the machines (bubbles, fog, snow, confetti) and the ways
+  to reach them (web addresses, DMX through EZPlayer, DDP, Art-Net, E1.31, their IP addresses) leave the games and fun:
+  they live once in **show-effects**, started by EZPlayer's show inputs. Every game with an ending posts `win`, `lose`,
+  `end` (and `record` for a new best) with the winner, colour and score, with its app token, whatever its 🎉 settings
+  say; fun's 🌨️ snow posts `snow` with the mode and colour the visitor picked. On the Apps card, map the inputs of
+  show-effects to them (`<instance>/win`…); its rules say which machine runs, and it keeps the rest, the most a night
+  and the hours for every app. The Raspberry Pi speaker choice is gone from "Where it plays" (sound on another
+  computer: an EZPlayer audio bus listener). The old machine and Pi settings are ignored. The settings of a game's 🎉
+  section say where the machines went.

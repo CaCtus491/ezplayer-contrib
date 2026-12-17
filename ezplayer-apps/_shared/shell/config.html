@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>@@TITLE@@ settings</title>
+<style>
+  :root { color-scheme: dark; --bg: #0d0a16; --panel: #1a1428; --line: #3a2d52; --text: #fff; --dim: #bfb3d4; --accent: #ffc83c; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; background: var(--bg); color: var(--text); font: 16px/1.4 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; max-width: 640px; margin-inline: auto; }
+  h1 { font-size: 20px; margin: 0 0 12px; }
+  h2 { font-size: 14px; margin: 24px 0 4px; color: var(--accent); text-transform: uppercase; letter-spacing: 1px; }
+  label { display: block; margin: 12px 0 4px; color: var(--dim); font-size: 14px; }
+  textarea { width: 100%; min-height: 110px; font: 14px/1.4 ui-monospace, Consolas, monospace; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
+  select, input[type=number], input[type=text] { width: 100%; font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
+  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+  .checks { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 8px; }
+  .checks label { display: inline-flex; align-items: center; gap: 8px; margin: 0; color: var(--text); }
+  input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--accent); }
+  input[type=color] { width: 100%; height: 44px; border: 1px solid var(--line); border-radius: 10px; background: none; padding: 2px; }
+  button { font: inherit; font-weight: 600; color: #1a1200; background: var(--accent); border: 0; border-radius: 10px; padding: 12px 20px; margin-top: 18px; cursor: pointer; }
+  button:disabled { opacity: 0.5; }
+  #note { margin-left: 12px; color: var(--dim); }
+  details { margin-top: 24px; }
+  pre { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px; font-size: 12px; overflow: auto; max-height: 50vh; white-space: pre-wrap; }
+  .hint { color: var(--dim); font-size: 13px; margin: 4px 0 0; }
+  .picker { max-height: 220px; overflow: auto; display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; padding: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+  .picker button { margin: 0; padding: 6px 10px; font-size: 13px; font-weight: 500; color: var(--text); background: #2a2140; border: 1px solid var(--line); border-radius: 999px; }
+  .picker button { max-width: 100%; overflow-wrap: anywhere; text-align: left; }
+  .picker button.g { border-color: var(--accent); }
+  details.more { margin-top: 16px; border-top: 1px solid var(--line); }
+  details.more > summary { font-weight: 700; cursor: pointer; padding: 12px 0; color: var(--accent); }
+  .off { display: none !important; }
+</style>
+</head>
+<body>
+<h1>@@ICON@@ @@TITLE@@ settings</h1>
+<p class="hint">@@INTRO@@</p>
+<div id="matrixBlock">
+<h2>The matrix</h2>
+<label for="target">@@TARGET_LABEL@@</label>
+<div id="target"></div>
+<p class="hint" id="targetsNote"></p>
+</div>
+<div id="fields"></div>
+<button id="save" disabled>Save</button><span id="note"></span>
+<details>
+  <summary>Current status (debug)</summary>
+  <pre id="status">No status yet.</pre>
+</details>
+<script>
+  const el = (id) => document.getElementById(id);
+  const MIN = { w: 4, h: 4 };
+  const FIELDS = [];
+  const TARGET = "required";   // 'required', 'optional' (a matrix is not needed) or 'none' (no matrix at all)
+  const ANY_NODES = 0;   // > 0: any other model with at least this many pixels can be the target too (a tree decorated by where its pixels are)
+  if (TARGET === 'none') el('matrixBlock').style.display = 'none';
+  let app;
+  let targetPick = null, savedTarget = '';
+  // the show's models and groups for the boxes of several models, from the player (targets?groups=1): models -> [names],
+  // groups -> { name: [models and "Model/Submodel" members] }
+  async function showModels() {
+    const out = { models: [], groups: {} };
+    if (!app || app.apiBase === null) return out;
+    try {
+      const r = await fetch(`${app.apiBase}/api/ezp/overlays/targets?groups=1`);
+      if (r.ok) {
+        const j = await r.json();
+        out.models = (j.targets || []).map((t) => t.model);
+        for (const g of j.groups || []) if (g && g.name) out.groups[g.name] = [...(g.models || []), ...(g.subModels || [])];
+      }
+    } catch (e) { /* listed only on the home network */ }
+    return out;
+  }
+  // a field of one model: the player's model picker; a tap puts the name in the field it serves (the same setting as before)
+  function singlePicker(f) {
+    const t = el('f_' + f.for);
+    const p = EZApp.modelPicker(el('pk_' + f.id), { value: t.value.trim(), placeholder: 'Search models', submodels: !!f.submodels, min: f.minNodes ? { nodes: f.minNodes } : undefined,
+      onChange: (v) => { t.value = v; t.dispatchEvent(new Event('input', { bubbles: true })); } });
+    t.addEventListener('input', () => { if (p.value !== t.value.trim()) p.value = t.value.trim(); });   // a name typed in the box shows in the list
+  }
+  // the boxes of several models (prop lines): a list of the show's models and groups, a click adds the name to the field it
+  // serves, at the cursor
+  // TODO: player chip picker (the player's picker takes one model and no groups; these boxes take several and groups)
+  async function fillPickers() {
+    const pk = FIELDS.filter((f) => f.type === 'models');
+    for (const f of pk) if (f.single) singlePicker(f);
+    if (!pk.some((f) => !f.single)) return;
+    const { models, groups } = await showModels();
+    // a box of prop lines ("icon name | models | ..."): a tap on an empty line makes a whole prop line, with an icon and
+    // a name guessed from the model or group; a tap on a line that has one adds the model or group to it
+    const ICONS = [[/wing|butterfl/, '🦋'], [/\bbats?\b|bat \d|bat_/, '🦇'], [/spider|web|widow/, '🕷️'], [/ghost|boo\b/, '👻'], [/skull|tomb|grave/, '💀'],
+      [/pumpkin|jack|lantern/, '🎃'], [/dragon/, '🐉'], [/cane/, '🍭'], [/arch/, '🌈'], [/snow ?man/, '⛄'], [/flake|snow/, '❄️'], [/star|peace/, '⭐'],
+      [/tree|pine/, '🎄'], [/present|gift/, '🎁'], [/wreath/, '🎀'], [/bell/, '🔔'], [/sing|face|bulb|mouth/, '🎤'], [/spinner|spin|fan/, '🌀'],
+      [/icicle/, '🧊'], [/window|door/, '🪟'], [/roof|outline|house|trim|eave/, '🏠'], [/matrix|panel|screen/, '🟦'], [/candle/, '🕯️'],
+      [/deer|reindeer/, '🦌'], [/angel/, '👼'], [/santa/, '🎅'], [/hedge|bush|flower|bed/, '🌳'], [/firework|burst/, '🎆'], [/heart/, '❤️']];
+    const iconFor = (n) => (ICONS.find(([re]) => re.test(n.toLowerCase())) || [0, '✨'])[1];
+    const niceName = (n) => n.replace(/[_]+/g, ' ').replace(/^(all|ge|ppd|nsr|boscoyo|chromaglow)\s+/i, '').replace(/^(ge|ppd|nsr|boscoyo|chromaglow)\s+/i, '')
+      .replace(/\s*\/.*$/, '').replace(/\s+/g, ' ').trim().slice(0, 24) || n.slice(0, 24);
+    function addToLine(t, n) {
+      const v = t.value, at = Math.min(t.selectionStart ?? v.length, v.length);
+      const s0 = v.lastIndexOf('\n', at - 1) + 1, e0 = v.indexOf('\n', at) < 0 ? v.length : v.indexOf('\n', at);
+      const line = v.slice(s0, e0);
+      let nl;
+      if (!line.trim()) nl = iconFor(n) + ' ' + niceName(n) + ' | ' + n;
+      else if (!line.includes('|')) nl = line.trimEnd() + ' | ' + n;
+      else { const parts = line.split('|'); const ms = parts[1].trim(); if (ms.split(',').map((x) => x.trim()).includes(n)) return; parts[1] = ' ' + (ms ? ms + ', ' : '') + n + (parts.length > 2 ? ' ' : ''); nl = parts.join('|'); }
+      t.value = v.slice(0, s0) + nl + v.slice(e0); t.focus(); t.selectionStart = t.selectionEnd = s0 + nl.length;
+    }
+    for (const f of pk.filter((x) => !x.single)) {
+      const box = el('pk_' + f.id), q = el('pq_' + f.id);
+      if (f.lines && el('nl_' + f.id)) el('nl_' + f.id).addEventListener('click', () => {   // a new prop: an empty line at the end
+        const t = el('f_' + f.for); t.value = t.value.replace(/\s*$/, '') + (t.value.trim() ? '\n' : ''); t.focus(); t.selectionStart = t.selectionEnd = t.value.length;
+      });
+      const show = () => {
+        const s = q.value.trim().toLowerCase();
+        const items = [...Object.keys(groups).map((g) => [g, true]), ...models.map((m) => [m, false])].filter(([n]) => !s || n.toLowerCase().includes(s)).slice(0, 300);
+        box.replaceChildren(...items.map(([n, g]) => {
+          const b = document.createElement('button'); b.type = 'button'; b.textContent = (g ? '👥 ' : '') + n; if (g) b.className = 'g';
+          b.title = g ? 'Group: ' + groups[n].join(', ') : 'Model';
+          b.addEventListener('click', () => {
+            if (f.lines) { addToLine(el('f_' + f.for), n); return; }
+            const t = el('f_' + f.for), at = t.selectionStart ?? t.value.length, before = t.value.slice(0, at), after = t.value.slice(at);
+            const sep = !before || /[|,\n]\s*$/.test(before) ? (/[|,]$/.test(before) ? ' ' : '') : ', ';
+            t.value = before + sep + n + after; t.focus(); t.selectionStart = t.selectionEnd = (before + sep + n).length;
+          });
+          return b;
+        }));
+        if (!items.length) box.textContent = app.apiBase === null ? 'The models are listed only on the home network.' : 'No model found.';
+      };
+      q.addEventListener('input', show); show();
+    }
+  }
+  // the settings shown at first ("basic" in the app's _src/config.json); every other one folds away under ⚙️ More settings
+  const BASIC = null;
+  function build() {
+    const root = el('fields');
+    let box = root, row = null, more = null, sec = '', secIn = new Set(), last = root;
+    const folds = new Map();
+    const fold = (name) => {   // a closed box of its own (e.g. 🎉 When someone wins or loses), after the basic settings
+      if (!folds.has(name)) { const d = document.createElement('details'); d.className = 'more'; const sm = document.createElement('summary'); sm.textContent = name; d.append(sm); last.after(d); last = d; folds.set(name, d); }
+      return folds.get(name);
+    };
+    if (BASIC) {
+      more = document.createElement('details'); more.className = 'more';
+      const sm = document.createElement('summary'); sm.textContent = '⚙️ More settings'; more.append(sm);
+      root.after(more);
+    }
+    for (const f of FIELDS) {
+      if (f.section) { sec = f.section; secIn = new Set(); row = null; if (!BASIC && !f.fold) { const h = document.createElement('h2'); h.textContent = f.section; box.append(h); } continue; }
+      const c = f.fold ? fold(f.fold) : BASIC ? (BASIC.includes(f.id) ? root : more) : root;
+      if (c !== box) { box = c; row = null; }
+      if (BASIC && !f.fold && sec && !secIn.has(c)) { const h = document.createElement('h2'); h.textContent = sec; c.append(h); secIn.add(c); row = null; }
+      if (f.type === 'checks' || f.type === 'check') {
+        const wrap = document.createElement('div');
+        if (f.label) { const l = document.createElement('label'); l.textContent = f.label; wrap.append(l); }
+        const c = document.createElement('div'); c.className = 'checks';
+        for (const [v, t] of f.type === 'check' ? [[f.id, f.text]] : f.options) {
+          const l = document.createElement('label'); const i = document.createElement('input'); i.type = 'checkbox';
+          i.dataset.f = f.id; i.value = v; l.append(i, ' ' + t); c.append(l);
+        }
+        wrap.append(c); box.append(wrap); row = null;
+        if (f.hint) { const p = document.createElement('p'); p.className = 'hint'; p.textContent = f.hint; wrap.append(p); }
+        if (f.when) WHEN.push([wrap, f.when]);
+        continue;
+      }
+      if (f.type === 'models') {
+        const wrap = document.createElement('div');
+        if (f.single) {   // one model: the player's picker (filled in fillPickers)
+          const l = document.createElement('label'); l.textContent = f.label;
+          const pkb = document.createElement('div'); pkb.id = 'pk_' + f.id;
+          wrap.append(l, pkb); box.append(wrap); row = null;
+          if (f.hint) { const p = document.createElement('p'); p.className = 'hint'; p.textContent = f.hint; wrap.append(p); }
+          if (f.when) WHEN.push([wrap, f.when]);
+          continue;
+        }
+        const l = document.createElement('label'); l.textContent = f.label; l.htmlFor = 'pq_' + f.id;
+        const q = document.createElement('input'); q.type = 'text'; q.id = 'pq_' + f.id; q.placeholder = 'Search models and groups (👥)…';
+        const pkb = document.createElement('div'); pkb.className = 'picker'; pkb.id = 'pk_' + f.id; pkb.textContent = 'Loading…';
+        wrap.append(l, q, pkb);
+        if (f.lines) {   // a button for a new prop line, and how the taps work
+          const nb = document.createElement('button'); nb.type = 'button'; nb.id = 'nl_' + f.id; nb.textContent = '➕ New prop'; nb.style.marginTop = '8px';
+          const h = document.createElement('p'); h.className = 'hint'; h.textContent = 'Tap a group or model on an empty line: a whole prop line is made, with an icon and a name you can change. Tap more to add them to that prop. ➕ New prop starts the next one.';
+          wrap.append(nb, h);
+        }
+        box.append(wrap); row = null;
+        if (f.hint) { const p = document.createElement('p'); p.className = 'hint'; p.textContent = f.hint; wrap.append(p); }
+        if (f.when) WHEN.push([wrap, f.when]);
+        continue;
+      }
+      if (!row) { row = document.createElement('div'); row.className = 'row'; box.append(row); }
+      const cell = document.createElement('div');
+      const l = document.createElement('label'); l.textContent = f.label; l.htmlFor = 'f_' + f.id;
+      let i;
+      if (f.type === 'select') { i = document.createElement('select'); for (const [v, t] of f.options) i.append(new Option(t, v)); }
+      else if (f.type === 'textarea') { i = document.createElement('textarea'); if (f.placeholder) i.placeholder = f.placeholder; cell.style.gridColumn = '1 / -1'; }
+      else { i = document.createElement('input'); i.type = f.type; if (f.placeholder) i.placeholder = f.placeholder; if (f.type === 'text') cell.style.gridColumn = '1 / -1'; if (f.type === 'number') { i.min = f.min; i.max = f.max; i.step = f.step || 1; } }
+      i.id = 'f_' + f.id; i.dataset.f = f.id;
+      cell.append(l, i); row.append(cell);
+      if (f.hint) { const p = document.createElement('p'); p.className = 'hint'; p.textContent = f.hint; cell.append(p); }
+      if (f.when) WHEN.push([cell, f.when]);
+      if (f.end) row = null;
+    }
+    document.addEventListener('input', showWhen); document.addEventListener('change', showWhen);
+  }
+  // "when": { "other field": true (ticked / not empty) | false | ["value", ...] }: the field shows only then (all must hold);
+  // a list of such objects: when any of them holds
+  const WHEN = [];
+  function valueOf(id) {
+    const c = document.querySelectorAll(`[data-f="${id}"]`);
+    if (c.length && c[0].type === 'checkbox') return c.length === 1 && c[0].value === id ? c[0].checked : [...c].filter((x) => x.checked).map((x) => x.value);
+    return c.length ? c[0].value : undefined;
+  }
+  function showWhen() {
+    for (const [node, cond] of WHEN) {
+      const on = (Array.isArray(cond) ? cond : [cond]).some((c) => Object.entries(c).every(([id, want]) => { const v = valueOf(id); return Array.isArray(want) ? want.includes(v) : want ? !!(Array.isArray(v) ? v.length : v && String(v).trim()) : !(Array.isArray(v) ? v.length : v && String(v).trim()); }));
+      node.classList.toggle('off', !on);
+    }
+  }
+  // a saved value that fits its field (not null, a known option, no object in a text box…); otherwise the default is shown
+  function fitsSaved(f, saved) {
+    if (saved === null || saved === undefined) return false;
+    if (f.type === 'checks') return Array.isArray(saved);
+    if (f.type === 'check') return typeof saved === 'boolean';
+    if (f.type === 'number') return (typeof saved === 'number' || typeof saved === 'string') && saved !== '' && Number.isFinite(Number(saved));
+    if (f.type === 'color') return typeof saved === 'string' && /^#?[0-9a-fA-F]{6}$/.test(saved);
+    if (f.type === 'select') return typeof saved !== 'object' && f.options.some(([o]) => String(o) === String(saved));
+    return typeof saved === 'string' || (typeof saved === 'number' && Number.isFinite(saved));
+  }
+  function fill(s) {
+    for (const f of FIELDS) {
+      if (f.section || f.type === 'models') continue;
+      const v = s[f.id] !== undefined && fitsSaved(f, s[f.id]) ? s[f.id] : f.default;   // a value of the wrong type: the default
+      if (f.type === 'checks') for (const c of document.querySelectorAll(`[data-f="${f.id}"]`)) c.checked = Array.isArray(v) && v.includes(c.value);
+      else if (f.type === 'check') document.querySelector(`[data-f="${f.id}"]`).checked = !!v;
+      else if (f.type === 'color') el('f_' + f.id).value = '#' + String(v).replace('#', '');
+      else el('f_' + f.id).value = v;
+    }
+  }
+  function gather() {
+    const clamp = (i, lo, hi, st = 1) => { const n = i.value.trim() === '' ? NaN : Number(i.value), x = Math.min(hi, Math.max(lo, Number.isFinite(n) ? n : lo)), v = Math.round(Math.round(x / st) * st * 1000) / 1000; i.value = v; return v; };
+    const out = { target: targetPick ? targetPick.value : savedTarget };
+    for (const f of FIELDS) {
+      if (f.section || f.type === 'models') continue;
+      if (f.type === 'checks') out[f.id] = [...document.querySelectorAll(`[data-f="${f.id}"]:checked`)].map((c) => c.value);
+      else if (f.type === 'check') out[f.id] = document.querySelector(`[data-f="${f.id}"]`).checked;
+      else if (f.type === 'color') out[f.id] = el('f_' + f.id).value.slice(1);
+      else if (f.type === 'number') out[f.id] = clamp(el('f_' + f.id), f.min, f.max, f.step || 1);
+      else out[f.id] = f.numeric ? Number(el('f_' + f.id).value) : el('f_' + f.id).value;
+    }
+    return out;
+  }
+  // which models make a matrix of at least min.w x min.h: a grid, or a custom model drawn as a grid (a garage door, a panel)
+  // when its pixels fill at least half of its render buffer (a star or an outline has a buffer too, but is no matrix).
+  // The player's picker lists the models without their buffers: detail=submodels gives them, read once.
+  let shapesP = null;
+  function shapes() {
+    if (!shapesP) shapesP = (async () => {
+      const m = new Map();
+      if (!app || app.apiBase === null) return m;
+      try {
+        const res = await fetch(`${app.apiBase}/api/ezp/overlays/targets?detail=submodels`);
+        if (res.ok) for (const t of (await res.json()).targets || []) if (!t.subModel && t.model && !m.has(t.model)) m.set(t.model, t);
+      } catch (e) { /* the picker says what went wrong */ }
+      return m;
+    })();
+    return shapesP;
+  }
+  /** { fits(row) for the picker's filter, none: the show has models but none fits } */
+  async function matrixFilter(min, anyNodes = 0) {
+    const sh = await shapes();
+    const isMatrix = (t) => {
+      const s = sh.get(t.model) || t;
+      const w = s.width || (s.buffer && s.nodeCount >= 0.5 * s.buffer.width * s.buffer.height ? s.buffer.width : 0), h = s.width ? s.height : s.buffer?.height;
+      return w >= min.w && h >= min.h;
+    };
+    const fits = (t) => !t.subModel && (isMatrix(t) || (anyNodes > 0 && t.nodeCount >= anyNodes));
+    return { fits, none: sh.size > 0 && ![...sh.values()].some(fits) };
+  }
+  async function loadTargets(current) {
+    if (typeof current !== 'string') current = '';   // a saved target that is not a model name (a number, an object): none
+    savedTarget = current;
+    if (app.apiBase === null) el('targetsNote').textContent = 'The list of models is only available on the home network; the other settings can still be saved.';
+    const { fits, none } = await matrixFilter(MIN, ANY_NODES);
+    targetPick = EZApp.modelPicker(el('target'), { value: current, allowNone: TARGET === 'optional', noneLabel: 'None', placeholder: 'Search the matrices', filter: fits });
+    if (none) el('targetsNote').textContent = ANY_NODES ? 'No model found in the show.' : `No matrix found: the show has no model at least ${MIN.w} x ${MIN.h} pixels.`;
+  }
+  async function init() {
+    build();
+    app = EZApp.connect();
+    try { await app.ready; } catch (e) { el('note').textContent = `Could not reach the player: ${e.message}`; return; }
+    app.onStatus((s) => { el('status').textContent = JSON.stringify(s, null, 2); });
+    let settings = null;
+    try { settings = await app.get('private', 'settings'); } catch (e) { /* not readable here; the form keeps its defaults */ }
+    fill(settings || {});
+    showWhen();
+    if (TARGET !== 'none') { try { await loadTargets(settings?.target); } catch (e) { el('note').textContent = `Could not list models: ${e.message}`; } }
+    fillPickers();
+    el('save').disabled = false;
+  }
+  el('save').addEventListener('click', async () => {
+    const body = gather();
+    if (!body.target && TARGET === 'required') { el('note').textContent = 'Pick a matrix first.'; return; }
+
+    el('save').disabled = true;
+    try {
+      await app.put('private', 'settings', body);
+      el('note').textContent = TARGET === 'required' ? 'Saved. The app picks it up within a few seconds (after the current game).' : 'Saved. The app picks it up within a few seconds.';
+    } catch (e) {
+      el('note').textContent = `Save failed: ${e.message}`;
+    }
+    el('save').disabled = false;
+  });
+  // The player serves the SDK and the model picker next to every app page, on the LAN and through the cloud.
+  const sdk = document.createElement('script');
+  sdk.src = '_sdk.js';
+  sdk.onload = () => {   // and the model picker, which needs the SDK first
+    const pick = document.createElement('script');
+    pick.src = '_picker.js';
+    pick.onload = init;
+    pick.onerror = () => { el('note').textContent = 'Could not load the model picker.'; };
+    document.head.appendChild(pick);
+  };
+  sdk.onerror = () => { el('note').textContent = 'Could not load the app SDK.'; };
+  document.head.appendChild(sdk);
+</script>
+</body>
+</html>

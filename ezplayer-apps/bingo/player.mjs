@@ -18,7 +18,6 @@
 import { pathToFileURL } from 'node:url';
 import { retire } from './retired.mjs';
 import { Ending } from './ending.mjs';
-import { machinesOff } from './machine.mjs';
 
 import { statsReporter } from './stats.mjs';
 import { withDisplay, gridMax } from './screen.mjs';
@@ -71,7 +70,7 @@ export async function run({ name, Game, cleanSettings, minSize }) {
     let configError = 'Starting up';
     let lastConfigCheck = -Infinity;
     let game = new Game(cleanSettings(null));
-    const ending = new Ending();   // a sound, the words, a machine when someone wins or loses (game.outcome())
+    const ending = new Ending();   // a sound, the words and the show inputs when someone wins or loses (game.outcome())
     game.ending = ending;
     let endPhase = game.phase;
     let lease = null;
@@ -195,7 +194,7 @@ export async function run({ name, Game, cleanSettings, minSize }) {
                 try { stats.game(game.statResult ? game.statResult() : basicResult(game)); } catch (e) { console.log('stats:', e.message); }
             }
             if ((endPhase === 'finished' || endPhase === 'over') && game.outcome) {
-                try { const o = game.outcome(); if (o) ending.fire(game.s, o.kind, o.vars); } catch (e) { console.log('ending:', e.message); }
+                try { const o = game.outcome(); if (o) ending.fire(game.s, o.kind, o.vars); else ending.over(); } catch (e) { console.log('ending:', e.message); }
             }
         }
         if (game.saveState) await saveState(now);
@@ -245,7 +244,6 @@ export async function run({ name, Game, cleanSettings, minSize }) {
     }
 
     if (game.saveState && stateReady) { savedAt = 0; await saveState(Date.now()); }
-    await machinesOff();   // a machine (bubbles, fog, lights) never stays on when the app stops
     await closeLease(lease);
     await publishStatus({ phase: 'idle', players: [], message: 'App stopped', notices: {} });
 }

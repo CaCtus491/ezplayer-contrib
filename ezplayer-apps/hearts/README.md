@@ -58,7 +58,8 @@ The deal uses `crypto.randomInt`; each hand is sealed in the public status with 
 
 ## When someone wins
 
-Like the other games: a sound, the words said out loud and/or written across the lights, a machine. `{winner}` is the
+Like the other games: a sound, the words said out loud and/or written across the lights, and the show inputs `win`,
+`lose` and `end` for the Show effects app (bubbles, fog, snow…). `{winner}` is the
 winner's name, `{score}` the scores, e.g. 12-55-31-40; when a computer wins, that counts as a loss.
 
 ## Configure
@@ -84,4 +85,4 @@ Plain Node (22+), no dependencies.
 - **Version 3:** 🔍 from a test of everything: the settings page no longer shows or saves an odd saved matrix as "[object Object]", and long model names or long words no longer make the pages wider than a phone; the phone page no longer has an error when it opens; the table no longer plays on with four computers when the last person leaves, a computer taking a seat while cards are passed passes at once, a tie for the lowest score plays another hand, and a leave during the winner's party is ignored.
 - **Version 4:** The shared player and phone page are ready for the "here" heartbeat of the games that wait for players (nothing changes in how this app works).
 - **Version 5:** 🌐 a new setting, **Where visitors can use it** (under Access): both (as before), only phones on the show's Wi-Fi, or only through the show's page on the internet. Phones on the other one see a note saying where to open it, and what they send is not taken.
-- **Version 6:** Uses EZPlayer's apps framework: frame rate, brightness and exposure come from the player (the frame rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are ignored); the matrix and the model fields of the settings page use the player's model picker.
+- **Version 6:** Uses EZPlayer's apps framework: frame rate, brightness and exposure come from the player (the frame rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are ignored); the matrix and the model fields of the settings page use the player's model picker. 🫧 The machines (bubbles, fog, snow…) of the 🎉 ending moved to the new **Show effects** app: the game now posts EZPlayer show inputs `win`, `lose` and `end` (and `record` for a new best score) with the winner, their colour and the score; on the Apps card, map Show effects' inputs to them and its rules say which machine runs. 🔈 Sound no longer goes to a Raspberry Pi: another computer can play it as an EZPlayer listener of the audio bus. The old machine and Raspberry Pi settings are ignored.

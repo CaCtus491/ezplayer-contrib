@@ -1,0 +1,20 @@
+<div class="panel" id="setup">
+  <div id="playersBox"><label>Players</label><div class="seg" id="playerSeg"></div></div>
+  <button class="btn" id="open" disabled>🃏 Open a table</button>
+  <div class="seats" id="seats"></div>
+  <button class="btn" id="sit">🪑 Take a seat</button>
+  <button class="btn hidden" id="start">▶️ Start now (the computer takes the empty seats)</button>
+</div>
+<div class="panel hidden" id="tableP">
+  <div class="top"><div id="trumpBox"></div><div class="score" id="score"></div></div>
+  <div class="trick" id="trick"></div>
+  <div class="small" id="lastTrick"></div>
+</div>
+<div class="panel hidden" id="handP">
+  <div class="handTitle" id="handTitle">Your cards</div>
+  <div class="hand" id="hand"></div>
+  <button class="btn hidden" id="passBtn">Pass these 3 cards</button>
+</div>
+<div class="panel hidden" id="resultP"><div class="result" id="result"></div></div>
+<button class="btn ghost hidden" id="leave" style="max-width:420px">Leave the table</button>
+<details class="panel" id="rulesP"><summary>How to play</summary><div class="small" id="rules"></div></details>

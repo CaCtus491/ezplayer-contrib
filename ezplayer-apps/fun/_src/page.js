@@ -135,7 +135,7 @@
 
   let snowMode = 0, snowCol = '', snowStrobe = false;
   function snowDraw() {
-    const sn = status.snow, next = sn ? Math.max(0, sn.next - Math.floor((Date.now() - statusAt) / 1000)) : 0;
+    const sn = status.snow;
     const modes = (sn && sn.modes) || [], cols = ((sn && sn.colours) || []).concat(sn && sn.rainbow ? [['rainbow', 'Rainbow', '🌈']] : []);
     if (snowMode >= modes.length) snowMode = 0;
     if (snowCol && !cols.some((c) => c[0] === snowCol)) snowCol = '';
@@ -147,11 +147,9 @@
     el('snowStrobe').classList.toggle('hidden', !(sn && sn.strobe));
     el('snowStrobe').setAttribute('aria-pressed', String(snowStrobe)); el('snowStrobe').textContent = snowStrobe ? '⚡ Strobe: on' : '⚡ Strobe: off';
     el('snowLight').classList.toggle('hidden', !(sn && sn.lightOnly));
-    el('snowLight').disabled = closed() || !sn || sn.busy;
-    el('snowGo').disabled = closed() || !sn || sn.busy || !sn.hours || sn.left <= 0 || next > 0;
-    el('snowInfo').textContent = !sn ? '' : sn.busy ? '❄️ The machine is on right now!' : !sn.hours ? `Snow is open from ${sn.from}:00 to ${sn.to}:00.`
-      : sn.left <= 0 ? 'No more snow tonight. Come back tomorrow!' : next > 0 ? `The snow machine is resting. Try again in ${next} s.`
-      : modes.length ? 'Pick what the machine does, then tap the snowflake!' : 'Tap the snowflake to make it snow!';
+    el('snowLight').disabled = closed() || !sn;
+    el('snowGo').disabled = closed() || !sn;
+    el('snowInfo').textContent = !sn ? '' : modes.length ? 'Pick what the machine does, then tap the snowflake!' : 'Tap the snowflake to ask for snow!';
   }
 
 
@@ -164,7 +162,12 @@
       if (r.ok) { const d = huDone(); if (!d.includes(r.i)) d.push(r.i); try { localStorage.setItem(huKey(), JSON.stringify(d)); } catch (e) {} huAt = -1;
         el('note').textContent = ''; say(r.last ? '🏆 You found the treasure! Watch the lights!' : '✅ Right! Watch the lights, then the next clue.'); }
       else { el('note').textContent = '❌ Not quite. Try again!'; lastNoteAt = Date.now(); }
-    } else if (r.k === 'snow') say(r.light ? '💡 Watch the machine light up!' : '❄️ Let it snow! Watch the show!');
+    } else if (r.k === 'snow') {
+      // the app knows only that the snow machine's app took the request: it may be resting, or out of its hours
+      // in the note too: the falling snow on the matrix soon says "Yours is on the lights now!" in the message
+      if (r.ok) { const t = r.light ? '💡 Sent! If the machine is free, it lights up now.' : '❄️ Sent! If the machine is free, it snows now (it rests between snows).'; say(t); el('note').textContent = t; lastNoteAt = Date.now(); }
+      else { say(''); el('note').textContent = 'The snow machine is not listening right now. Try again later!'; lastNoteAt = Date.now(); }
+    }
   };
 
   draw = () => {

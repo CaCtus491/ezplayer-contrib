@@ -39,9 +39,8 @@ phone shows **🎉 You won!** (and vibrates). The winners so far are listed belo
   your own (one colour for the spinning names, one for the winner).
 - **🎉 When a winner is drawn**: the shared ending of the ShowPlay games, for each winner: a sound (a built-in
   fanfare or your WAV file), the words said out loud and/or written across the lights (`{winner} wins!` by default;
-  `{score}` is "2/3" for the second of three winners), and a machine for a few seconds (confetti, bubbles, fog,
-  lights…), reached in the same five ways as in the fun app. With several winners in one draw the machine runs for the
-  first one and then rests for the time set.
+  `{score}` is "2/3" for the second of three winners), and the show inputs `win` and `end` for each winner: map them to the Show effects app on the Apps card for a machine
+  (confetti, bubbles, fog, lights…); its rest between two runs decides whether it runs again for the next winner.
 - **Frame rate, brightness and who can use it** are set in the player: the frame rate under Options → Defaults for
   apps, the model's own brightness, and the instance's exposure on the Apps card (public, unlisted or local).
 
@@ -108,4 +107,4 @@ The page sends `join` (`name`) and `leave`. The status carries `count`, `left`, 
 - **Version 10:** 🔍 from a test of everything: the settings page no longer shows or saves an odd saved matrix as "[object Object]", and long model names or long words no longer make the pages wider than a phone.
 - **Version 11:** The shared player and phone page are ready for the "here" heartbeat of the games that wait for players (nothing changes in how this app works).
 - **Version 12:** 🌐 a new setting, **Where visitors can use it** (under Access): both (as before), only phones on the show's Wi-Fi, or only through the show's page on the internet. Phones on the other one see a note saying where to open it, and what they send is not taken.
-- **Version 13:** Uses EZPlayer's apps framework: frame rate, brightness and exposure come from the player (the frame rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are ignored); the matrix and the model fields of the settings page use the player's model picker.
+- **Version 13:** Uses EZPlayer's apps framework: frame rate, brightness and exposure come from the player (the frame rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are ignored); the matrix and the model fields of the settings page use the player's model picker. 🫧 The machines (bubbles, fog, snow…) of the 🎉 ending moved to the new **Show effects** app: the app now posts EZPlayer show inputs `win`, `lose` and `end` (and `record` for a new best score) with the winner, their colour and the score; on the Apps card, map Show effects' inputs to them and its rules say which machine runs. 🔈 Sound no longer goes to a Raspberry Pi: another computer can play it as an EZPlayer listener of the audio bus. The old machine and Raspberry Pi settings are ignored.

@@ -22,7 +22,6 @@
 import { pathToFileURL } from 'node:url';
 import { retire } from './retired.mjs';
 import { Ending } from './ending.mjs';
-import { machinesOff } from './machine.mjs';
 import { statsReporter } from './stats.mjs';
 import { withDisplay, gridMax } from './screen.mjs';
 import { geomsFor, showGroups } from './models.mjs';
@@ -222,7 +221,7 @@ export async function run({ name, Game, cleanSettings, minSize, parseProps }) {
             endPhase = game.phase;
             if (endPhase === 'over') {
                 try { stats.game(game.statResult()); } catch (e) { console.log('stats:', e.message); }
-                try { const o = game.outcome(); if (o) ending.fire(game.s, o.kind, o.vars); } catch (e) { console.log('ending:', e.message); }
+                try { const o = game.outcome(); if (o) ending.fire(game.s, o.kind, o.vars); else ending.over(); } catch (e) { console.log('ending:', e.message); }
             }
         }
         if (!matrix) ending.banner = null;   // the words are written on the matrix only
@@ -272,7 +271,6 @@ export async function run({ name, Game, cleanSettings, minSize, parseProps }) {
       }
     }
 
-    await machinesOff();
     await closeAll();
     await closeLease(matrix);
     await publishStatus({ phase: 'idle', players: [], message: 'App stopped', notices: {} });

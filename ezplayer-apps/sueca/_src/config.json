@@ -102,7 +102,8 @@
    "type": "check",
    "text": "🏆 When someone wins",
    "default": true,
-   "fold": "🎉 When someone wins or loses"
+   "fold": "🎉 When someone wins or loses",
+   "hint": "Machines (bubbles, fog, snow…) are in the Show effects app: map this game's inputs (win, lose, end) to it on the Apps card. To hear the sound on another computer, play an EZPlayer audio bus there."
   },
   {
    "id": "endLose",
@@ -163,10 +164,6 @@
     [
      "local",
      "This computer's speaker"
-    ],
-    [
-     "pi",
-     "A Raspberry Pi on the network (ShowPlay speaker)"
     ]
    ],
    "default": "immediate",
@@ -176,40 +173,6 @@
     "endSound": [
      "built",
      "files"
-    ]
-   }
-  },
-  {
-   "id": "endPi",
-   "type": "text",
-   "label": "Raspberry Pi: its IP address (add :port if not 8765)",
-   "default": "",
-   "placeholder": "192.168.1.70",
-   "fold": "🎉 When someone wins or loses",
-   "when": {
-    "endSound": [
-     "built",
-     "files"
-    ],
-    "endBus": [
-     "pi"
-    ]
-   }
-  },
-  {
-   "id": "endPiKey",
-   "type": "text",
-   "label": "Raspberry Pi: its key (only if you set one)",
-   "default": "",
-   "end": true,
-   "fold": "🎉 When someone wins or loses",
-   "when": {
-    "endSound": [
-     "built",
-     "files"
-    ],
-    "endBus": [
-     "pi"
     ]
    }
   },
@@ -295,220 +258,6 @@
      "endBanner": true
     }
    ]
-  },
-  {
-   "id": "endMachine",
-   "type": "check",
-   "text": "🫧 A machine for a few seconds (bubbles, fog, snow, lights…)",
-   "default": false,
-   "fold": "🎉 When someone wins or loses"
-  },
-  {
-   "id": "endHow",
-   "type": "select",
-   "label": "How the app reaches the machine",
-   "options": [
-    [
-     "url",
-     "Web address (smart plug, relay, Shelly, Tasmota)"
-    ],
-    [
-     "ezp",
-     "DMX through EZPlayer (a model in the layout)"
-    ],
-    [
-     "ddp",
-     "DMX by DDP (WLED or a board with a DMX output)"
-    ],
-    [
-     "artnet",
-     "DMX by Art-Net (a DMX node)"
-    ],
-    [
-     "e131",
-     "DMX by E1.31 / sACN (a DMX node)"
-    ]
-   ],
-   "default": "url",
-   "end": true,
-   "fold": "🎉 When someone wins or loses",
-   "when": {
-    "endMachine": true
-   }
-  },
-  {
-   "id": "endOnUrl",
-   "type": "text",
-   "label": "Web address: for on",
-   "default": "",
-   "placeholder": "http://192.168.1.50/relay/0?turn=on",
-   "fold": "🎉 When someone wins or loses",
-   "when": {
-    "endMachine": true,
-    "endHow": [
-     "url"
-    ]
-   }
-  },
-  {
-   "id": "endOffUrl",
-   "type": "text",
-   "label": "Web address: for off",
-   "default": "",
-   "placeholder": "http://192.168.1.50/relay/0?turn=off",
-   "fold": "🎉 When someone wins or loses",
-   "when": {
-    "endMachine": true,
-    "endHow": [
-     "url"
-    ]
-   }
-  },
-  {
-   "id": "endLoseUrl",
-   "type": "check",
-   "text": "Web address: also when someone loses",
-   "default": false,
-   "end": true,
-   "fold": "🎉 When someone wins or loses",
-   "when": {
-    "endMachine": true,
-    "endHow": [
-     "url"
-    ]
-   }
-  },
-  {
-   "id": "endHost",
-   "type": "text",
-   "label": "DMX by DDP / Art-Net / E1.31: the board's IP address",
-   "default": "",
-   "placeholder": "192.168.1.60",
-   "fold": "🎉 When someone wins or loses",
-   "when": {
-    "endMachine": true,
-    "endHow": [
-     "ddp",
-     "artnet",
-     "e131"
-    ]
-   }
-  },
-  {
-   "id": "endUniverse",
-   "type": "number",
-   "label": "Art-Net / E1.31: universe",
-   "min": 0,
-   "max": 63999,
-   "default": 1,
-   "end": true,
-   "fold": "🎉 When someone wins or loses",
-   "when": {
-    "endMachine": true,
-    "endHow": [
-     "artnet",
-     "e131"
-    ]
-   }
-  },
-  {
-   "id": "endPicker",
-   "type": "models",
-   "for": "endModel",
-   "single": true,
-   "label": "DMX through EZPlayer: the show's models (tap the machine's model)",
-   "fold": "🎉 When someone wins or loses",
-   "when": {
-    "endMachine": true,
-    "endHow": [
-     "ezp"
-    ]
-   }
-  },
-  {
-   "id": "endModel",
-   "type": "text",
-   "label": "DMX through EZPlayer: the model",
-   "default": "",
-   "placeholder": "BubbleMachine",
-   "end": true,
-   "fold": "🎉 When someone wins or loses",
-   "when": {
-    "endMachine": true,
-    "endHow": [
-     "ezp"
-    ]
-   }
-  },
-  {
-   "id": "endWinCh",
-   "type": "text",
-   "label": "DMX for a win: channel=value (e.g. 1=255, 2=180, 3=220, 5=255, 9=255)",
-   "default": "1=255",
-   "fold": "🎉 When someone wins or loses",
-   "when": {
-    "endMachine": true,
-    "endHow": [
-     "ezp",
-     "ddp",
-     "artnet",
-     "e131"
-    ]
-   }
-  },
-  {
-   "id": "endWinSecs",
-   "type": "number",
-   "label": "Seconds for a win",
-   "min": 1,
-   "max": 60,
-   "default": 5,
-   "fold": "🎉 When someone wins or loses",
-   "when": {
-    "endMachine": true
-   }
-  },
-  {
-   "id": "endLoseCh",
-   "type": "text",
-   "label": "DMX for a loss (empty: the machine stays off; e.g. only a red light 5=255, 6=255)",
-   "default": "",
-   "fold": "🎉 When someone wins or loses",
-   "when": {
-    "endMachine": true,
-    "endHow": [
-     "ezp",
-     "ddp",
-     "artnet",
-     "e131"
-    ]
-   }
-  },
-  {
-   "id": "endLoseSecs",
-   "type": "number",
-   "label": "Seconds for a loss",
-   "min": 1,
-   "max": 60,
-   "default": 3,
-   "fold": "🎉 When someone wins or loses",
-   "when": {
-    "endMachine": true
-   }
-  },
-  {
-   "id": "endGap",
-   "type": "number",
-   "label": "The machine rests between two (seconds)",
-   "min": 0,
-   "max": 600,
-   "default": 20,
-   "end": true,
-   "hint": "Every other DMX channel is 0, and all go back to 0 at the end. The fun README explains each way of reaching a machine, and DMX channels.",
-   "fold": "🎉 When someone wins or loses",
-   "when": {
-    "endMachine": true
-   }
   }
  ],
  "basic": ["wins", "turnSecs", "waitSecs", "level", "display"]

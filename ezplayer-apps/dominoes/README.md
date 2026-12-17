@@ -87,8 +87,7 @@ hand are shown to all at the end of each hand, as at a real table.
 
 ## When someone wins
 
-Like the other games: a sound (built in or your own WAV), the words said out loud and/or written across the lights, and
-a machine for a few seconds (bubbles, fog, snow, lights…). `{winner}` is the winner's name, or the pair's names (or
+Like the other games: a sound (built in or your own WAV), the words said out loud and/or written across the lights, and the show inputs for the Show effects app (bubbles, fog, snow…). `{winner}` is the winner's name, or the pair's names (or
 "The computer", which counts as a loss), and `{score}` the points, e.g. 104-66. The statistics of the host panel get
 each match.
 
@@ -101,7 +100,7 @@ each match.
   leaves** (the computer plays on), **🤖 how well the computer plays** (Normal).
 - **🌈 Coloured pips** (on), **📱 shake to shuffle** (on), **seconds the score shows between hands** (10), **seconds of
   party** (10).
-- **🎉 When someone wins or loses**: as in the other games (the fun README explains machines and DMX).
+- **🎉 When someone wins or loses**: as in the other games (machines: the Show effects app).
 - **Frame rate, brightness and who can use it** are set in the player: the frame rate under Options → Defaults for
   apps, the model's own brightness, and the instance's exposure on the Apps card (public, unlisted or local).
 
@@ -115,7 +114,7 @@ Plain Node (22+), no dependencies, like the other ShowPlay apps:
   phone page includes it too.
 - `game.mjs`: the table (seats, the lobby, turns, time, the computer), the rules and scoring, and the drawing on the
   lights (the line laid out to fit, the panel or strip, the score, the party).
-- `theme.mjs`: the theme's keys (empty for Christmas). `player.mjs`, `ending.mjs`, `audio.mjs`, `machine.mjs`,
+- `theme.mjs`: the theme's keys (empty for Christmas). `player.mjs`, `ending.mjs`, `audio.mjs`, `inputs.mjs`,
   `lights.mjs`, `stats.mjs`, `screen.mjs`, `retired.mjs`: shared by every ShowPlay game.
 - `_src/`: the phones' page and the settings (built into `page/` and `config/`).
 
@@ -128,4 +127,4 @@ Plain Node (22+), no dependencies, like the other ShowPlay apps:
   rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the
   settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are
   ignored); a waiting player whose page is closed is taken out when the player says the page is gone (the phones no
-  longer say "here" every 5 s); the matrix and the model fields of the settings page use the player's model picker.
+  longer say "here" every 5 s); the matrix and the model fields of the settings page use the player's model picker. 🫧 The machines (bubbles, fog, snow…) of the 🎉 ending moved to the new **Show effects** app: the game now posts EZPlayer show inputs `win`, `lose` and `end` (and `record` for a new best score) with the winner, their colour and the score; on the Apps card, map Show effects' inputs to them and its rules say which machine runs. 🔈 Sound no longer goes to a Raspberry Pi: another computer can play it as an EZPlayer listener of the audio bus. The old machine and Raspberry Pi settings are ignored.

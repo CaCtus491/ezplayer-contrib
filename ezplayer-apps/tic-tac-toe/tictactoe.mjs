@@ -118,7 +118,7 @@ async function main() {
 
     let lastJson = '';
     let lastAt = 0;
-    const ending = new Ending();   // a sound, the words, a machine when someone wins or loses
+    const ending = new Ending();   // a sound, the words and the show inputs when someone wins or loses
     const stats = statsReporter();   // each game played, for the host panel's statistics
     let endPhase = game.phase;
     while (!quit) {
@@ -175,7 +175,7 @@ async function main() {
         if (game.phase !== endPhase) {
             endPhase = game.phase;
             if (endPhase === 'finished') { try { stats.game(game.statResult()); } catch (e) { console.log('stats:', e.message); } }
-            if (endPhase === 'finished') { try { const o = game.outcome(); if (o) ending.fire(game.s, o.kind, o.vars); } catch (e) { console.log('ending:', e.message); } }
+            if (endPhase === 'finished') { try { const o = game.outcome(); if (o) ending.fire(game.s, o.kind, o.vars); else ending.over(); } catch (e) { console.log('ending:', e.message); } }
         }
 
         if (lease) {

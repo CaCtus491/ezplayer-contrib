@@ -93,21 +93,19 @@ A section of the settings, **🎉 When someone wins or loses**, all off by defau
 
 - **🔊 Sound:** built in (a short fanfare for a win, a sad "wah wah wah waaah" for a loss, made by the app, no files
   needed) or your own WAV files (one for a win, one for a loss, on the player computer). Volume, and where it plays:
-  the show's speakers through EZPlayer (at once, or mixed with the show's music), the computer's own speaker, or a
-  Raspberry Pi on the network running the ShowPlay speaker (`pi-speaker/`: its IP address and key).
+  the show's speakers through EZPlayer (at once, or mixed with the show's music), or the computer's own speaker. Another
+  computer can play the sound too, as an EZPlayer listener of that audio bus.
 - **🗣️ Say the words out loud:** after the sound, the computer's own voice says the words (Windows and macOS have
   voices; on Linux or a Raspberry Pi install `espeak-ng`). **Voice language** picks a voice of that language when the
   computer has one (`en` by default; `pt` for Portuguese, for example Windows' "Helia" voice). No voice: only the sound.
 - **🔤 Write the words across the lights:** the words scroll once over the end of the game, on a darker picture.
 - **The words** can use `{winner}` (the player's name, or "The computer"), `{colour}` (the winner's colour as a word:
   Red, Blue…) and `{score}`. Write them in any language.
-- **🫧 A machine** for a few seconds (bubbles, fog, snow, its lights…), reached in the same five ways as 🌨️ snow on
-  request in the fun app (a web address, or DMX through EZPlayer, DDP, Art-Net or E1.31; its README explains each way,
-  with wiring and safety): the DMX channels and seconds for a win, and for a loss (empty: the machine stays off; for
-  example only a red light), and a rest between two runs. With a web address the machine runs for a win, and for a loss
-  only when ticked.
+- **🫧 Machines** (bubbles, fog, snow, their lights…) are the **Show effects** app's. Whatever is ticked here, the
+  game posts EZPlayer show inputs: `win`, `lose` and `end` (and `record` for a new best score), with the winner, their
+  colour and the score. On the Apps card, map them to Show effects' inputs; its rules say which machine runs.
 
-Every part works on its own: only the sound, only the words, only the machine, or everything.
+Every part works on its own: only the sound, only the words, or everything.
 
 **In this game:** a new best score (since the app started) is a win with its own words; alone, lasting to the end of the time is a win and crashing out is a loss; with two sleighs the higher score wins (a draw does nothing). Stopping does nothing.
 
@@ -121,4 +119,4 @@ Every part works on its own: only the sound, only the words, only the machine, o
   rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the
   settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are
   ignored); a waiting player whose page is closed is taken out when the player says the page is gone (the phones no
-  longer say "here" every 5 s); the matrix and the model fields of the settings page use the player's model picker.
+  longer say "here" every 5 s); the matrix and the model fields of the settings page use the player's model picker. 🫧 The machines (bubbles, fog, snow…) of the 🎉 ending moved to the new **Show effects** app: the game now posts EZPlayer show inputs `win`, `lose` and `end` (and `record` for a new best score) with the winner, their colour and the score; on the Apps card, map Show effects' inputs to them and its rules say which machine runs. 🔈 Sound no longer goes to a Raspberry Pi: another computer can play it as an EZPlayer listener of the audio bus. The old machine and Raspberry Pi settings are ignored.

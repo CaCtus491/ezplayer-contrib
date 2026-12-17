@@ -168,7 +168,8 @@
    "type": "check",
    "text": "🎉 Sound, words and machine at zero",
    "default": true,
-   "fold": "🎉 At zero"
+   "fold": "🎉 At zero",
+   "hint": "Machines (bubbles, fog, snow…) are in the Show effects app: map this game's inputs (win, lose, end) to it on the Apps card. To hear the sound on another computer, play an EZPlayer audio bus there."
   },
   {
    "id": "endSound",
@@ -222,10 +223,6 @@
     [
      "local",
      "This computer's speaker"
-    ],
-    [
-     "pi",
-     "A Raspberry Pi on the network (ShowPlay speaker)"
     ]
    ],
    "default": "immediate",
@@ -234,40 +231,6 @@
     "endSound": [
      "built",
      "files"
-    ]
-   },
-   "fold": "🎉 At zero"
-  },
-  {
-   "id": "endPi",
-   "type": "text",
-   "label": "Raspberry Pi: its IP address (add :port if not 8765)",
-   "default": "",
-   "placeholder": "192.168.1.70",
-   "when": {
-    "endSound": [
-     "built",
-     "files"
-    ],
-    "endBus": [
-     "pi"
-    ]
-   },
-   "fold": "🎉 At zero"
-  },
-  {
-   "id": "endPiKey",
-   "type": "text",
-   "label": "Raspberry Pi: its key (only if you set one)",
-   "default": "",
-   "end": true,
-   "when": {
-    "endSound": [
-     "built",
-     "files"
-    ],
-    "endBus": [
-     "pi"
     ]
    },
    "fold": "🎉 At zero"
@@ -325,179 +288,6 @@
      "endBanner": true
     }
    ],
-   "fold": "🎉 At zero"
-  },
-  {
-   "id": "endMachine",
-   "type": "check",
-   "text": "🫧 A machine for a few seconds (confetti, fog, bubbles, lights…)",
-   "default": false,
-   "fold": "🎉 At zero"
-  },
-  {
-   "id": "endHow",
-   "type": "select",
-   "label": "How the app reaches the machine",
-   "options": [
-    [
-     "url",
-     "Web address (smart plug, relay, Shelly, Tasmota)"
-    ],
-    [
-     "ezp",
-     "DMX through EZPlayer (a model in the layout)"
-    ],
-    [
-     "ddp",
-     "DMX by DDP (WLED or a board with a DMX output)"
-    ],
-    [
-     "artnet",
-     "DMX by Art-Net (a DMX node)"
-    ],
-    [
-     "e131",
-     "DMX by E1.31 / sACN (a DMX node)"
-    ]
-   ],
-   "default": "url",
-   "end": true,
-   "when": {
-    "endMachine": true
-   },
-   "fold": "🎉 At zero"
-  },
-  {
-   "id": "endOnUrl",
-   "type": "text",
-   "label": "Web address: for on",
-   "default": "",
-   "placeholder": "http://192.168.1.50/relay/0?turn=on",
-   "when": {
-    "endMachine": true,
-    "endHow": [
-     "url"
-    ]
-   },
-   "fold": "🎉 At zero"
-  },
-  {
-   "id": "endOffUrl",
-   "type": "text",
-   "label": "Web address: for off",
-   "default": "",
-   "placeholder": "http://192.168.1.50/relay/0?turn=off",
-   "end": true,
-   "when": {
-    "endMachine": true,
-    "endHow": [
-     "url"
-    ]
-   },
-   "fold": "🎉 At zero"
-  },
-  {
-   "id": "endHost",
-   "type": "text",
-   "label": "DMX by DDP / Art-Net / E1.31: the board's IP address",
-   "default": "",
-   "placeholder": "192.168.1.60",
-   "when": {
-    "endMachine": true,
-    "endHow": [
-     "ddp",
-     "artnet",
-     "e131"
-    ]
-   },
-   "fold": "🎉 At zero"
-  },
-  {
-   "id": "endUniverse",
-   "type": "number",
-   "label": "Art-Net / E1.31: universe",
-   "min": 0,
-   "max": 63999,
-   "default": 1,
-   "end": true,
-   "when": {
-    "endMachine": true,
-    "endHow": [
-     "artnet",
-     "e131"
-    ]
-   },
-   "fold": "🎉 At zero"
-  },
-  {
-   "id": "endPicker",
-   "type": "models",
-   "for": "endModel",
-   "single": true,
-   "label": "DMX through EZPlayer: the show's models (tap the machine's model)",
-   "when": {
-    "endMachine": true,
-    "endHow": [
-     "ezp"
-    ]
-   },
-   "fold": "🎉 At zero"
-  },
-  {
-   "id": "endModel",
-   "type": "text",
-   "label": "DMX through EZPlayer: the model",
-   "default": "",
-   "placeholder": "ConfettiCannon",
-   "end": true,
-   "when": {
-    "endMachine": true,
-    "endHow": [
-     "ezp"
-    ]
-   },
-   "fold": "🎉 At zero"
-  },
-  {
-   "id": "endWinCh",
-   "type": "text",
-   "label": "DMX: channel=value (e.g. 1=255, 2=180, 3=220, 5=255, 9=255)",
-   "default": "1=255",
-   "when": {
-    "endMachine": true,
-    "endHow": [
-     "ezp",
-     "ddp",
-     "artnet",
-     "e131"
-    ]
-   },
-   "fold": "🎉 At zero"
-  },
-  {
-   "id": "endWinSecs",
-   "type": "number",
-   "label": "Seconds the machine runs",
-   "min": 1,
-   "max": 60,
-   "default": 5,
-   "when": {
-    "endMachine": true
-   },
-   "fold": "🎉 At zero"
-  },
-  {
-   "id": "endGap",
-   "type": "number",
-   "label": "The machine rests between two (seconds)",
-   "min": 0,
-   "max": 600,
-   "default": 20,
-   "end": true,
-   "hint": "Every other DMX channel is 0, and all go back to 0 at the end. The fun README explains each way of reaching a machine, and DMX channels.",
-   "when": {
-    "endMachine": true
-   },
    "fold": "🎉 At zero"
   }
  ],

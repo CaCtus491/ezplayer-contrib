@@ -1,0 +1,19 @@
+{
+ "shared": [
+  {"from": "inputs.mjs", "to": "inputs.mjs"},
+  {"from": "page/table.css", "to": "_src/page.css"},
+  {"from": "audio.mjs", "to": "audio.mjs"},
+  {"from": "cards/table.mjs", "to": "cards.mjs"},
+  {"from": "cardsdraw.mjs", "to": "cardsdraw.mjs"},
+  {"from": "cardsui.mjs", "to": "cardsui.mjs"},
+  {"from": "ending/game.mjs", "to": "ending.mjs"},
+  {"from": "lights.mjs", "to": "lights.mjs"},
+  {"from": "player/game.mjs", "to": "player.mjs"},
+  {"from": "retired/basic.mjs", "to": "retired.mjs"},
+  {"from": "screen.mjs", "to": "screen.mjs"},
+  {"from": "stats.mjs", "to": "stats.mjs"},
+  {"from": "table/table.mjs", "to": "table.mjs"},
+  {"from": "tableview.mjs", "to": "tableview.mjs"},
+  {"from": "theme/table.mjs", "to": "theme.mjs"}
+ ]
+}

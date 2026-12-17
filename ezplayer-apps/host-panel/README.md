@@ -118,17 +118,17 @@ every 30 seconds and stops on SIGTERM. No lease, no events, no lights.
 ## Building
 
 The panel is not the usual field form, so `config/index.html` is made from `_src/panel.html` by `_src/make_panel.mjs`,
-after the build step (which writes a field form there, and a `page/` that make_panel removes). From the repository root:
+which the build runs after its own step (that writes a field form there, and a `page/` that make_panel removes). From
+`ezplayer-apps/`:
 
 ```
-node ezplayer-apps/host-panel/_src/make_panel.mjs
-node ezplayer-apps/host-panel/_src/make_panel.mjs --packs     (the theme-pack versions, when they are there)
+node build.mjs host-panel
 ```
 
 make_panel puts in the title and icon (from `_src/config.json`), the accent colour and the theme picked first (from
-`theme.mjs`: `key`, `colour`), the themes with their colours and greetings (from the build step's theme-pack list), the ids of every
-ShowPlay app, read from the folders `ezplayer-apps/*` and `ezplayer-apps-<pack>/*` at that moment, and the projector
-screen (`_src/projector.css`, `_src/projector.js`, `qr.mjs`, `projview.mjs`).
+`theme.mjs`: `key`, `colour`), the themes with their colours and greetings and the ids of every ShowPlay app that is
+part of a theme (from `_src/catalog.json`; add a new app's id there so the theme of the night switches it too), and
+the projector screen (`_src/projector.css`, `_src/projector.js`, `qr.mjs`, `projview.mjs`).
 
 ## Theme packs
 

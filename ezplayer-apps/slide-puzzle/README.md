@@ -140,7 +140,7 @@ in a lobby), `move` (`tile`: the tile's number from 0), `dir` (`up`, `down`, `le
 ## When someone wins or loses
 
 A section of the settings, **🎉 When someone wins or loses**, all off by default: a sound, the words said out loud or
-written across the lights, and a machine (bubbles, fog, snow…) for a few seconds; the same as in the other games (see
+written across the lights, and the show inputs for the Show effects app (bubbles, fog, snow…); the same as in the other games (see
 flying-reindeer's README). **In this game:** a picture made whole is a win (the first in a race, the fastest when taking
 turns, a team), with `{score}` the time; the best time of the night is a win with its own words; the time running out
 alone is a loss. Stopping (or nobody moving) does nothing.
@@ -165,4 +165,4 @@ library. A pack should also give the settings fields `pictures` and `fixedPictur
   settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are
   ignored); a phone in line whose page is closed leaves the line within about 20 s, the player tells the app, instead of
   the page saying "still here" every 5 s (`turns.mjs`, the same in every app where phones take turns); the matrix and
-  the model fields of the settings page use the player's model picker.
+  the model fields of the settings page use the player's model picker. 🫧 The machines (bubbles, fog, snow…) of the 🎉 ending moved to the new **Show effects** app: the game now posts EZPlayer show inputs `win`, `lose` and `end` (and `record` for a new best score) with the winner, their colour and the score; on the Apps card, map Show effects' inputs to them and its rules say which machine runs. 🔈 Sound no longer goes to a Raspberry Pi: another computer can play it as an EZPlayer listener of the audio bus. The old machine and Raspberry Pi settings are ignored.

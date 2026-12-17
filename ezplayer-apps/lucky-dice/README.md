@@ -93,14 +93,15 @@ A section of the settings, **🎉 When someone wins or loses**, all off by defau
 
 - **🔊 Sound:** built in (a short fanfare for a win, a sad "wah wah wah waaah" for a loss, made by the app, no files
   needed) or your own WAV files (one for a win, one for a loss, on the player computer). Volume, and where it plays:
-  the show's speakers through EZPlayer (at once, or mixed with the show's music), the computer's own speaker, or a
-  Raspberry Pi on the network running the ShowPlay speaker (`pi-speaker/`: its IP address and key).
+  the show's speakers through EZPlayer (at once, or mixed with the show's music), or the computer's own speaker. Another
+  computer can play the sound too, as an EZPlayer listener of that audio bus.
 - **🗣️ Say the words out loud:** after the sound, the computer's own voice says the words (Windows and macOS have
   voices; on Linux or a Raspberry Pi install `espeak-ng`). **Voice language** picks a voice of that language.
 - **🔤 Write the words across the lights:** the words scroll once over the end of the game, on a darker picture.
 - **The words** can use `{winner}` (the name, or "Ana & Bo" for a tie) and `{score}`. Write them in any language.
-- **🫧 A machine** for a few seconds (bubbles, fog, snow, its lights…), reached in the same five ways as 🌨️ snow on
-  request in the fun app (a web address, or DMX through EZPlayer, DDP, Art-Net or E1.31; its README explains each way).
+- **🫧 Machines** (bubbles, fog, snow, their lights…) are the **Show effects** app's. Whatever is ticked here, the
+  game posts EZPlayer show inputs: `win`, `lose` and `end` (and `record` for a new best score), with the winner, their
+  colour and the score. On the Apps card, map them to Show effects' inputs; its rules say which machine runs.
 
 **In this game:** a win is a person with the highest total; a new best score of the night (or a new record) by the
 winner uses the words for a best score instead (the night's first game is not a "best" yet); a loss is the computer
@@ -125,7 +126,7 @@ Plain Node (22+), no dependencies.
 - `game.mjs`: the seats, the turns, the turn timer, the players who leave, the lights and the phones' events;
 - `player.mjs`: the part that talks to the player, the same in every ShowPlay game app (settings, the matrix, the
   phones' events, the overlay lease while a game is on, released between games, and the app's status);
-- `ending.mjs`, `machine.mjs`, `audio.mjs`, `lights.mjs`, `screen.mjs`, `stats.mjs`, `retired.mjs`: the
+- `ending.mjs`, `inputs.mjs`, `audio.mjs`, `lights.mjs`, `screen.mjs`, `stats.mjs`, `retired.mjs`: the
   endings, the drawing helpers, the projector, the statistics and the retired settings, as in the other games;
 - `theme.mjs`: the season (empty for Christmas: ivory dice with red pips on a dark green table); its header lists what a
   theme pack can change (the dice and pip colours, the players' colours, the computer's names, the boxes' names, the
@@ -142,4 +143,4 @@ Plain Node (22+), no dependencies.
   rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the
   settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are
   ignored); a waiting player whose page is closed is taken out when the player says the page is gone (the phones no
-  longer say "here" every 5 s); the matrix and the model fields of the settings page use the player's model picker.
+  longer say "here" every 5 s); the matrix and the model fields of the settings page use the player's model picker. 🫧 The machines (bubbles, fog, snow…) of the 🎉 ending moved to the new **Show effects** app: the game now posts EZPlayer show inputs `win`, `lose` and `end` (and `record` for a new best score) with the winner, their colour and the score; on the Apps card, map Show effects' inputs to them and its rules say which machine runs. 🔈 Sound no longer goes to a Raspberry Pi: another computer can play it as an EZPlayer listener of the audio bus. The old machine and Raspberry Pi settings are ignored.

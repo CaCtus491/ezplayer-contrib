@@ -48,13 +48,13 @@ The chart is made from the beat with a seed (a new one each game): notes on beat
 kick and snare, never the same lane twice too quickly. A note's lane is also its pitch (lane 1 the lowest note of the
 bar's chord, lane 4 the highest), so the tune walks across the lanes.
 
-The start time follows the sound: the app gives the song to EZPlayer (or the Raspberry Pi, or this computer) and starts
+The start time follows the sound: the app gives the song to EZPlayer (or this computer) and starts
 the chart when it says the sound will be heard. If the sound has not started within 8 s, or cannot play, the song goes
 on with the lights only.
 
 - `song.mjs`: the chart and the music (seeded; the same seed gives the same song);
 - `game.mjs`: the rules, the checks, the scores and the drawing; `theme.mjs`: the season (lane colours, title, greeting);
-- `player.mjs`, `lights.mjs`, `ending.mjs`, `audio.mjs`, `machine.mjs`: the parts shared by every ShowPlay game.
+- `player.mjs`, `lights.mjs`, `ending.mjs`, `audio.mjs`, `inputs.mjs`: the parts shared by every ShowPlay game.
 
 ## Configure
 
@@ -67,7 +67,7 @@ on with the lights only.
   - **Made by the app** (default), **my own WAV file**, or **no sound** (the line pulses on the beat: a click track on
     the lights only);
   - volume, and **where it plays**: the show's speakers through EZPlayer (at once, or mixed with the show's music),
-    this computer's speaker, or a Raspberry Pi running the ShowPlay speaker (`pi-speaker/`: its address and key);
+    or this computer's speaker (another computer can play EZPlayer's audio as a listener of that bus);
   - **sound delay** (ms): if the notes reach the line before the beat is heard, make it bigger (it moves the chart
     later; a negative number moves it earlier);
   - **my own WAV**: a plain 8- or 16-bit WAV on the player computer, **its speed** (beats a minute) and **where its first
@@ -79,7 +79,7 @@ on with the lights only.
 ## When someone wins or loses
 
 The shared section **🎉 When someone wins or loses** (all off by default): a sound, the words said out loud and/or
-written across the lights, and a machine for a few seconds; see the pong README for each part. **In this game:** a win
+written across the lights, and the show inputs for the Show effects app (bubbles, fog, snow…); see the pong README for each part. **In this game:** a win
 is the top player of a song with friends, or a new best of the day alone (the "record" words); a song played alone
 with no record is a "loss" (the words "Song over: {score} points."). The words can use `{winner}`, `{colour}`,
 `{score}` and `{greeting}` (the season's greeting: "Merry Christmas!" here, the pack's own in a theme pack). A song
@@ -113,4 +113,4 @@ The page sends `new` (`mode`: `solo` or `group`, `name`), `join` (`name`), `star
 - **Version 11:** 🔍 from a test of everything: the settings page no longer shows or saves an odd saved matrix as "[object Object]", and long model names or long words no longer make the pages wider than a phone.
 - **Version 12:** 💓 a phone that opened a game and closed its page (or locked the phone) no longer keeps the game waiting: while the game waits for players, the page says "here" every 5 s, and a waiting player not heard from for 30 s is taken out as if they had pressed Leave (before, the game waited until the wait for a friend was over, up to 5 minutes).
 - **Version 13:** 🌐 a new setting, **Where visitors can use it** (under Access): both (as before), only phones on the show's Wi-Fi, or only through the show's page on the internet. Phones on the other one see a note saying where to open it, and what they send is not taken.
-- **Version 14:** Uses EZPlayer's apps framework: frame rate, brightness and exposure come from the player (the frame rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are ignored); a waiting player whose page is closed is taken out when the player says the page is gone (the phones no longer say "here" every 5 s); the matrix and the model fields of the settings page use the player's model picker.
+- **Version 14:** Uses EZPlayer's apps framework: frame rate, brightness and exposure come from the player (the frame rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are ignored); a waiting player whose page is closed is taken out when the player says the page is gone (the phones no longer say "here" every 5 s); the matrix and the model fields of the settings page use the player's model picker. 🫧 The machines (bubbles, fog, snow…) of the 🎉 ending moved to the new **Show effects** app: the game now posts EZPlayer show inputs `win`, `lose` and `end` (and `record` for a new best score) with the winner, their colour and the score; on the Apps card, map Show effects' inputs to them and its rules say which machine runs. 🔈 Sound no longer goes to a Raspberry Pi: another computer can play it as an EZPlayer listener of the audio bus. The old machine and Raspberry Pi settings are ignored.

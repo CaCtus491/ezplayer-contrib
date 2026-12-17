@@ -22,11 +22,10 @@
 import { pathToFileURL } from 'node:url';
 import { retire } from './retired.mjs';
 import { Ending, cleanEnd, colourName } from './ending.mjs';
-import { machinesOff } from './machine.mjs';
 import { statsReporter } from './stats.mjs';
 import { withDisplay, gridMax } from './screen.mjs';
 
-const ending = new Ending();   // a sound, the words, a machine when someone reaches the star
+const ending = new Ending();   // a sound, the words and the show inputs when someone reaches the star
 const stats = statsReporter();   // each race, for the host panel's statistics
 const END_TEXTS = { endWinText: '{winner} reached the star!' };
 
@@ -247,12 +246,15 @@ class Race {
             try { stats.game({ players: this.players.map((p) => ({ name: p.name, score: Math.round(p.pos * 100) })), winner: winner !== null ? this.players[winner].name : '', cpuWon: false }); }
             catch (e) { console.log('stats:', e.message); }
         }
+        let fired = false;
         if (winner !== null) {
             this.players[winner].done = true;
             const p = this.players[winner];
             // the ending says "{winner} reached the star!": only when they did (time up with someone highest: no ending)
-            if (p.pos >= 1) ending.fire(this.s, 'win', { winner: p.name, colour: colourName(p.color), score: '' });
+            if (p.pos >= 1) { ending.fire(this.s, 'win', { winner: p.name, colour: colourName(p.color), score: '' }); fired = true; }
         }
+        // a race that was run and ended without anyone at the star: only the show input "end"
+        if (!fired && this.players.some((p) => p.pos > 0)) ending.over();
         console.log(`Race over: ${message}`);
     }
 
@@ -744,7 +746,6 @@ async function main() {
         await sleep(frameMs);
     }
 
-    await machinesOff();   // a machine (bubbles, fog, lights) never stays on when the app stops
     await releaseLeases();
     await publishStatus({
         phase: 'idle',

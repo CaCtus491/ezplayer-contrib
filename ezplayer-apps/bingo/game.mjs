@@ -97,7 +97,7 @@ export class Game {
         const s = this.s, voice = typeof doc.voice === 'string' ? doc.voice.slice(0, 80) : s.callVoiceName;
         const lang = typeof doc.lang === 'string' && /^[a-z]{2}(-[A-Za-z]{2})?$/.test(doc.lang) ? doc.lang : s.callLang;
         const text = (typeof doc.text === 'string' && doc.text.trim() ? doc.text.trim().slice(0, 60) : s.callText).replace('{n}', '42');
-        const bus = busFor(s.endBus, s.endPi, s.endPiKey);
+        const bus = busFor(s.endBus);
         this.speaking = this.speaking.then(async () => { try { const v = await speak(text, lang, voice); if (v) await playSound(v.samples, v.rate, s.callVolume / 100, bus); } catch (e) { console.log('bingo: the test voice could not be played:', e.message); } });
     }
     onInput(name, d, now) { if (name === 'draw') this.command(this.phase === 'lobby' ? 'start' : 'draw', now); }
@@ -185,7 +185,7 @@ export class Game {
         if (!s.callVoice) return;
         const letter = this.fmt.kind === 'b75' ? 'BINGO'[columnOf(this.fmt, n)] + ' ' : '';
         const words = s.callText.replace('{n}', letter + String(n));
-        const bus = busFor(s.endBus, s.endPi, s.endPiKey), vol = s.callVolume / 100;
+        const bus = busFor(s.endBus), vol = s.callVolume / 100;
         this.speaking = this.speaking.then(async () => {
             try { const v = await speak(words, s.callLang, s.callVoiceName); if (v) await playSound(v.samples, v.rate, vol, bus); } catch (e) { console.log('bingo: the number could not be said:', e.message); }
         });

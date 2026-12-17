@@ -1,0 +1,19 @@
+{
+ "shared": [
+  {"from": "inputs.mjs", "to": "inputs.mjs"},
+  {"from": "page/tricks.css", "to": "_src/page.css"},
+  {"from": "page/tricks.html", "to": "_src/page.html"},
+  {"from": "page/tricks.js", "to": "_src/page.js"},
+  {"from": "audio.mjs", "to": "audio.mjs"},
+  {"from": "cards/tricks.mjs", "to": "cards.mjs"},
+  {"from": "draw.mjs", "to": "draw.mjs"},
+  {"from": "ending/voices.mjs", "to": "ending.mjs"},
+  {"from": "lights.mjs", "to": "lights.mjs"},
+  {"from": "player/tricks.mjs", "to": "player.mjs"},
+  {"from": "retired/basic.mjs", "to": "retired.mjs"},
+  {"from": "screen.mjs", "to": "screen.mjs"},
+  {"from": "stats.mjs", "to": "stats.mjs"},
+  {"from": "table/tricks.mjs", "to": "table.mjs"},
+  {"from": "theme/tricks.mjs", "to": "theme.mjs"}
+ ]
+}

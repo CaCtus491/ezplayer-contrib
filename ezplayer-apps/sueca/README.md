@@ -74,8 +74,7 @@ neighbour cannot read the other hands from the page. (A seal for a party game, n
 
 ## When someone wins
 
-Like the other games: a sound (built in or your own WAV), the words said out loud and/or written across the lights, and
-a machine for a few seconds (bubbles, fog, snow, lights…). `{winner}` is the winning pair's names (or "The computer",
+Like the other games: a sound (built in or your own WAV), the words said out loud and/or written across the lights, and the show inputs for the Show effects app (bubbles, fog, snow…). `{winner}` is the winning pair's names (or "The computer",
 which counts as a loss) and `{score}` the games, e.g. 4-2. The statistics of the host panel get each match.
 
 ## Configure
@@ -88,7 +87,7 @@ which counts as a loss) and `{score}` the games, e.g. 4-2. The statistics of the
   time always gets the Normal computer's card.
 - **Seconds to play a card** (40), **seconds a new table waits for players** (60), **seconds of party** (10).
 - **🎨 The table**: four-colour suits, the table's colour and the cards' back (empty: the theme's).
-- **🎉 When someone wins or loses**: as in the other games (the fun README explains machines and DMX).
+- **🎉 When someone wins or loses**: as in the other games (machines: the Show effects app).
 
 ## How it is built
 
@@ -97,7 +96,7 @@ Plain Node (22+), no dependencies, like the other ShowPlay apps:
   be played, who takes a trick, the points, the computer and the seal. The phone page includes it too.
 - `table.mjs`: the table (seats, joining, turns, time, the computer in the empty seats) and its drawing; `draw.mjs`: the
   cards and the 3 x 5 font on the lights. The same three files in sueca, briscola and hearts.
-- `game.mjs`: the sueca's settings; `player.mjs`, `ending.mjs`, `audio.mjs`, `machine.mjs`, `lights.mjs`, `stats.mjs`:
+- `game.mjs`: the sueca's settings; `player.mjs`, `ending.mjs`, `audio.mjs`, `inputs.mjs`, `lights.mjs`, `stats.mjs`:
   shared by every ShowPlay game.
 
 ## Changes
@@ -107,4 +106,4 @@ Plain Node (22+), no dependencies, like the other ShowPlay apps:
 - **Version 3:** 🔍 from a test of everything: the settings page no longer shows or saves an odd saved matrix as "[object Object]", and long model names or long words no longer make the pages wider than a phone; the phone page no longer has an error when it opens, and a leave during the winner's party is ignored.
 - **Version 4:** The shared player and phone page are ready for the "here" heartbeat of the games that wait for players (nothing changes in how this app works).
 - **Version 5:** 🌐 a new setting, **Where visitors can use it** (under Access): both (as before), only phones on the show's Wi-Fi, or only through the show's page on the internet. Phones on the other one see a note saying where to open it, and what they send is not taken.
-- **Version 6:** Uses EZPlayer's apps framework: frame rate, brightness and exposure come from the player (the frame rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are ignored); the matrix and the model fields of the settings page use the player's model picker.
+- **Version 6:** Uses EZPlayer's apps framework: frame rate, brightness and exposure come from the player (the frame rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are ignored); the matrix and the model fields of the settings page use the player's model picker. 🫧 The machines (bubbles, fog, snow…) of the 🎉 ending moved to the new **Show effects** app: the game now posts EZPlayer show inputs `win`, `lose` and `end` (and `record` for a new best score) with the winner, their colour and the score; on the Apps card, map Show effects' inputs to them and its rules say which machine runs. 🔈 Sound no longer goes to a Raspberry Pi: another computer can play it as an EZPlayer listener of the audio bus. The old machine and Raspberry Pi settings are ignored.
