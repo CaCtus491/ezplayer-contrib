@@ -1,7 +1,7 @@
 {
     "id": "briscola",
     "name": "Briscola",
-    "version": "6",
+    "version": "7",
     "description": "Briscola (the Portuguese Bisca), on a matrix of the show: two players or two pairs, each hand on its own phone, the trick, the trump, the stock and the score on the lights; 3-card or 9-card Briscola; the computer takes the empty seats",
     "icon": "🂡",
     "runtime": "node",

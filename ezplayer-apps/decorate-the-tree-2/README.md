@@ -32,6 +32,8 @@ repository, or point it at this folder (the one
 holding `ezapp.json`). Open the instance's settings page (the gear on the Apps tile) on the home network so the models
 can be listed, pick the tree and Save. Settings are saved to the instance's private `settings` document.
 
+Also runs on EZPlayer 0.7.0-dev builds from before the apps framework (dev.2 to dev.5), in compatibility mode: the frame rate is 20 frames per second, the idle time 15 minutes and the settings page shows a plain list of the models; everything else works. Full features with the apps framework (EZPlayer 0.7.0-dev.6 or newer).
+
 ## Use
 
 1. **Pick** a decoration, its colour, size and effects in the tray at the top (the decoration is drawn big in its
@@ -163,3 +165,4 @@ most 5 times a second while dragging, `hang` with `d`: a list of up to `maxDeco`
 - **Version 14:** A model with a very big grid (a matrix or a custom model over 40,000 pixels) is shrunk to the pixel limit again: the limit had stopped working with the projector update, so such a model was drawn at full size, slowly.
 - **Version 15:** 🌐 a new setting, **Where visitors can use it** (under Access): both (as before), only phones on the show's Wi-Fi, or only through the show's page on the internet. Phones on the other one see a note saying where to open it, and what they send is not taken.
 - **Version 16:** Uses EZPlayer's apps framework: frame rate, brightness and exposure come from the player (the frame rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are ignored); the size of the decorations is worked out from the tree's own pixels (the **Size** setting is gone), and besides the matrices any model with enough pixels can be picked as the tree; the show's groups come from the player (`/api/ezp/overlays/targets?groups=1`) instead of the xLights layout file; the matrix and the model fields of the settings page use the player's model picker.
+- **Version 17:** 🧩 Also runs on EZPlayer 0.7.0-dev builds from before the apps framework (dev.2 to dev.5), in compatibility mode: the frame rate is 20 frames per second, the idle time 15 minutes and the settings page shows a plain list of the models; everything else works. Full features with the apps framework (EZPlayer 0.7.0-dev.6 or newer). The app carries its own copy of EZPlayer's app library (`ezp-fallback.mjs`, loaded by `ezp.mjs` only when the player gives none); on those players the phone page says "here" every few seconds so a phone that was closed is still taken out.

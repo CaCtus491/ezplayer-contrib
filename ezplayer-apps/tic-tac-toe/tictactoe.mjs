@@ -15,18 +15,13 @@
  * (exclusive, blend replace, with the app token), the status. The frame rate is the player's (its defaults for apps).
  */
 
-import { pathToFileURL } from 'node:url';
 import { retire } from './retired.mjs';
 import { Game, cleanSettings, render } from './game.mjs';
 import { Ending } from './ending.mjs';
 import { statsReporter } from './stats.mjs';
 import { withDisplay, gridMax } from './screen.mjs';
 
-if (!process.env.EZP_APP_LIB) {
-    console.error('EZP_APP_LIB is not set: this app is started by EZPlayer, which gives it its app library');
-    process.exit(1);
-}
-const lib = await import(pathToFileURL(process.env.EZP_APP_LIB).href);
+const lib = (await import('./ezp.mjs')).default;   // the player's app library (on an older player, the bundled copy)
 const settingsDoc = lib.settings((raw) => cleanSettings(withDisplay(retire(raw))));
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

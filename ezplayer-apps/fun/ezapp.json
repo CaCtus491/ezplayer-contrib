@@ -1,7 +1,7 @@
 {
     "id": "fun",
     "name": "Fun",
-    "version": "22",
+    "version": "23",
     "description": "Eight extras for visitors: photo frame, wheel of fortune, animals, paint by numbers, the bell, snow on request (through the Show effects app), a treasure hunt and guess the song",
     "icon": "🎁",
     "runtime": "node",

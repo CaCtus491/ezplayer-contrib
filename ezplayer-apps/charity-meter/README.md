@@ -18,6 +18,8 @@ this folder (the one holding `ezapp.json`). The player creates an instance and g
 settings page (the gear on the Apps tile) on the home network, so the models can be listed, pick the models and / or
 a matrix, and Save. Settings are saved to the instance's private `settings` document and re-read every few seconds.
 
+Also runs on EZPlayer 0.7.0-dev builds from before the apps framework (dev.2 to dev.5), in compatibility mode: the frame rate is 20 frames per second, the idle time 15 minutes and the settings page shows a plain list of the models; everything else works. Full features with the apps framework (EZPlayer 0.7.0-dev.6 or newer).
+
 ## The host: given so far
 
 The settings page has a **💶 Given so far** box: type an amount and **➕ Add** (or Enter), or tap a quick button
@@ -109,3 +111,4 @@ The page sends `cheer` with `how`: `tap` or `shake`. Nothing else.
   settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are
   ignored); the show's groups come from the player (`/api/ezp/overlays/targets?groups=1`) instead of the xLights layout
   file; the matrix and the model fields of the settings page use the player's model picker.
+- **Version 3:** 🧩 Also runs on EZPlayer 0.7.0-dev builds from before the apps framework (dev.2 to dev.5), in compatibility mode: the frame rate is 20 frames per second, the idle time 15 minutes and the settings page shows a plain list of the models; everything else works. Full features with the apps framework (EZPlayer 0.7.0-dev.6 or newer). The app carries its own copy of EZPlayer's app library (`ezp-fallback.mjs`, loaded by `ezp.mjs` only when the player gives none); on those players the phone page says "here" every few seconds so a phone that was closed is still taken out.

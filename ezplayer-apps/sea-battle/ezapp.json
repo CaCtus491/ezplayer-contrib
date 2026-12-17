@@ -1,7 +1,7 @@
 {
     "id": "sea-battle",
     "name": "Sea Battle",
-    "version": "2",
+    "version": "3",
     "description": "Hide your fleet and sink the other one: a sea battle on a matrix of the show, played from your phone against the computer or a friend's phone",
     "icon": "🚢",
     "runtime": "node",

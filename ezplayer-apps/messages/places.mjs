@@ -13,10 +13,9 @@
  *
  * The game gives: showing() -> bool, render(out, w, h, now), size(w, h), problem(text) when the model is missing or too
  * small ('' when found again) and refused(why) when the lease is refused. The frame rate is the player's (its defaults
- * for apps). Without the player's app library (EZP_APP_LIB, the tests) nothing is started.
+ * for apps). Outside the player (no EZP_APP_TOKEN: the tests) nothing is started.
  */
 
-import { pathToFileURL } from 'node:url';
 import { gridMax } from './screen.mjs';
 
 const MAX_GRID_PIXELS = 40000;
@@ -32,10 +31,10 @@ export class MatrixLights {
     }
 
     start(name) {
-        if (this.started || !process.env.EZP_APP_TOKEN || !process.env.EZP_APP_LIB) return;
+        if (this.started || !process.env.EZP_APP_TOKEN) return;
         this.started = true; this.name = name;
         void (async () => {
-            this.lib = await import(pathToFileURL(process.env.EZP_APP_LIB).href);   // the same module player.mjs uses
+            this.lib = (await import('./ezp.mjs')).default;   // the same module player.mjs uses
             this.lib.onStop(() => { this.quit = true; });
             await this.loop();
         })().catch((e) => console.log(`${this.model}: ${e?.stack ?? e}`));

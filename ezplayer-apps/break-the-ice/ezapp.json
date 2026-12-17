@@ -1,7 +1,7 @@
 {
     "id": "break-the-ice",
     "name": "Break the Ice",
-    "version": "2",
+    "version": "3",
     "description": "Bounce a snowball off your sled to break the rows of ice blocks on a matrix of the show; your phone steers the sled",
     "icon": "🧊",
     "runtime": "node",

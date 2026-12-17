@@ -1,7 +1,7 @@
 {
     "id": "bingo",
     "name": "Bingo",
-    "version": "7",
+    "version": "8",
     "description": "Bingo for hundreds of guests: everyone gets a card on their phone, the numbers are drawn on a matrix of the show and said out loud, the cards mark themselves, and the LINE and BINGO winners go on the lights",
     "icon": "🎱",
     "runtime": "node",

@@ -14,6 +14,8 @@ holding `ezapp.json`). The player creates an instance and gives it a token. Open
 gear on the Apps tile) on the home network so the models can be listed, pick the model and Save. Settings are saved
 to the instance's private `settings` document and re-read every few seconds.
 
+Also runs on EZPlayer 0.7.0-dev builds from before the apps framework (dev.2 to dev.5), in compatibility mode: the frame rate is 20 frames per second, the idle time 15 minutes and the settings page shows a plain list of the models; everything else works. Full features with the apps framework (EZPlayer 0.7.0-dev.6 or newer).
+
 ## How it is built
 
 A port of the feature in ShowPlay to the EZPlayer app runtime. Plain Node (22+), no dependencies.
@@ -71,3 +73,4 @@ Nothing.
 - **Version 14:** The shared player and phone page are ready for the "here" heartbeat of the games that wait for players (nothing changes in how this app works).
 - **Version 15:** 🌐 a new setting, **Where visitors can use it** (under Access): both (as before), only phones on the show's Wi-Fi, or only through the show's page on the internet. Phones on the other one see a note saying where to open it, and what they send is not taken.
 - **Version 16:** Uses EZPlayer's apps framework: frame rate, brightness and exposure come from the player (the frame rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are ignored); the doors waiting for the lights and each phone's wait are kept by `turns.mjs` (the same in every app where phones take turns); a door tapped is still shown in its turn when the phone is put away; the matrix and the model fields of the settings page use the player's model picker.
+- **Version 17:** 🧩 Also runs on EZPlayer 0.7.0-dev builds from before the apps framework (dev.2 to dev.5), in compatibility mode: the frame rate is 20 frames per second, the idle time 15 minutes and the settings page shows a plain list of the models; everything else works. Full features with the apps framework (EZPlayer 0.7.0-dev.6 or newer). The app carries its own copy of EZPlayer's app library (`ezp-fallback.mjs`, loaded by `ezp.mjs` only when the player gives none); on those players the phone page says "here" every few seconds so a phone that was closed is still taken out.

@@ -1,6 +1,8 @@
 {
  "shared": [
   {"from": "colour.mjs", "to": "colour.mjs"},
+  {"from": "ezp-fallback.mjs", "to": "ezp-fallback.mjs"},
+  {"from": "ezp.mjs", "to": "ezp.mjs"},
   {"from": "models.mjs", "to": "models.mjs"},
   {"from": "multi-helpers.mjs", "to": "multi-helpers.mjs"},
   {"from": "multi.mjs", "to": "multi.mjs"},

@@ -19,13 +19,12 @@
  */
 
 import dgram from 'node:dgram';
-import { pathToFileURL } from 'node:url';
 
-// the EZPlayer app library (EZP_APP_LIB, the same module main.mjs loads): its lease() opens the DMX model's overlay
+// the EZPlayer app library (ezp.mjs, the same module main.mjs loads): its lease() opens the DMX model's overlay
 // lease exclusive, with blend replace and the app token, like every other app's leases (PR #21)
 let libP = null;
-const appLib = () => (libP ??= process.env.EZP_APP_LIB ? import(pathToFileURL(process.env.EZP_APP_LIB).href)
-    : Promise.reject(new Error('EZP_APP_LIB is not set: DMX through EZPlayer needs the EZPlayer app library')));
+const appLib = () => (libP ??= process.env.EZP_APP_TOKEN ? import('./ezp.mjs').then((m) => m.default)
+    : Promise.reject(new Error('DMX through EZPlayer needs the app to be started by EZPlayer')));
 
 export const MACHINE_HOWS = ['url', 'ezp', 'ddp', 'artnet', 'e131'];
 

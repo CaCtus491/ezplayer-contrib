@@ -15,6 +15,8 @@ holding `ezapp.json`). Open the instance's settings page (the gear on the Apps t
 and groups can be listed, add the props and Save. Settings are saved to the instance's private `settings` document and
 re-read between games.
 
+Also runs on EZPlayer 0.7.0-dev builds from before the apps framework (dev.2 to dev.5), in compatibility mode: the frame rate is 20 frames per second, the idle time 15 minutes and the settings page shows a plain list of the models; everything else works. Full features with the apps framework (EZPlayer 0.7.0-dev.6 or newer).
+
 ## How it is built
 
 Plain Node (22+), no dependencies.
@@ -127,3 +129,4 @@ running out of misses is a loss. In a duel the winner wins (a draw does nothing)
   ignored); a waiting player whose page is closed is taken out when the player says the page is gone (the phones no
   longer say "here" every 5 s); the show's groups come from the player (`/api/ezp/overlays/targets?groups=1`) instead of
   the xLights layout file; the matrix and the model fields of the settings page use the player's model picker. 🫧 The machines (bubbles, fog, snow…) of the 🎉 ending moved to the new **Show effects** app: the game now posts EZPlayer show inputs `win`, `lose` and `end` (and `record` for a new best score) with the winner, their colour and the score; on the Apps card, map Show effects' inputs to them and its rules say which machine runs. 🔈 Sound no longer goes to a Raspberry Pi: another computer can play it as an EZPlayer listener of the audio bus. The old machine and Raspberry Pi settings are ignored.
+- **Version 3:** 🧩 Also runs on EZPlayer 0.7.0-dev builds from before the apps framework (dev.2 to dev.5), in compatibility mode: the frame rate is 20 frames per second, the idle time 15 minutes and the settings page shows a plain list of the models; everything else works. Full features with the apps framework (EZPlayer 0.7.0-dev.6 or newer). The app carries its own copy of EZPlayer's app library (`ezp-fallback.mjs`, loaded by `ezp.mjs` only when the player gives none); on those players the phone page says "here" every few seconds so a phone that was closed is still taken out.

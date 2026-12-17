@@ -1,7 +1,7 @@
 {
     "id": "crazy-eights",
     "name": "Crazy Eights",
-    "version": "6",
+    "version": "7",
     "description": "Card games for 2 to 6 phones: Crazy Eights (Oito Louco), Mau-Mau and Splash, ShowPlay's own coloured cards; the hand on each phone, the discard pile and whose turn it is on a matrix of the show, the computer plays the empty seats",
     "icon": "🎱",
     "runtime": "node",

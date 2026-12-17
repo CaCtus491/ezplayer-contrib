@@ -1,7 +1,7 @@
 {
     "id": "checkers",
     "name": "Checkers",
-    "version": "3",
+    "version": "4",
     "description": "Play checkers (draughts) on a matrix of the show from your phone, against the computer or a friend's phone",
     "icon": "⚫",
     "runtime": "node",

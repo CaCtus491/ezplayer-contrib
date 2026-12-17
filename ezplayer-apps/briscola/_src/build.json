@@ -14,6 +14,8 @@
   {"from": "screen.mjs", "to": "screen.mjs"},
   {"from": "stats.mjs", "to": "stats.mjs"},
   {"from": "table/tricks.mjs", "to": "table.mjs"},
-  {"from": "theme/tricks.mjs", "to": "theme.mjs"}
+  {"from": "theme/tricks.mjs", "to": "theme.mjs"},
+  {"from": "ezp.mjs", "to": "ezp.mjs"},
+  {"from": "ezp-fallback.mjs", "to": "ezp-fallback.mjs"}
  ]
 }

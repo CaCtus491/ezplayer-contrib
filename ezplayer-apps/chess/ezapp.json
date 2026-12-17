@@ -1,7 +1,7 @@
 {
     "id": "chess",
     "name": "Chess",
-    "version": "2",
+    "version": "3",
     "description": "Play chess on a matrix of the show from your phone, against the computer or a friend's phone",
     "icon": "♟️",
     "runtime": "node",

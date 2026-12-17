@@ -1,7 +1,7 @@
 {
     "id": "poker",
     "name": "Poker",
-    "version": "5",
+    "version": "6",
     "description": "Texas Hold'em with chips only (no money, nothing of value) on a matrix of the show: 2 to 8 players, two cards on each phone with fold, check, call and raise, the shared cards and the pot big on the lights; the computer takes the empty seats",
     "icon": "♠️",
     "runtime": "node",

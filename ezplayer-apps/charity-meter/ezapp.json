@@ -1,7 +1,7 @@
 {
     "id": "charity-meter",
     "name": "Charity Meter",
-    "version": "2",
+    "version": "3",
     "description": "A goal meter on the lights for a charity collection the host runs: the host types the amounts given (no payments in the app), the meter fills on the house's models or a matrix with a party at each milestone, and visitors can send a cheer sparkle from their phone",
     "icon": "💝",
     "runtime": "node",

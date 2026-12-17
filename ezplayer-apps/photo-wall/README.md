@@ -15,6 +15,8 @@ holding `ezapp.json`). Open the instance's settings page (the gear on the Apps t
 models can be listed, pick the matrix or screen and Save. Then **print the QR code** from the bottom of the settings
 page and put it up by the screen.
 
+Also runs on EZPlayer 0.7.0-dev builds from before the apps framework (dev.2 to dev.5), in compatibility mode: the frame rate is 20 frames per second, the idle time 15 minutes and the settings page shows a plain list of the models; everything else works. Full features with the apps framework (EZPlayer 0.7.0-dev.6 or newer).
+
 ## On the phone
 
 1. **📸 Take a selfie** or **🖼️ Pick a photo**.
@@ -82,3 +84,4 @@ its commands in "wall-cmd".
 - **Version 7:** 🔦 a new layout, **Automatic** (the new default): on a matrix much wider than high, like a garage matrix of 200 x 84, a big photo at the matrix's full height (changing every few seconds) with the others beside it, where a grid made each photo only about 36 pixels; on a squarer matrix the grid sliding, as before. A wall already set up keeps the layout it had.
 - **Version 8:** 🌐 a new setting, **Where visitors can use it** (under Access): both (as before), only phones on the show's Wi-Fi, or only through the show's page on the internet. Phones on the other one see a note saying where to open it, and what they send is not taken.
 - **Version 9:** Uses EZPlayer's apps framework: frame rate, brightness and exposure come from the player (the frame rate under Options → Defaults for apps, the model's own brightness, the instance's exposure on the Apps card), so the settings **frames per second**, **brightness** and **🌐 Where visitors can use it** are gone (values saved before are ignored); every size follows the matrix or screen: the photos, the space between them, the wall's width, the frames and the QR code (those settings are gone); the matrix and the model fields of the settings page use the player's model picker.
+- **Version 10:** 🧩 Also runs on EZPlayer 0.7.0-dev builds from before the apps framework (dev.2 to dev.5), in compatibility mode: the frame rate is 20 frames per second, the idle time 15 minutes and the settings page shows a plain list of the models; everything else works. Full features with the apps framework (EZPlayer 0.7.0-dev.6 or newer). The app carries its own copy of EZPlayer's app library (`ezp-fallback.mjs`, loaded by `ezp.mjs` only when the player gives none); on those players the phone page says "here" every few seconds so a phone that was closed is still taken out.
