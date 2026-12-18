@@ -1,5 +1,7 @@
   //@include frames.mjs
   const FRAME_E = { snow: '❄️', hearts: '💖', stars: '⭐', santa: '🎅', rainbow: '🌈', confetti: '🎊', gold: '🥇', silver: '🥈', leaves: '🍂', petals: '🌸', spooky: '🎃', pastel: '🍭', babyblue: '💙', babypink: '🩷', night: '🌙', usa: '🇺🇸' };
+  let view = null;   // where the cut is centred, as fractions of the photo ({ fx, fy }); null = the middle, a little above
+  let cut = null;    // the last cut: { cw, chh, iw, ih, pan } (pan: there is photo left to move to)
   let img = null, frame = null, framePicked = false, style = '', pw = 0, ph = 0, px = null, mw = 0, mh = 0, art = null;
   el('namePanel').classList.add('hidden');
   el('cam').addEventListener('click', () => el('fileCam').click());
@@ -16,6 +18,7 @@
     const ar = pw && ph ? (img.width / img.height) / (pw / ph) : 1;
     el('whole').checked = ar > 1.6 || ar < 1 / 1.6;
     el('zoom').value = 1;
+    view = null;
     shrink(); render();
   });
   el('zoom').addEventListener('input', () => { shrink(); render(); });
@@ -36,7 +39,12 @@
     el('zoom').disabled = whole;
     let cw = iw, chh = iw / want; if (chh > ih) { chh = ih; cw = ih * want; }
     cw /= z; chh /= z;
-    const sx = (iw - cw) / 2, sy = (ih - chh) / 2.4;     // a little above the middle, where faces are
+    // the cut: where it was dragged to, else a little above the middle, where faces are; never past the photo's edges
+    const fx = view ? view.fx : 0.5, fy = view ? view.fy : ((ih - chh) / 2.4 + chh / 2) / ih;
+    const sx = Math.max(0, Math.min(iw - cw, fx * iw - cw / 2)), sy = Math.max(0, Math.min(ih - chh, fy * ih - chh / 2));
+    cut = { cw, chh, iw, ih, pan: !whole && (iw - cw > 1 || ih - chh > 1) };
+    el('canvas').classList.toggle('pan', cut.pan);
+    el('panHint').classList.toggle('hidden', !cut.pan);
     const c = document.createElement('canvas'); c.width = pw; c.height = ph;
     const g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
     if (el('mirror').checked) { g.translate(pw, 0); g.scale(-1, 1); }
@@ -51,6 +59,40 @@
     } else g.drawImage(img, sx, Math.max(0, sy), cw, chh, 0, 0, pw, ph);
     px = g.getImageData(0, 0, pw, ph).data;
   }
+  // dragging the preview moves the cut over the photo; two fingers pinch the zoom
+  const pointers = new Map();
+  let pinch = null, queued = false;
+  const redraw = () => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; shrink(); render(); }); };
+  el('canvas').addEventListener('pointerdown', (e) => {
+    if (!cut || !cut.pan) return;
+    el('canvas').setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 2) { const [a, b] = [...pointers.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, z: +el('zoom').value }; }
+  });
+  el('canvas').addEventListener('pointermove', (e) => {
+    const was = pointers.get(e.pointerId);
+    if (!was || !cut || el('whole').checked) return;
+    const now = { x: e.clientX, y: e.clientY };
+    pointers.set(e.pointerId, now);
+    if (pointers.size >= 2 && pinch) {
+      const [a, b] = [...pointers.values()];
+      const z = Math.max(1, Math.min(3, pinch.z * (Math.hypot(a.x - b.x, a.y - b.y) / pinch.d)));
+      el('zoom').value = z; redraw(); return;
+    }
+    // screen pixels -> photo pixels: the canvas shows W squares across, the photo fills W - 2 * border of them
+    const c = el('canvas'), r = c.getBoundingClientRect(), W = c.width, H = c.height;
+    const b = frame && art ? art.bw : 0;
+    const kx = (W / r.width) * (cut.cw / Math.max(1, W - 2 * b)), ky = (H / r.height) * (cut.chh / Math.max(1, H - 2 * b));
+    const dx = (now.x - was.x) * kx * (el('mirror').checked ? 1 : -1), dy = -(now.y - was.y) * ky;
+    const cur = view || { fx: 0.5, fy: ((cut.ih - cut.chh) / 2.4 + cut.chh / 2) / cut.ih };
+    // kept inside the photo, so a drag back the other way moves at once
+    const hx = cut.cw / 2 / cut.iw, hy = cut.chh / 2 / cut.ih;
+    view = { fx: Math.max(hx, Math.min(1 - hx, cur.fx + dx / cut.iw)), fy: Math.max(hy, Math.min(1 - hy, cur.fy + dy / cut.ih)) };
+    redraw();
+  });
+  const up = (e) => { pointers.delete(e.pointerId); if (pointers.size < 2) pinch = null; };
+  el('canvas').addEventListener('pointerup', up);
+  el('canvas').addEventListener('pointercancel', up);
   /** the preview: the matrix as the lights will show it, square for square: the photo in its look, inside the frame picked */
   function drawPreview() {
     const W = mw || pw, H = mh || ph, c = el('canvas');

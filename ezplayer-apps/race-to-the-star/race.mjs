@@ -59,7 +59,8 @@ const DEFAULTS = {
     maxTime: 90,
     maxPlayers: 4,
     colors: [...COLORS],
-    bg: 'dim',
+    bg: 'snow',
+    starIdle: true,
     style: 'auto',
 };
 const COUNTDOWN_MS = 3000;
@@ -106,7 +107,8 @@ function cleanRace(raw) {
         if (colors.length) s.colors = [...new Set(colors)].slice(0, 8);
     }
     s.maxPlayers = Math.min(s.colors.length, Math.round(num(raw.maxPlayers, 1, 8, s.maxPlayers)));
-    if (raw.bg === 'off' || raw.bg === 'dim') s.bg = raw.bg;
+    if (['off', 'dim', 'snow'].includes(raw.bg)) s.bg = raw.bg;
+    if (typeof raw.starIdle === 'boolean') s.starIdle = raw.starIdle;
     if (['auto', 'rope', 'climber'].includes(raw.style)) s.style = raw.style;
     return s;
 }
@@ -117,6 +119,7 @@ const hexRgb = (hex) => [parseInt(hex.slice(0, 2), 16), parseInt(hex.slice(2, 4)
 const scale = (c, k) => [Math.min(255, c[0] * k), Math.min(255, c[1] * k), Math.min(255, c[2] * k)];
 const WHITE = [255, 255, 255];
 const SKIN = [255, 230, 190];
+const STAR_GOLD = [255, 190, 60];
 
 function hsv(h, s, v) {
     const i = Math.floor(h * 6);
@@ -319,6 +322,7 @@ class Track {
         const { kind, pixels } = this.shape;
         const prog = new Float32Array(pixels);
         const lane = new Int8Array(pixels);
+        const col = new Int16Array(pixels);   // which strand or column a pixel is in: the snow falls down each one
         let rows;
         if (kind === 'grid') {
             const { width: w, height: h } = this.shape;
@@ -328,6 +332,7 @@ class Track {
                     const i = y * w + x;
                     prog[i] = (h - 1 - y) / (h - 1);
                     lane[i] = w >= n ? Math.min(n - 1, Math.floor((x * n) / w)) : -1;
+                    col[i] = x;
                 }
             }
         } else if (this.shape.strands && this.shape.strands.length >= n) {
@@ -342,6 +347,7 @@ class Track {
                 const len = strands[s];
                 for (let k = 0; k < len && i < pixels; k++, i++) {
                     lane[i] = j;
+                    col[i] = s;
                     prog[i] = k / Math.max(1, len - 1);
                 }
             }
@@ -353,6 +359,7 @@ class Track {
                 const s0 = Math.floor((j * pixels) / n);
                 const s1 = Math.floor(((j + 1) * pixels) / n);
                 lane[i] = j;
+                col[i] = j;
                 prog[i] = (i - s0) / Math.max(1, s1 - s0 - 1);
             }
         } else {
@@ -362,6 +369,12 @@ class Track {
         }
         this.prog = prog;
         this.lane = lane;
+        this.col = col;
+        // the snow: per strand or column, a flake every 14 to 34 pixels, falling 2.5 to 5 pixels a second
+        let cols = 1;
+        for (let i = 0; i < pixels; i++) if (col[i] >= cols) cols = col[i] + 1;
+        const rnd = (k) => { const x = Math.sin(k * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+        this.flake = Array.from({ length: cols }, (_, k) => ({ gap: 14 + rnd(k) * 20, speed: 2.5 + rnd(k + 0.5) * 2.5, phase: rnd(k + 0.25) * 34 }));
         this.rows = Math.max(2, rows);
         this.step = 1 / (this.rows - 1);
         this.climber = this.style === 'climber' || (this.style === 'auto' && this.rows >= CLIMBER_ROWS);
@@ -390,6 +403,17 @@ class Track {
         return null;
     }
 
+    /** A soft white flake falling down the pixel's strand or column, or null. */
+    snowPx(i, p, nowS) {
+        const f = this.flake[this.col[i]];
+        if (!f) return null;
+        const y = (1 - p) * (this.rows - 1);   // pixels down from the top
+        const d = (((y - nowS * f.speed - f.phase) % f.gap) + f.gap) % f.gap;   // 0 at a flake
+        if (d >= 1.5) return null;
+        const k = d < 1 ? 0.22 : 0.22 * (1.5 - d) * 2;
+        return [255 * k, 255 * k, 255 * k];
+    }
+
     render(out, race, now, starCol, topIsStar) {
         const s = race.s;
         const players = race.players;
@@ -397,13 +421,15 @@ class Track {
         const { prog, lane } = this;
         const nowS = now / 1000;
         const t = (now - race.openedAt) / 1000;
-        const dim = (col) => (s.bg === 'dim' ? scale(col, 1 / 14) : null);
+        let bgPx = false;   // the pixel shows only the background (a dim lane), so a flake may fall over it
+        const dim = (col) => { bgPx = true; return s.bg !== 'off' ? scale(col, 1 / 14) : null; };
         const winnerCol = race.winner !== null ? hexRgb(players[race.winner].color) : null;
         out.fill(0);
         for (let i = 0; i < prog.length; i++) {
             const p = prog[i];
             const ln = lane[i];
             let c = null;
+            bgPx = false;
             if (race.phase === 'finished' && winnerCol) {
                 c = hsv((((p * 0.8 - t * 0.6) % 1) + 1) % 1, 1, 1); // the party: a rainbow climbing the track
             } else if (ln === -1) {
@@ -413,13 +439,16 @@ class Track {
                 const pl = players[ln];
                 const col = hexRgb(pl.color);
                 if (race.phase === 'waiting') {
-                    c = pl.blinkUntil > now ? (Math.floor(nowS * 6) % 2 ? col : null) : dim(col);
+                    // the foot of the lane glows in the player's colour, breathing slowly, so they see their lane is ready
+                    const glow = 0.5 + 0.15 * Math.sin(nowS * 2.2 + ln);
+                    c = pl.blinkUntil > now ? (Math.floor(nowS * 6) % 2 ? col : null) : p < 0.18 ? scale(col, glow * (1 - p / 0.3)) : dim(col);
                 } else if (race.phase === 'countdown') {
                     c = p < nowS % 1 ? col : null;
                 } else {
                     c = this.climbPx(p, pl, col, now, t) ?? dim(col);
                 }
             }
+            if ((!c || bgPx) && s.bg === 'snow' && race.phase !== 'finished') c = this.snowPx(i, p, nowS) ?? c;
             if (topIsStar && starCol && p > 0.94) c = starCol;
             if (c) {
                 out[i * 3] = c[0];
@@ -443,6 +472,7 @@ function starColor(race, now) {
         return scale(hexRgb(lead.color), 0.2);
     }
     if (race.phase === 'countdown') return nowS % 1 < 0.15 ? WHITE : null;
+    if (race.phase === 'waiting' && race.s.starIdle) return scale(STAR_GOLD, 0.35 + 0.35 * (0.5 + 0.5 * Math.sin(nowS * 1.6)));
     return null;
 }
 
@@ -458,6 +488,10 @@ function renderStar(out, race, now) {
             const twinkle = 0.55 + 0.45 * Math.sin(i * 1.7 + now / 110) ** 2;
             // A few nodes flash white each tick so the star glitters.
             c = (i * 7919 + tick * 104729) % 29 === 0 ? WHITE : scale(col, twinkle);
+        } else if (race.phase === 'waiting' && race.s.starIdle) {
+            // waiting for the race: the star breathes in gold and a few of its nodes twinkle
+            const slow = Math.floor(now / 240);
+            c = (i * 7919 + slow * 104729) % 23 === 0 ? scale(STAR_GOLD, 1.2) : scale(col, 0.75 + 0.25 * Math.sin(i * 0.9 + now / 400));
         }
         out[i * 3] = c[0];
         out[i * 3 + 1] = c[1];
