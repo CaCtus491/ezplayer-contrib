@@ -448,7 +448,10 @@ class Track {
                     c = this.climbPx(p, pl, col, now, t) ?? dim(col);
                 }
             }
-            if ((!c || bgPx) && s.bg === 'snow' && race.phase !== 'finished') c = this.snowPx(i, p, nowS) ?? c;
+            if ((!c || bgPx) && s.bg === 'snow' && race.phase !== 'finished') {
+                const sn = this.snowPx(i, p, nowS);   // a flake over the dim lane: the brighter of the two, so a fading flake never leaves a dark dot
+                if (sn) c = c ? c.map((v, j) => Math.max(v, sn[j])) : sn;
+            }
             if (topIsStar && starCol && p > 0.94) c = starCol;
             if (c) {
                 out[i * 3] = c[0];

@@ -17,7 +17,7 @@ settings page on the home network.
 | 🔴 **four-in-a-row** | 20 | Four in a Row on a matrix, against the computer or a friend | 👆 tap |
 | 🟢 **simon** | 20 | Repeat the colours the lights show; one more each round | 👆 tap |
 | 🔢 **count-the-colours** | 19 | Party game for up to 8 phones: count how many times a colour flashes | 👆 tap |
-| 🌟 **race-to-the-star** | 18 | Up to 8 phones race climbers up a tree or matrix (tap, sing, shake or run); the winner lights the star | 👆 tap · 🎤 voice · 📱 shake · 🏃 run |
+| 🌟 **race-to-the-star** | 19 | Up to 8 phones race climbers up a tree or matrix (tap, sing, shake or run); the winner lights the star | 👆 tap · 🎤 voice · 📱 shake · 🏃 run |
 | 🧝 **elf-maze** | 3 | An elf eats the candy in a maze while four snowmen chase it; a star melts them and the elf can catch them | 👆 arrows or swipes · 📱 tilt · 🧍 body (steps) |
 | 🧊 **break-the-ice** | 3 | A sled and a snowball break walls of ice; golden presents drop bonuses (wide sled, slow ball, more balls, a life) | 👆 finger · 📱 tilt · 🧍 body |
 | 🦌 **flying-reindeer** | 3 | One button for children: the reindeer flies between chimneys and icicles (Little kids, Normal, Hard) | 👆 tap · 📱 flick · 🧍 body (a step = a hop, or near = high) |
