@@ -48,8 +48,10 @@
   <div><label for="style">Climbers look like</label>
     <select id="style"><option value="auto">Automatic (a figure on tracks 50 pixels tall or more, a rope below)</option><option value="rope">Rope</option><option value="climber">Climber</option></select></div>
   <div><label for="bg">Track background</label>
-    <select id="bg"><option value="dim">Dim lane colors</option><option value="off">Off</option></select></div>
+    <select id="bg"><option value="snow">Dim lane colors and gentle snow falling</option><option value="dim">Dim lane colors</option><option value="off">Off</option></select></div>
 </div>
+<div class="checks"><label><input id="starIdle" type="checkbox" checked> ⭐ While players wait for the race, the star glows softly in gold and twinkles</label></div>
+<p class="hint">While players wait, the foot of each lane glows in its player's colour, so everyone sees their lane is ready.</p>
 
 <h2>Players</h2>
 <div class="row">
@@ -178,6 +180,7 @@
     const isNum = (v) => typeof v === 'number' && Number.isFinite(v), sel = (id, v) => { if ([...el(id).options].some((o) => o.value === v)) el(id).value = v; };   // an unknown saved value keeps the default
     sel('style', s.style);
     sel('bg', s.bg);
+    if (typeof s.starIdle === 'boolean') el('starIdle').checked = s.starIdle;
     if (isNum(s.wait)) el('wait').value = s.wait;
     if (isNum(s.maxPlayers)) el('maxPlayers').value = s.maxPlayers;
     if (typeof s.early === 'boolean') el('early').checked = s.early;
@@ -204,6 +207,7 @@
       star: el('star').value,
       style: el('style').value,
       bg: el('bg').value,
+      starIdle: el('starIdle').checked,
       wait: Math.round(num('wait', 5, 300)),
       maxPlayers: Math.round(num('maxPlayers', 1, 8)),
       early: el('early').checked,

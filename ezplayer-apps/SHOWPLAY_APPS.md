@@ -17,7 +17,7 @@ settings page on the home network.
 | 🔴 **four-in-a-row** | 20 | Four in a Row on a matrix, against the computer or a friend | 👆 tap |
 | 🟢 **simon** | 20 | Repeat the colours the lights show; one more each round | 👆 tap |
 | 🔢 **count-the-colours** | 19 | Party game for up to 8 phones: count how many times a colour flashes | 👆 tap |
-| 🌟 **race-to-the-star** | 17 | Up to 8 phones race climbers up a tree or matrix (tap, sing, shake or run); the winner lights the star | 👆 tap · 🎤 voice · 📱 shake · 🏃 run |
+| 🌟 **race-to-the-star** | 18 | Up to 8 phones race climbers up a tree or matrix (tap, sing, shake or run); the winner lights the star | 👆 tap · 🎤 voice · 📱 shake · 🏃 run |
 | 🧝 **elf-maze** | 3 | An elf eats the candy in a maze while four snowmen chase it; a star melts them and the elf can catch them | 👆 arrows or swipes · 📱 tilt · 🧍 body (steps) |
 | 🧊 **break-the-ice** | 3 | A sled and a snowball break walls of ice; golden presents drop bonuses (wide sled, slow ball, more balls, a life) | 👆 finger · 📱 tilt · 🧍 body |
 | 🦌 **flying-reindeer** | 3 | One button for children: the reindeer flies between chimneys and icicles (Little kids, Normal, Hard) | 👆 tap · 📱 flick · 🧍 body (a step = a hop, or near = high) |
@@ -44,7 +44,7 @@ settings page on the home network.
 | 🎹 **play-the-lights** | 18 | Each model becomes a key on the phone: take turns playing the show like a keyboard | — |
 | 🎤 **sing** | 19 | Record a song; a singing model sings it on the show's speakers | — |
 | 🪢 **tug-of-war** | 18 | Two teams of phones tap as fast as they can; the rope moves to the side that pulls harder (alone: against the computer) | 👆 tap · 📱 shake · 🧍 body |
-| 📸 **photo-pixels** | 17 | Take a selfie and see it on a matrix in pixels, in a frame of the season; nothing is saved | 📸 camera |
+| 📸 **photo-pixels** | 18 | Take a selfie and see it on a matrix in pixels, in a frame of the season; nothing is saved | 📸 camera |
 | 🖼️ **photo-wall** | 10 | Visitors read a QR code and take a photo on their phone; it joins a wall of everyone's photos sliding across a matrix or LED screen, in Christmas frames, kept until the end of the season | 📸 camera |
 | 🎱 **bingo** | 8 | Bingo for hundreds of guests: a card on each phone that marks itself, the numbers drawn on a matrix and said out loud, the LINE and BINGO winners on the lights (90, 75, 30 balls or custom) | 👆 tap |
 | 🃏 **sueca** | 7 | Sueca, the Portuguese card game: four players in two pairs, each hand on its own phone, the trick, the trump (the dealer's last card) and the score on a matrix; 61, 91 and 120 points count 1, 2 and 4 games; the computer takes the empty seats | 👆 tap |
