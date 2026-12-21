@@ -302,7 +302,9 @@
       if (!app || app.apiBase === null) return m;
       try {
         const res = await fetch(`${app.apiBase}/api/ezp/overlays/targets?detail=submodels`);
-        if (res.ok) for (const t of (await res.json()).targets || []) if (!t.subModel && t.model && !m.has(t.model)) m.set(t.model, t);
+        // by lease name ("Model" or "Model/Submodel"): a submodel can be the matrix too (a model's inner part, so a
+        // border is left to the show)
+        if (res.ok) for (const t of (await res.json()).targets || []) { const n = t.target || (t.subModel ? t.model + '/' + t.subModel : t.model); if (n && !m.has(n)) m.set(n, t); }
       } catch (e) { /* the picker says what went wrong */ }
       return m;
     })();
@@ -312,11 +314,11 @@
   async function matrixFilter(min, anyNodes = 0) {
     const sh = await shapes();
     const isMatrix = (t) => {
-      const s = sh.get(t.model) || t;
+      const s = t.buffer || t.width ? t : sh.get(t.target || (t.subModel ? t.model + '/' + t.subModel : t.model)) || t;
       const w = s.width || (s.buffer && s.nodeCount >= 0.5 * s.buffer.width * s.buffer.height ? s.buffer.width : 0), h = s.width ? s.height : s.buffer?.height;
       return w >= min.w && h >= min.h;
     };
-    const fits = (t) => !t.subModel && (isMatrix(t) || (anyNodes > 0 && t.nodeCount >= anyNodes));
+    const fits = (t) => isMatrix(t) || (anyNodes > 0 && t.nodeCount >= anyNodes);
     return { fits, none: sh.size > 0 && ![...sh.values()].some(fits) };
   }
   async function loadTargets(current) {
@@ -324,7 +326,7 @@
     savedTarget = current;
     if (app.apiBase === null) el('targetsNote').textContent = 'The list of models is only available on the home network; the other settings can still be saved.';
     const { fits, none } = await matrixFilter(MIN, ANY_NODES);
-    targetPick = EZApp.modelPicker(el('target'), { value: current, allowNone: TARGET === 'optional', noneLabel: 'None', placeholder: 'Search the matrices', filter: fits });
+    targetPick = EZApp.modelPicker(el('target'), { value: current, allowNone: TARGET === 'optional', noneLabel: 'None', placeholder: 'Search the matrices', submodels: true, filter: fits });
     if (none) el('targetsNote').textContent = ANY_NODES ? 'No model found in the show.' : `No matrix found: the show has no model at least ${MIN.w} x ${MIN.h} pixels.`;
   }
   async function init() {
