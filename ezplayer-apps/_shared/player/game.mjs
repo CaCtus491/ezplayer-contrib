@@ -83,7 +83,11 @@ export async function run({ name, Game, cleanSettings, minSize }) {
     // a game that waits for players (Game.heartbeat) takes out a waiting player whose page has closed (the player says
     // so: a page not heard from for a while is gone), as if they had pressed Leave, so a game is not kept waiting
     lib.presence.onLeave((who) => {
-        if (!Game.heartbeat || !['waiting', 'lobby'].includes(game.phase) || !Array.isArray(game.players)) return;
+        if (!Array.isArray(game.players)) return;
+        const waiting = ['waiting', 'lobby'].includes(game.phase);
+        if (waiting ? !Game.heartbeat : RESTING.includes(game.phase)) return;
+        // a game being played also ends for a player whose page has closed (swiped away, browser shut), as if they
+        // had pressed Quit, so the lights are not held for nobody
         const id = who?.client;
         if (typeof id !== 'string' || /^(cpu|body)/.test(id)) return;   // the computer, the body sensor's people
         if (!game.players.some((p) => p && typeof p === 'object' && p.id === id)) return;

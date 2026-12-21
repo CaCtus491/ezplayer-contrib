@@ -669,6 +669,22 @@ async function main() {
     };
 
     lib.events(handleEvent);   // events queued before this process started are stale: skipped
+    // a phone whose page has closed (swiped away, browser shut) leaves the waiting room as if it had pressed Leave;
+    // in a race, its climber stays, and the race ends when every racer's page has gone
+    lib.presence.onLeave((who) => {
+        const id = who?.client;
+        if (typeof id !== 'string' || !race.players.some((p) => p.id === id)) return;
+        if (race.phase === 'waiting' || race.phase === 'countdown') {
+            race.removePlayer(id);
+            console.log('A player left the waiting room (page closed)');
+        } else if (race.phase === 'running') {
+            const p = race.players.find((q) => q.id === id);
+            p.gone = true;
+            if (race.players.every((q) => q.gone)) race.finish(null, 'Everyone left');
+        }
+    });
+    lib.presence.onJoin((who) => { const p = race.players.find((q) => q.id === who?.client); if (p) p.gone = false; });
+    void lib.presence.load();
 
     let lastStatusJson = '';
     let lastStatusAt = 0;
