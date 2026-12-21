@@ -141,6 +141,9 @@ export async function run({ name, Game, cleanSettings, minSize }) {
         if (await within(lib.docs.put('private', 'state', j, 'application/json').catch(() => false), 5000, false)) savedJson = j;
     };
 
+    // the game's own size: the lease's, or 1 pixel less on each side when the edge is drawn around it
+    const inside = (w, h) => (game.s?.edge && w > 2 + minSize.w && h > 2 + minSize.h ? [w - 2, h - 2] : [w, h]);
+    let inner = null;   // the game's frame inside the edge
     let lastJson = '';
     let lastAt = 0;
     let lastPhase = '';
@@ -155,7 +158,7 @@ export async function run({ name, Game, cleanSettings, minSize }) {
                 const c = await within(loadConfig(), 8000, { error: 'Player not reachable: no answer' });
                 config = c.settings ? c : null;
                 configError = c.error ?? '';
-                if (config) { game.s = config.settings; game.size?.(config.target.width, config.target.height); }
+                if (config) { game.s = config.settings; game.size?.(...inside(config.target.width, config.target.height)); }
             } catch (e) {
                 config = null;
                 configError = `Player not reachable: ${e.message}`;
@@ -171,7 +174,7 @@ export async function run({ name, Game, cleanSettings, minSize }) {
                 if (!lease) throw new Error('the player did not answer');
                 frameFails = 0;
                 console.log(`Lease ${lease.info.id} on ${t.name} (${lease.width} x ${lease.height})`);
-                game.size?.(lease.width, lease.height);
+                game.size?.(...inside(lease.width, lease.height));
             } catch (e) {
                 leaseFailedAt = now;
                 console.log(`Could not open the lease: ${e.message}`);
@@ -209,9 +212,18 @@ export async function run({ name, Game, cleanSettings, minSize }) {
                 await closeLease(l);
             } else {
                 lease.payload.fill(0);
-                game.render(lease.payload, lease.width, lease.height, Date.now());
-                ending.draw(lease.payload, lease.width, lease.height, Date.now());
-                if (game.s?.edge) drawEdge(lease.payload, lease.width, lease.height);
+                const [gw, gh] = inside(lease.width, lease.height);
+                if (gw === lease.width) {
+                    game.render(lease.payload, lease.width, lease.height, Date.now());
+                    ending.draw(lease.payload, lease.width, lease.height, Date.now());
+                } else {   // with the edge, the game is drawn inside it, so nothing of the game is under the line
+                    if (!inner || inner.length !== gw * gh * 3) inner = new Uint8Array(gw * gh * 3);
+                    inner.fill(0);
+                    game.render(inner, gw, gh, Date.now());
+                    ending.draw(inner, gw, gh, Date.now());
+                    for (let y = 0; y < gh; y++) lease.payload.set(inner.subarray(y * gw * 3, (y + 1) * gw * 3), ((y + 1) * lease.width + 1) * 3);
+                    drawEdge(lease.payload, lease.width, lease.height);
+                }
                 const k = ending.busy() ? 1 : Math.max(0, Math.min(1, game.lights?.(Date.now()) ?? 1));   // fading out at the end
                 if (k < 1) for (let i = 0; i < lease.payload.length; i++) lease.payload[i] = lease.payload[i] * k;
                 if (await within(lease.send(), 3000, false)) frameFails = 0;
