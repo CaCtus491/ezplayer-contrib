@@ -4,6 +4,7 @@
  "intro": "A rhythm game on a matrix of the show: notes fall down 4 coloured lanes to the beat of a song the app makes itself, and up to 4 phones tap the matching pad when a note reaches the line. Perfect timing is 3 points, good 1, and a long run of notes in a row earns more. Alone, or friends join within a few seconds. The best scores of the day are shown on the phones. Pick the matrix, then Save.",
  "fields": [
   {"id": "display", "type": "select", "label": "📽️ How the matrix is seen", "options": [["auto", "Auto: a projector or screen when EZPlayer's Virtual Matrix shows it, else LED lights"], ["lights", "LED lights"], ["screen", "A projector or a screen (TV, monitor, LED panel software)"]], "default": "auto", "end": true, "hint": "To show it on a projector or a TV: in EZPlayer open Settings, Virtual Matrix, Add output, pick this matrix, Show: Full screen on the projector's display (HDMI), and Smooth for a wall. On a projector or a screen the app draws with more pixels and smooth letters instead of the square blocks that suit LEDs. Taken at the next game."},
+  {"id": "edge", "type": "check", "text": "⬜ A thin white line around the game, to set it apart from the show around it", "default": false},
   {"section": "The song"},
   {"id": "bpm", "type": "select", "label": "Speed of the beat", "options": [["90", "Slow (90 beats a minute)"], ["110", "Medium (110 beats a minute)"], ["130", "Fast (130 beats a minute)"]], "default": "110"},
   {"id": "level", "type": "select", "label": "Difficulty (how many notes, and how fast they fall)", "options": [["easy", "Easy"], ["normal", "Normal"], ["hard", "Hard"]], "default": "normal", "end": true},
@@ -34,4 +35,4 @@
   {"id": "endRecordText", "type": "text", "label": "Words for a new best score of the day", "default": "New record: {score}! {greeting}", "fold": "🎉 When someone wins or loses", "when": [{"endVoice": true}, {"endBanner": true}]},
   {"id": "endLoseText", "type": "text", "label": "Words when someone plays alone (no new record)", "default": "Song over: {score} points. {greeting}", "end": true, "fold": "🎉 When someone wins or loses", "when": [{"endVoice": true}, {"endBanner": true}]}
  ],
- "basic": ["level", "bpm", "secs", "maxPlayers", "sound", "musicVolume", "display"]}
+ "basic": ["level", "bpm", "secs", "maxPlayers", "sound", "musicVolume", "display", "edge"]}

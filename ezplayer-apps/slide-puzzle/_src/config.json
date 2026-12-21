@@ -4,6 +4,7 @@
  "intro": "A sliding picture puzzle on the lights: a Christmas picture cut into tiles with one missing and shuffled; a visitor slides the tiles back from their phone (tap, swipe, tilt or the body sensor) until the picture is whole. Alone with a waiting line, a race of 2 to 4 phones, or a team. Pick the matrix, then Save.",
  "fields": [
   {"id": "display", "type": "select", "label": "📽️ How the matrix is seen", "options": [["auto", "Auto: a projector or screen when EZPlayer's Virtual Matrix shows it, else LED lights"],["lights", "LED lights"],["screen", "A projector or a screen (TV, monitor, LED panel software)"]], "default": "auto", "end": true, "hint": "To show it on a projector or a TV: in EZPlayer open Settings, Virtual Matrix, Add output, pick this matrix, Show: Full screen on the projector's display (HDMI), and Smooth for a wall. On a projector or a screen the app draws with more pixels and smooth letters instead of the square blocks that suit LEDs. Taken at the next game."},
+  {"id": "edge", "type": "check", "text": "⬜ A thin white line around the game, to set it apart from the show around it", "default": false},
   {"id": "size", "type": "select", "label": "🧩 Tiles", "options": [["phone", "The phone picks: 3 x 3, 4 x 4 or 5 x 5"],["3", "3 x 3 (8 tiles: easy, for children)"],["4", "4 x 4 (15 tiles)"],["5", "5 x 5 (24 tiles: hard)"]], "default": "phone", "hint": "Only the sizes that fit the matrix are offered: a tile needs at least 3 x 3 pixels."},
   {"id": "mix", "type": "select", "label": "How mixed up", "options": [["light", "A little (quick to solve)"],["normal", "Normal"],["full", "Very (takes a while)"]], "default": "normal", "end": true},
   {"id": "pickWay", "type": "select", "label": "🖼️ Pictures", "options": [["phone", "The phone picks from a gallery"],["random", "A random picture each game"],["turn", "Each picture in turn"],["fixed", "Always the same picture"]], "default": "phone"},
@@ -46,4 +47,4 @@
   {"id": "endRecordText", "type": "text", "label": "Words for a best time of the night", "default": "Best of the night: {score}!", "fold": "🎉 When someone wins or loses", "when": [{"endVoice": true},{"endBanner": true}]},
   {"id": "endLoseText", "type": "text", "label": "Words when the time is up", "default": "Time is up!", "end": true, "fold": "🎉 When someone wins or loses", "when": [{"endVoice": true},{"endBanner": true}]}
  ],
- "basic": ["size", "pickWay", "fixedPicture", "pictures", "hints", "allowRace", "allowTeam", "useLine", "sensorUrl", "display"]}
+ "basic": ["size", "pickWay", "fixedPicture", "pictures", "hints", "allowRace", "allowTeam", "useLine", "sensorUrl", "display", "edge"]}

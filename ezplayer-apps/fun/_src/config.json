@@ -4,6 +4,7 @@
  "intro": "Eight extras for visitors. Switch on the ones you want; each phone sees only those. Photo frame, wheel, animals, paint and the bell flash take turns on the matrix. The bell and guess the song play sound through EZPlayer (0.7 or later) on the show's speakers. Pick the matrix, then Save.",
  "fields": [
   {"id": "display", "type": "select", "label": "📽️ How the matrix is seen", "options": [["auto", "Auto: a projector or screen when EZPlayer's Virtual Matrix shows it, else LED lights"], ["lights", "LED lights"], ["screen", "A projector or a screen (TV, monitor, LED panel software)"]], "default": "auto", "end": true, "hint": "To show it on a projector or a TV: in EZPlayer open Settings, Virtual Matrix, Add output, pick this matrix, Show: Full screen on the projector's display (HDMI), and Smooth for a wall. On a projector or a screen the app draws with more pixels and smooth letters instead of the square blocks that suit LEDs. Taken at the next game."},
+  {"id": "edge", "type": "check", "text": "⬜ A thin white line around the game, to set it apart from the show around it", "default": false},
   {"id": "soundBus", "type": "select", "label": "Sound of the bell and the songs", "options": [["immediate", "EZPlayer: the show's speakers, at once"], ["main", "EZPlayer: mixed with the show's music (listeners hear it too)"], ["local", "This computer's own speaker"]], "default": "immediate"},
   {"section": "📸 Photo frame"},
   {"id": "photo", "type": "check", "text": "On: a 3-2-1 countdown, a flash, then a frame around the visitor's photo", "default": true},
@@ -58,4 +59,4 @@
   {"id": "endBanner", "type": "check", "text": "🔤 Write the words across the lights", "default": false, "fold": "🎉 When someone wins the treasure hunt or guess the song"},
   {"id": "endWinText", "type": "text", "label": "Words for a win: {winner}, {colour}, {score}", "default": "{winner} wins!", "end": true, "when": [{"endVoice": true}, {"endBanner": true}], "fold": "🎉 When someone wins the treasure hunt or guess the song"}
  ],
- "basic": ["photo", "wheel", "animal", "paint", "bell", "snow", "hunt", "display"]}
+ "basic": ["photo", "wheel", "animal", "paint", "bell", "snow", "hunt", "display", "edge"]}

@@ -30,7 +30,8 @@ const within = (p, ms, late) => Promise.race([p, new Promise((r) => setTimeout(r
 
 export async function run({ name, Game, cleanSettings, minSize }) {
     const lib = (await import('./ezp.mjs')).default;   // the player's app library (on an older player, the bundled copy)
-    const settings = lib.settings((raw) => cleanSettings(withDisplay(retire(raw))));
+    // edge: a thin line around the game, set apart from the show around it (off unless the owner ticks it)
+    const settings = lib.settings((raw) => Object.assign(cleanSettings(withDisplay(retire(raw))), { edge: raw?.edge === true }));
 
     async function loadConfig() {
         const s = await settings.refresh();   // the player's defaults (the frame rate) are read again with them
@@ -210,6 +211,7 @@ export async function run({ name, Game, cleanSettings, minSize }) {
                 lease.payload.fill(0);
                 game.render(lease.payload, lease.width, lease.height, Date.now());
                 ending.draw(lease.payload, lease.width, lease.height, Date.now());
+                if (game.s?.edge) drawEdge(lease.payload, lease.width, lease.height);
                 const k = ending.busy() ? 1 : Math.max(0, Math.min(1, game.lights?.(Date.now()) ?? 1));   // fading out at the end
                 if (k < 1) for (let i = 0; i < lease.payload.length; i++) lease.payload[i] = lease.payload[i] * k;
                 if (await within(lease.send(), 3000, false)) frameFails = 0;
@@ -252,6 +254,14 @@ export async function run({ name, Game, cleanSettings, minSize }) {
 }
 
 // ---- small helpers the games share ----
+
+/** a 1-pixel line around the frame in half-bright white (an RGB frame of w x h) */
+function drawEdge(out, w, h) {
+    if (out.length < w * h * 3) return;
+    const set = (x, y) => { const o = (y * w + x) * 3; out[o] = 128; out[o + 1] = 128; out[o + 2] = 128; };
+    for (let x = 0; x < w; x++) { set(x, 0); set(x, h - 1); }
+    for (let y = 0; y < h; y++) { set(0, y); set(w - 1, y); }
+}
 
 /** a game's result for the statistics when it has no statResult(): its people, their score if it keeps one, and who won */
 function basicResult(game) {

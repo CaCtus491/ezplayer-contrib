@@ -4,6 +4,7 @@
  "intro": "One visitor moves a sled at the bottom of the matrix from their phone (hold left / right, or slide), by tilting the phone, or by moving left and right in front of the body sensor and bounces a snowball up into rows of ice blocks. Golden presents drop bonuses; every cleared wall brings a new one, faster. Pick the matrix, then Save.",
  "fields": [
   {"id": "display", "type": "select", "label": "📽️ How the matrix is seen", "options": [["auto", "Auto: a projector or screen when EZPlayer's Virtual Matrix shows it, else LED lights"], ["lights", "LED lights"], ["screen", "A projector or a screen (TV, monitor, LED panel software)"]], "default": "auto", "end": true, "hint": "To show it on a projector or a TV: in EZPlayer open Settings, Virtual Matrix, Add output, pick this matrix, Show: Full screen on the projector's display (HDMI), and Smooth for a wall. On a projector or a screen the app draws with more pixels and smooth letters instead of the square blocks that suit LEDs. Taken at the next game."},
+  {"id": "edge", "type": "check", "text": "⬜ A thin white line around the game, to set it apart from the show around it", "default": false},
   {"id": "speed", "type": "select", "label": "Snowball speed", "options": [["slow", "Slow"], ["normal", "Normal"], ["fast", "Fast"]], "default": "normal", "end": true},
   {"id": "lives", "type": "number", "label": "Lives (snowballs) per game", "min": 1, "max": 9, "default": 3},
   {"id": "bonuses", "type": "check", "text": "🎁 Golden presents with bonuses (wider sled, slow ball, extra ball, extra life)", "default": true},
@@ -34,4 +35,4 @@
   {"id": "endRecordText", "type": "text", "label": "Words for a new best score of the day", "default": "New record: {score}!", "fold": "🎉 When someone wins or loses", "when": [{"endVoice": true}, {"endBanner": true}]},
   {"id": "endLoseText", "type": "text", "label": "Words for a loss", "default": "Out of snowballs! {score} points", "end": true, "fold": "🎉 When someone wins or loses", "when": [{"endVoice": true}, {"endBanner": true}]}
  ],
- "basic": ["speed", "lives", "bonuses", "maxMinutes", "sensorUrl", "display"]}
+ "basic": ["speed", "lives", "bonuses", "maxMinutes", "sensorUrl", "display", "edge"]}

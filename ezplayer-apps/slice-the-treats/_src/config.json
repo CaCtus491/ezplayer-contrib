@@ -4,6 +4,7 @@
  "intro": "A Christmas slicing game: baubles, candy canes, gingerbread men and presents are thrown up from the bottom of a matrix of the show, and visitors slice them by swiping on their phone (the phone's pad stands for the matrix), by swinging the phone like a sword, or with their body in front of the body sensor. A treat is 1 point, a golden star 5, and slicing several with one swipe gives a bonus. Lumps of coal fly too: slicing one costs a life. Alone, or two phones slicing the same treats. Pick the matrix, then Save.",
  "fields": [
   {"id": "display", "type": "select", "label": "📽️ How the matrix is seen", "options": [["auto", "Auto: a projector or screen when EZPlayer's Virtual Matrix shows it, else LED lights"], ["lights", "LED lights"], ["screen", "A projector or a screen (TV, monitor, LED panel software)"]], "default": "auto", "end": true, "hint": "To show it on a projector or a TV: in EZPlayer open Settings, Virtual Matrix, Add output, pick this matrix, Show: Full screen on the projector's display (HDMI), and Smooth for a wall. On a projector or a screen the app draws with more pixels and smooth letters instead of the square blocks that suit LEDs. Taken at the next game."},
+  {"id": "edge", "type": "check", "text": "⬜ A thin white line around the game, to set it apart from the show around it", "default": false},
   {"id": "color1", "type": "color", "label": "Player 1's slice", "default": "ff3c3c"},
   {"id": "color2", "type": "color", "label": "Player 2's slice", "default": "3c8cff", "end": true},
   {"section": "The game"},
@@ -36,4 +37,4 @@
   {"id": "endRecordText", "type": "text", "label": "Words for a new best score of the day", "default": "New record: {score}!", "fold": "🎉 When someone wins or loses", "when": [{"endVoice": true}, {"endBanner": true}]},
   {"id": "endLoseText", "type": "text", "label": "Words for a loss", "default": "Game over! {score} points", "end": true, "fold": "🎉 When someone wins or loses", "when": [{"endVoice": true}, {"endBanner": true}]}
  ],
- "basic": ["secs", "level", "lives", "coal", "sensorUrl", "display"]}
+ "basic": ["secs", "level", "lives", "coal", "sensorUrl", "display", "edge"]}

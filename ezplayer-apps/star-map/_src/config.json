@@ -4,6 +4,7 @@
  "intro": "A night sky on a matrix of the show, drawn by the visitors: each one hangs a star with their first name on a free spot of a small map of the sky on their phone. The new star flies in and its name scrolls by; the night's stars are joined into the street's own constellation, shown every few minutes with its title. In between the show plays. The sky is kept from night to night (older nights dimmer). Names go through a word filter. Pick the matrix, then Save.",
  "fields": [
   {"id": "display", "type": "select", "label": "📽️ How the matrix is seen", "options": [["auto", "Auto: a projector or screen when EZPlayer's Virtual Matrix shows it, else LED lights"], ["lights", "LED lights"], ["screen", "A projector or a screen (TV, monitor, LED panel software)"]], "default": "auto", "end": true, "hint": "To show it on a projector or a TV: in EZPlayer open Settings, Virtual Matrix, Add output, pick this matrix, Show: Full screen on the projector's display (HDMI), and Smooth for a wall. On a projector or a screen the app draws with more pixels and smooth letters instead of the square blocks that suit LEDs. Taken at the next game."},
+  {"id": "edge", "type": "check", "text": "⬜ A thin white line around the game, to set it apart from the show around it", "default": false},
   {"id": "title", "type": "text", "label": "The constellation's title, shown with it (empty: no title)", "default": "Our street's constellation"},
   {"id": "titleColor", "type": "color", "label": "The title's colour", "default": "ffd23f", "end": true},
   {"id": "showNew", "type": "check", "text": "Show each new star on the lights at once (it flies in and its name scrolls by)", "default": true},
@@ -23,4 +24,4 @@
   {"id": "keep", "type": "number", "label": "Most stars kept (the oldest go first)", "min": 20, "max": 1000, "default": 300},
   {"id": "sky", "type": "number", "label": "Sky number: change it to start a new, empty sky (e.g. every season)", "min": 1, "max": 9999, "default": 1, "end": true}
  ],
- "basic": ["title", "showNew", "everyMins", "badWords", "moon", "tilt", "waitSecs", "keepNights", "sky", "display"]}
+ "basic": ["title", "showNew", "everyMins", "badWords", "moon", "tilt", "waitSecs", "keepNights", "sky", "display", "edge"]}

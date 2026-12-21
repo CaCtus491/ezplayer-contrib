@@ -4,6 +4,7 @@
  "intro": "The matrix shows a sequence of four colours (one per corner) and the visitor repeats it on the four pads of their phone. Each press lights its colour on the matrix at once; a wrong one ends the game. Every round adds a colour and goes a little faster. Pick the matrix, then Save.",
  "fields": [
   {"id": "display", "type": "select", "label": "📽️ How the matrix is seen", "options": [["auto", "Auto: a projector or screen when EZPlayer's Virtual Matrix shows it, else LED lights"], ["lights", "LED lights"], ["screen", "A projector or a screen (TV, monitor, LED panel software)"]], "default": "auto", "end": true, "hint": "To show it on a projector or a TV: in EZPlayer open Settings, Virtual Matrix, Add output, pick this matrix, Show: Full screen on the projector's display (HDMI), and Smooth for a wall. On a projector or a screen the app draws with more pixels and smooth letters instead of the square blocks that suit LEDs. Taken at the next game."},
+  {"id": "edge", "type": "check", "text": "⬜ A thin white line around the game, to set it apart from the show around it", "default": false},
   {"id": "color0", "type": "color", "label": "Top-left colour", "default": "39d353"},
   {"id": "color1", "type": "color", "label": "Top-right colour", "default": "ff2a2a"},
   {"id": "color2", "type": "color", "label": "Bottom-left colour", "default": "ffd23f"},
@@ -28,4 +29,4 @@
   {"id": "endRecordText", "type": "text", "label": "Words for a new best score of the day", "default": "New record: {score} rounds!", "fold": "🎉 When someone wins or loses", "when": [{"endVoice": true}, {"endBanner": true}]},
   {"id": "endLoseText", "type": "text", "label": "Words for a loss", "default": "Game over! {score} rounds", "end": true, "fold": "🎉 When someone wins or loses", "when": [{"endVoice": true}, {"endBanner": true}]}
  ],
- "basic": ["speed", "maxRounds", "pressSecs", "display"]}
+ "basic": ["speed", "maxRounds", "pressSecs", "display", "edge"]}

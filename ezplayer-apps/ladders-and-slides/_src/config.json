@@ -4,6 +4,7 @@
  "intro": "Visitors race tokens over a winding Christmas board from their phones: candy-cane ladders go up, icy slides go down, and the first to the last square wins. 2 to 4 phones, the computer fills empty seats. The board is drawn as big as fits on the matrix while a game is on. Pick the matrix, then Save.",
  "fields": [
   {"id": "display", "type": "select", "label": "📽️ How the matrix is seen", "options": [["auto", "Auto: a projector or screen when EZPlayer's Virtual Matrix shows it, else LED lights"], ["lights", "LED lights"], ["screen", "A projector or a screen (TV, monitor, LED panel software)"]], "default": "auto", "end": true, "hint": "To show it on a projector or a TV: in EZPlayer open Settings, Virtual Matrix, Add output, pick this matrix, Show: Full screen on the projector's display (HDMI), and Smooth for a wall. On a projector or a screen the app draws with more pixels and smooth letters instead of the square blocks that suit LEDs. Taken at the next game."},
+  {"id": "edge", "type": "check", "text": "⬜ A thin white line around the game, to set it apart from the show around it", "default": false},
   {"id": "board", "type": "select", "label": "🪜 Board (the phone that opens a game can pick another)", "options": [["auto", "Fits the matrix: 100 squares, or 64 or 36 on a small matrix"], ["10", "Long: 10 x 10 = 100 squares"], ["8", "Medium: 8 x 8 = 64 squares"], ["6", "Short: 6 x 6 = 36 squares"]], "default": "auto"},
   {"id": "maxPlayers", "type": "number", "label": "Most players in a game", "min": 2, "max": 4, "default": 4},
   {"id": "cpuFill", "type": "check", "text": "🤖 Computer players fill the empty seats (and someone alone can play the computer)", "default": true},
@@ -31,4 +32,4 @@
   {"id": "endWinText", "type": "text", "label": "Words for a win: {winner}, {colour}, {score} (the rolls it took)", "default": "{winner} reached the top first!", "fold": "🎉 When someone wins or loses", "when": [{"endVoice": true}, {"endBanner": true}]},
   {"id": "endLoseText", "type": "text", "label": "Words for a loss", "default": "The computer wins the race!", "end": true, "fold": "🎉 When someone wins or loses", "when": [{"endVoice": true}, {"endBanner": true}]}
  ],
- "basic": ["board", "maxPlayers", "cpuFill", "exact", "sixAgain", "turnSecs", "waitSecs", "display"]}
+ "basic": ["board", "maxPlayers", "cpuFill", "exact", "sixAgain", "turnSecs", "waitSecs", "display", "edge"]}

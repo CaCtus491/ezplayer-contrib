@@ -4,6 +4,7 @@
  "intro": "Presents fall down a matrix of the show and visitors catch them in a sleigh at the bottom, sliding a finger on their phone. A present is 1 point, a golden star 3, and a lump of coal takes 2 off. Alone, or two phones with a sleigh each. The presents fall faster as the game goes on, and the best scores of the day are shown on the phones. Pick the matrix, then Save.",
  "fields": [
   {"id": "display", "type": "select", "label": "📽️ How the matrix is seen", "options": [["auto", "Auto: a projector or screen when EZPlayer's Virtual Matrix shows it, else LED lights"], ["lights", "LED lights"], ["screen", "A projector or a screen (TV, monitor, LED panel software)"]], "default": "auto", "end": true, "hint": "To show it on a projector or a TV: in EZPlayer open Settings, Virtual Matrix, Add output, pick this matrix, Show: Full screen on the projector's display (HDMI), and Smooth for a wall. On a projector or a screen the app draws with more pixels and smooth letters instead of the square blocks that suit LEDs. Taken at the next game."},
+  {"id": "edge", "type": "check", "text": "⬜ A thin white line around the game, to set it apart from the show around it", "default": false},
   {"id": "color1", "type": "color", "label": "Player 1's sleigh", "default": "ff3c3c"},
   {"id": "color2", "type": "color", "label": "Player 2's sleigh", "default": "3c8cff", "end": true},
   {"section": "The game"},
@@ -35,4 +36,4 @@
   {"id": "endRecordText", "type": "text", "label": "Words for a new best score of the day", "default": "New record: {score}!", "fold": "🎉 When someone wins or loses", "when": [{"endVoice": true}, {"endBanner": true}]},
   {"id": "endLoseText", "type": "text", "label": "Words for a loss", "default": "Game over! {score} points", "end": true, "fold": "🎉 When someone wins or loses", "when": [{"endVoice": true}, {"endBanner": true}]}
  ],
- "basic": ["secs", "level", "coal", "sensorUrl", "display"]}
+ "basic": ["secs", "level", "coal", "sensorUrl", "display", "edge"]}

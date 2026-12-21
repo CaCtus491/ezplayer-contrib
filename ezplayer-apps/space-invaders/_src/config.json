@@ -4,6 +4,7 @@
  "intro": "One visitor defends the show: sliding a finger on their phone moves the ship, which fires by itself (or with a fire button). Waves get faster, a mystery ship crosses the top now and then. On a tall matrix the field is as wide as the matrix and not much taller, in the middle. Pick the matrix, then Save.",
  "fields": [
   {"id": "display", "type": "select", "label": "📽️ How the matrix is seen", "options": [["auto", "Auto: a projector or screen when EZPlayer's Virtual Matrix shows it, else LED lights"], ["lights", "LED lights"], ["screen", "A projector or a screen (TV, monitor, LED panel software)"]], "default": "auto", "end": true, "hint": "To show it on a projector or a TV: in EZPlayer open Settings, Virtual Matrix, Add output, pick this matrix, Show: Full screen on the projector's display (HDMI), and Smooth for a wall. On a projector or a screen the app draws with more pixels and smooth letters instead of the square blocks that suit LEDs. Taken at the next game."},
+  {"id": "edge", "type": "check", "text": "⬜ A thin white line around the game, to set it apart from the show around it", "default": false},
   {"id": "level", "type": "select", "label": "Difficulty", "options": [["easy", "Easy (slow invaders and bombs)"], ["normal", "Normal"], ["hard", "Hard (arcade speed)"]], "default": "normal"},
   {"id": "fire", "type": "select", "label": "Firing", "options": [["auto", "The ship fires by itself"], ["button", "A fire button on the phone"]], "default": "auto", "end": true},
   {"id": "maxMinutes", "type": "number", "label": "Longest game (minutes)", "min": 1, "max": 20, "default": 7},
@@ -29,4 +30,4 @@
   {"id": "endRecordText", "type": "text", "label": "Words for a new best score of the day", "default": "New record: {score}!", "fold": "🎉 When someone wins or loses", "when": [{"endVoice": true}, {"endBanner": true}]},
   {"id": "endLoseText", "type": "text", "label": "Words for a loss", "default": "Game over! {score} points", "end": true, "fold": "🎉 When someone wins or loses", "when": [{"endVoice": true}, {"endBanner": true}]}
  ],
- "basic": ["level", "fire", "maxMinutes", "sensorUrl", "display"]}
+ "basic": ["level", "fire", "maxMinutes", "sensorUrl", "display", "edge"]}

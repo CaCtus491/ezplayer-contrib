@@ -4,6 +4,7 @@
  "intro": "Visitors hide a fleet of Santa's ships on their phone and take turns shooting at the other sea, against the computer or a friend. The matrix shows both target seas side by side (only misses, hits and sunk ships, never a hidden ship), with a splash or a blast on every shot; a small matrix shows only the sea being shot at. Pick the matrix, then Save.",
  "fields": [
   {"id": "display", "type": "select", "label": "📽️ How the matrix is seen", "options": [["auto", "Auto: a projector or screen when EZPlayer's Virtual Matrix shows it, else LED lights"], ["lights", "LED lights"], ["screen", "A projector or a screen (TV, monitor, LED panel software)"]], "default": "auto", "end": true, "hint": "To show it on a projector or a TV: in EZPlayer open Settings, Virtual Matrix, Add output, pick this matrix, Show: Full screen on the projector's display (HDMI), and Smooth for a wall. On a projector or a screen the app draws with more pixels and smooth letters instead of the square blocks that suit LEDs. Taken at the next game."},
+  {"id": "edge", "type": "check", "text": "⬜ A thin white line around the game, to set it apart from the show around it", "default": false},
   {"id": "grid", "type": "select", "label": "The sea", "options": [["10", "10 x 10 (classic)"], ["8", "8 x 8 (a quicker game)"]], "default": "10", "hint": "On a matrix smaller than 10 x 10 the game is played 8 x 8."},
   {"id": "fleet", "type": "select", "label": "The fleet", "options": [["classic", "Classic: ships of 5, 4, 3, 3 and 2 squares"], ["small", "Small: ships of 4, 3, 2 and 2 squares"]], "default": "classic"},
   {"id": "touch", "type": "check", "text": "Ships may touch each other", "default": false, "hint": "Off: ships keep a square of water around them, and the water around a sunk ship is shown as known."},
@@ -33,4 +34,4 @@
   {"id": "endWinText", "type": "text", "label": "Words for a win: {winner}, {colour}, {score}", "default": "{winner} sank the whole fleet!", "fold": "🎉 When someone wins or loses", "when": [{"endVoice": true}, {"endBanner": true}]},
   {"id": "endLoseText", "type": "text", "label": "Words for a loss", "default": "The computer sank your fleet!", "end": true, "fold": "🎉 When someone wins or loses", "when": [{"endVoice": true}, {"endBanner": true}]}
  ],
- "basic": ["grid", "fleet", "touch", "extraShot", "turnSecs", "display"]}
+ "basic": ["grid", "fleet", "touch", "extraShot", "turnSecs", "display", "edge"]}
