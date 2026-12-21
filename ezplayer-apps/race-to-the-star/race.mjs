@@ -51,6 +51,8 @@ const DEFAULTS = {
     star: '',
     wait: 30,
     early: true,
+    minPlayers: 1,   // fewer than this: the waiting room's time does not start, and nobody can start early
+    soloWait: 120,   // with fewer than minPlayers, the race is called off after this many seconds
     modes: [...MODES],
     levels: { kid: 1.5, adult: 1.0, sport: 0.8 },
     catchup: true,
@@ -107,6 +109,8 @@ function cleanRace(raw) {
         if (colors.length) s.colors = [...new Set(colors)].slice(0, 8);
     }
     s.maxPlayers = Math.min(s.colors.length, Math.round(num(raw.maxPlayers, 1, 8, s.maxPlayers)));
+    s.minPlayers = Math.min(s.maxPlayers, Math.round(num(raw.minPlayers, 1, 8, s.minPlayers)));
+    s.soloWait = Math.round(num(raw.soloWait, 15, 600, s.soloWait));
     if (['off', 'dim', 'snow'].includes(raw.bg)) s.bg = raw.bg;
     if (typeof raw.starIdle === 'boolean') s.starIdle = raw.starIdle;
     if (['auto', 'rope', 'climber'].includes(raw.style)) s.style = raw.style;
@@ -157,6 +161,7 @@ class Race {
         this.message = '';
         this.openedAt = 0;
         this.waitEndsAt = 0;
+        this.giveUpAt = 0;
         this.startsAt = 0;
         this.endsAt = 0;
         this.partyEndsAt = 0;
@@ -168,8 +173,10 @@ class Race {
         this.reset();
         this.phase = 'waiting';
         this.openedAt = now;
-        this.waitEndsAt = now + this.s.wait * 1000;
-        this.message = 'Waiting for players';
+        // with a fewest number of players, the waiting room's time starts when that many have joined (step())
+        this.waitEndsAt = this.s.minPlayers > 1 ? 0 : now + this.s.wait * 1000;
+        this.giveUpAt = now + this.s.soloWait * 1000;
+        this.message = this.s.minPlayers > 1 ? 'Waiting for another player' : 'Waiting for players';
     }
 
     /** Adds the phone `client` with its choices; returns an error message, or '' when it is in. */
@@ -210,6 +217,7 @@ class Race {
     /** The first player may start before the waiting room closes. */
     startNow(client, now) {
         if (this.phase !== 'waiting' || !this.s.early || this.players[0]?.id !== client) return;
+        if (this.players.length < this.s.minPlayers) return;
         this.go(now);
     }
 
@@ -260,7 +268,19 @@ class Race {
     step(now) {
         const dt = Math.min(0.2, Math.max(0, (now - (this.last || now)) / 1000));
         this.last = now;
-        if (this.phase === 'waiting' && now >= this.waitEndsAt) {
+        if (this.phase === 'waiting' && this.s.minPlayers > 1) {
+            const enough = this.players.length >= this.s.minPlayers;
+            if (enough && !this.waitEndsAt) {   // enough players: the waiting room's time starts now
+                this.waitEndsAt = now + this.s.wait * 1000;
+                this.message = 'Waiting for players';
+            } else if (!enough && this.waitEndsAt) {   // someone left: wait for another player again, without a time
+                this.waitEndsAt = 0;
+                this.giveUpAt = now + this.s.soloWait * 1000;
+                this.message = 'Waiting for another player';
+            }
+            if (enough && now >= this.waitEndsAt) this.go(now);
+            else if (!enough && now >= this.giveUpAt) this.finish(null, this.players.length ? 'Nobody else joined' : 'Nobody joined', now);
+        } else if (this.phase === 'waiting' && now >= this.waitEndsAt) {
             if (this.players.length) this.go(now);
             else this.finish(null, 'Nobody joined', now);
         }
@@ -749,7 +769,8 @@ async function main() {
                 pos: Math.round(p.pos * 1000) / 1000,
                 done: p.done,
             })),
-            waitEndsAt: race.phase === 'waiting' ? race.waitEndsAt : null,
+            waitEndsAt: race.phase === 'waiting' && race.waitEndsAt ? race.waitEndsAt : null,
+            minPlayers: s.minPlayers,
             startsAt: race.phase === 'countdown' || race.phase === 'running' ? race.startsAt : null,
             endsAt: race.phase === 'running' ? race.endsAt : null,
             winner: race.winner,

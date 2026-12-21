@@ -72,6 +72,11 @@ export async function run({ name, Game, cleanSettings, minSize }) {
     const notices = new Map();
     const note = (client, text) => { if (client && text) notices.set(client, { text, at: Date.now() }); };
     const stats = statsReporter();   // what happened, for the host panel's statistics
+    // while the words of the last game's ending are still going across the lights, no new game starts over them: a tap
+    // that would start one is held and played when the words have finished, and the game stays as it ended
+    const RESTING = ['idle', 'over', 'finished'];
+    const endWordsOn = () => !!lease && ending.busy() && RESTING.includes(game.phase);
+    let heldStarts = [];   // { client, d }: the taps on Start that came while the words were on
     const usesSeen = {};
 
     // a game that waits for players (Game.heartbeat) takes out a waiting player whose page has closed (the player says
@@ -99,7 +104,12 @@ export async function run({ name, Game, cleanSettings, minSize }) {
         if (d.type === 'ezp.presence' || d.type === 'here') return;   // who is there (lib.presence); 'here' from an older page
         const client = typeof ev.client === 'string' && ev.client ? ev.client : null;
         if (!client) return;
-        if ((Game.startTypes ?? ['new']).includes(d.type) && !config) return note(client, configError);
+        const startType = (Game.startTypes ?? ['new']).includes(d.type);
+        if (startType && !config) return note(client, configError);
+        if (startType && endWordsOn()) {
+            heldStarts = [...heldStarts.filter((h) => h.client !== client), { client, d }];
+            return note(client, 'Your game starts when the words on the lights have finished.');
+        }
         note(client, game.handle(client, d, Date.now()));
     };
     lib.events(handleEvent);   // events queued before this process started are stale: skipped
@@ -170,7 +180,13 @@ export async function run({ name, Game, cleanSettings, minSize }) {
             }
         }
 
-        game.step(Date.now());
+        if (heldStarts.length && !endWordsOn()) {
+            const held = heldStarts;
+            heldStarts = [];
+            for (const h of held) note(h.client, game.handle(h.client, h.d, Date.now()));
+        }
+        // the game waits as it ended while the words are on (a game with a line would start the next one in step())
+        if (!endWordsOn()) game.step(Date.now());
         // visitors' uses the app counted (game.usesBy: { what: total }), sent to the host panel as they grow
         for (const [w, n] of Object.entries(game.usesBy ?? {})) { const add = n - (usesSeen[w] ?? 0); if (add > 0) { stats.use(add, w === '_' ? '' : w); usesSeen[w] = n; } }
         if (game.phase !== endPhase) {

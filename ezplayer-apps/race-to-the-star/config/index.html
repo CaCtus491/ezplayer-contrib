@@ -58,6 +58,11 @@
   <div><label for="wait">Waiting room open for (seconds)</label><input id="wait" type="number" min="5" max="300" step="5" value="30"></div>
   <div><label for="maxPlayers">Most players (1 to 8)</label><input id="maxPlayers" type="number" min="1" max="8" step="1" value="4"></div>
 </div>
+<div class="row">
+  <div><label for="minPlayers">Fewest players to start a race (1 to 8)</label><input id="minPlayers" type="number" min="1" max="8" step="1" value="1"></div>
+  <div><label for="soloWait">Until then, call the race off after (seconds)</label><input id="soloWait" type="number" min="15" max="600" step="15" value="120"></div>
+</div>
+<p class="hint">With 2 or more, the waiting room's time only starts once that many have joined, and nobody can start early before then.</p>
 <div class="checks"><label><input id="early" type="checkbox" checked> The first player can start before the waiting room closes</label></div>
 <div style="display:none"><!-- visitors choose on the phone: every way to play and colour -->
 <label>Ways to play</label>
@@ -183,6 +188,8 @@
     if (typeof s.starIdle === 'boolean') el('starIdle').checked = s.starIdle;
     if (isNum(s.wait)) el('wait').value = s.wait;
     if (isNum(s.maxPlayers)) el('maxPlayers').value = s.maxPlayers;
+    if (isNum(s.minPlayers)) el('minPlayers').value = s.minPlayers;
+    if (isNum(s.soloWait)) el('soloWait').value = s.soloWait;
     if (typeof s.early === 'boolean') el('early').checked = s.early;
     // modes and colors are retired (visitors choose on the phone): their hidden fields keep the defaults
     if (s.levels && typeof s.levels === 'object') for (const k of ['kid', 'adult', 'sport']) if (typeof s.levels[k] === 'number') el('lvl-' + k).value = Math.round(s.levels[k] * 100);
@@ -210,6 +217,8 @@
       starIdle: el('starIdle').checked,
       wait: Math.round(num('wait', 5, 300)),
       maxPlayers: Math.round(num('maxPlayers', 1, 8)),
+      minPlayers: Math.round(num('minPlayers', 1, 8)),
+      soloWait: Math.round(num('soloWait', 15, 600)),
       early: el('early').checked,
       modes: modes.length ? modes : ['tap'],
       colors: [...new Set(colors)],

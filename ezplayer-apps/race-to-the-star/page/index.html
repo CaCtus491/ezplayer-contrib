@@ -278,6 +278,9 @@
       const left = Math.max(0, Math.ceil((status.waitEndsAt - now) / 1000));
       const n = status.players.length;
       el('lobbyText').textContent = `${n} player${n === 1 ? '' : 's'} ready. The race starts in ${left} s.`;
+    } else if (status.phase === 'waiting') {   // fewer than the fewest players: no time yet
+      const more = Math.max(1, (status.minPlayers || 1) - status.players.length);
+      el('lobbyText').textContent = `Waiting for ${more === 1 ? 'another player' : more + ' more players'} to join. Ask a friend to join from their phone!`;
     } else if (status.phase === 'countdown' && status.startsAt) {
       const left = Math.ceil((status.startsAt - now) / 1000);
       el('count').textContent = left > 0 ? String(left) : 'GO!';
@@ -303,7 +306,7 @@
         c.append(dot, `${p.name} · ${MODES[p.mode] || p.mode}`);
         return c;
       }));
-      el('startNow').hidden = !(status.early && ps[0] && ps[0].id === app.clientId);
+      el('startNow').hidden = !(status.early && ps[0] && ps[0].id === app.clientId && ps.length >= (status.minPlayers || 1));
     }
 
     const playing = inRace() && mine;
