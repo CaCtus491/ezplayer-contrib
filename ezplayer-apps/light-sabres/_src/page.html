@@ -1,9 +1,13 @@
-<div class="panel">
+<div class="panel" id="pickPanel">
   <label>1. Pick a light</label>
   <div class="choose" id="heads"></div>
 </div>
-<div class="panel">
-  <label>2. Its colour</label>
+<div class="panel hidden" id="holding">
+  <b id="holdName"></b>
+  <button class="btn ghost" id="letGo" type="button">Let go</button>
+</div>
+<div class="panel" id="colourPanel">
+  <label id="colourLabel">2. Its colour</label>
   <div class="sw" id="colours"></div>
 </div>
 <button class="btn" id="take" type="button" style="max-width:420px">⚔️ Take it!</button>
@@ -18,5 +22,4 @@
     <button class="btn ghost hidden" id="prism" type="button" aria-pressed="false">🔷 Prism</button>
   </div>
   <div class="hidden" id="goboPanel"><label>Pattern</label><div class="seg" id="gobos"></div></div>
-  <button class="btn ghost" id="letGo" type="button">Let go of the light</button>
 </div>
