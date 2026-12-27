@@ -107,7 +107,7 @@
   try { ctl = localStorage.getItem('sabreCtl') || 'pad'; } catch (e) { /* private mode */ }
   const clamp = (v) => Math.max(0, Math.min(1, v));
   const tiltOk = () => typeof window.DeviceOrientationEvent !== 'undefined' && window.isSecureContext !== false;
-  const tilt = { on: false, got: false, x: 0.5, y: 0.5, cx: null, cy: null, raw: [0, 0], range: 25 };
+  const tilt = { on: false, got: false, x: 0.5, y: 0.5, cx: null, cy: null, raw: [0, 0], range: 60 };   // range: degrees from the middle to the edge of the box
   async function tiltAsk() {
     try {
       if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') {
@@ -118,15 +118,23 @@
     if (!tilt.on) { addEventListener('deviceorientation', onTilt); tilt.on = true; }
     return true;
   }
+  /** [left-right, up-down] in degrees, from which way is up for the phone: beta and gamma themselves jump when the phone
+   *  passes upright, which a wide range reaches */
+  function tiltOf(beta, gamma, angle) {
+    const R = Math.PI / 180, b = beta * R, g = gamma * R;
+    const ux = -Math.cos(b) * Math.sin(g), uy = Math.sin(b), uz = Math.cos(b) * Math.cos(g);
+    const [sx, sy] = angle === 90 ? [-uy, ux] : angle === -90 || angle === 270 ? [uy, -ux] : [ux, uy];   // as the screen is turned
+    return [Math.asin(Math.max(-1, Math.min(1, -sx))) / R, Math.atan2(sy, uz) / R];
+  }
   function onTilt(e) {
     if (e.gamma == null || e.beta == null) return;
     const a = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
-    let lr = e.gamma, fb = e.beta;
-    if (a === 90) { lr = e.beta; fb = -e.gamma; } else if (a === -90 || a === 270) { lr = -e.beta; fb = e.gamma; }
-    tilt.raw = [lr, fb]; tilt.got = true;
+    tilt.raw = tiltOf(e.beta, e.gamma, a); tilt.got = true;
+    const [lr, fb] = tilt.raw;
     if (tilt.cx === null) { tilt.cx = lr; tilt.cy = fb; }
     tilt.x = clamp(0.5 + (lr - tilt.cx) / (2 * tilt.range));
-    tilt.y = clamp(0.5 - (fb - tilt.cy) / (2 * tilt.range));   // the top of the phone up: the beam goes up
+    const up = ((fb - tilt.cy + 540) % 360) - 180;   // (the short way round)
+    tilt.y = clamp(0.5 - up / (2 * tilt.range));   // the top of the phone up: the beam goes up
     if (ctl === 'tilt' && mine()) { aim.x = tilt.x; aim.y = tilt.y; sendAim(); }
   }
   /** the way the phone is held now becomes the middle */
