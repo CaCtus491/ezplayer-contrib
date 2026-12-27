@@ -1,0 +1,22 @@
+<div class="panel">
+  <label>1. Pick a light</label>
+  <div class="choose" id="heads"></div>
+</div>
+<div class="panel">
+  <label>2. Its colour</label>
+  <div class="sw" id="colours"></div>
+</div>
+<button class="btn" id="take" type="button" style="max-width:420px">⚔️ Take it!</button>
+<button class="btn ghost hidden" id="leaveLine" type="button" style="max-width:420px">Leave the line</button>
+<div class="panel hidden" id="play">
+  <div class="seg" id="ctl"></div>
+  <div id="padWrap"><canvas id="pad" width="320" height="320" aria-label="Drag your finger to move the beam"></canvas></div>
+  <div class="hint" id="ctlHint"></div>
+  <button class="btn ghost hidden" id="centre" type="button">🎯 Centre here (the way I hold my phone now)</button>
+  <div class="extras">
+    <button class="btn ghost hidden" id="strobe" type="button">⚡ Hold to flash</button>
+    <button class="btn ghost hidden" id="prism" type="button" aria-pressed="false">🔷 Prism</button>
+  </div>
+  <div class="hidden" id="goboPanel"><label>Pattern</label><div class="seg" id="gobos"></div></div>
+  <button class="btn ghost" id="letGo" type="button">Let go of the light</button>
+</div>
