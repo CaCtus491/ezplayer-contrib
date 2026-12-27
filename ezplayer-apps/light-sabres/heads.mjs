@@ -75,6 +75,50 @@ export function overlaps(xml, heads) {
     return { list: out, problems };
 }
 
+/**
+ * How a head's motors point its beam in the room, as the player's preview works it out from the layout: null when it
+ * cannot be told (a motor's travel is missing, the beam cannot go straight up, or the head is not standing upright).
+ * An angle is zero + per * value. The beam's lean from straight up is tilt's (its sign: to which side), towards pan's
+ * bearing (0: to the street, 90: to the right of someone facing the house).
+ */
+export function skyMotors(d, h) {
+    const w = h.worldTransform ?? {}, p = d.panMotor, t = d.tiltMotor;
+    if (!(p?.rangeOfMotion > 0) || !(t?.rangeOfMotion > 0) || Math.abs(w.rotateX ?? 0) > 5 || Math.abs(w.rotateZ ?? 0) > 5) return null;
+    const per = (m) => (m.reverse ? 1 : -1) * m.rangeOfMotion / 65535;
+    const o = { pan: { per: per(p), zero: (p.orientZero || 0) + 90 + (w.rotateY || 0) + (h.beamParams?.dmxBeamOrient || 0) }, tilt: { per: per(t), zero: (t.orientZero || 0) + 90 } };
+    const up = -o.tilt.zero / o.tilt.per;
+    return up > 0 && up < 65535 ? o : null;
+}
+
+const PAN_SPEED = 200, TILT_SPEED = 170, NEAR = 3;   // degrees a second (about: only to choose the shorter way), degrees
+/**
+ * the pan and tilt values that lean the beam `lean` degrees from straight up towards `bearing`, the shortest way from
+ * where the head is (at = { pan, tilt }). Each direction can be reached at several pans (a whole turn apart, or half a
+ * turn with the tilt to the other side): it takes the nearest, with a little preference for the middle of the travel,
+ * so a turn seldom runs out of pan. Circle after circle does run out: then the head goes back a whole turn, which leaves
+ * it the next whole turn (half a turn back would be quicker, but it would be there again after half a circle).
+ */
+export function aimSky(sky, bearing, lean, at) {
+    const angle = (m, v) => m.zero + m.per * v, value = (m, a) => (a - m.zero) / m.per, R = Math.PI / 180;
+    // nearly straight up the bearing means nothing: the pan stays, so the head does not spin on the spot
+    if (lean < NEAR) return { pan: at.pan, tilt: value(sky.tilt, lean * Math.cos((bearing - angle(sky.pan, at.pan)) * R)) };
+    let best = null, cost = Infinity, out = null, far = Infinity;
+    const mid = 32767.5, quarter = 90 / Math.abs(sky.pan.per), back = mid + (at.pan > mid ? -quarter : quarter);
+    const turn = 360 / Math.abs(sky.pan.per);
+    for (const side of [1, -1]) {
+        const tilt = value(sky.tilt, lean * side);
+        if (tilt < 0 || tilt > 65535) continue;
+        const first = value(sky.pan, bearing + (side < 0 ? 180 : 0));
+        for (let pan = first - Math.floor(first / turn) * turn; pan <= 65535; pan += turn) {
+            const c = Math.max(Math.abs((pan - at.pan) * sky.pan.per) / PAN_SPEED, Math.abs((tilt - at.tilt) * sky.tilt.per) / TILT_SPEED) + 0.25 * Math.abs(pan / mid - 1);
+            if (c < cost) { cost = c; best = { pan, tilt }; }
+            if (Math.abs(pan - back) < far) { far = Math.abs(pan - back); out = { pan, tilt }; }
+        }
+    }
+    if (best && Math.abs(best.pan - at.pan) > quarter * 1.1) return out;   // nothing near: the end of the pan's travel
+    return best ?? { pan: at.pan, tilt: value(sky.tilt, 0) };   // (out of reach: straight up)
+}
+
 /** the moving heads of the show, from the player: [{ name, n, pan, tilt, wheel, dimmer, shutter, names }] */
 export async function readHeads(base, xml = '') {
     const r = await fetch(`${base}/api/ezp/moving-heads`, { signal: within(10000) });
@@ -87,7 +131,7 @@ export async function readHeads(base, xml = '') {
         const nn = names.get(h.name) ?? [];
         const find = (re) => { const i = nn.findIndex((x) => re.test(x)); return i >= 0 ? i + 1 : 0; };
         return {
-            name: h.name, n: h.numChannels ?? d.numChannels ?? 0,
+            name: h.name, n: h.numChannels ?? d.numChannels ?? 0, sky: skyMotors(d, h),
             pan: { c: d.panMotor?.channelCoarse || 0, f: d.panMotor?.channelFine || 0, rom: d.panMotor?.rangeOfMotion || 540 },
             tilt: { c: d.tiltMotor?.channelCoarse || 0, f: d.tiltMotor?.channelFine || 0, rom: d.tiltMotor?.rangeOfMotion || 270 },
             wheel, rgb, dimmer: d.dimmer?.channel || 0, shutter: d.shutter?.channel ? { ch: d.shutter.channel } : null,

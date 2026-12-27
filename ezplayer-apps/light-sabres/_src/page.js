@@ -48,13 +48,37 @@
     const deg = Math.atan2(n, dot(h.d, c.d)) * 180 / Math.PI;
     return [deg * x / n, deg * y / n];
   }
+  /** a pose that points at the lights -> which way is right, level (for the sky seen from above). With the blade nearly
+   *  straight up it points nowhere: the phone's own right, its screen towards the visitor */
+  function facingOf(h) {
+    const [x, y] = Math.abs(h.d[2]) < 0.9 ? [h.d[1], -h.d[0]] : h.side, n = Math.hypot(x, y) || 1;
+    return [x / n, y / n];
+  }
+  /** [right, away]: degrees the blade leans from straight up, seen from above */
+  function leanOf(f, h) {
+    const x = h.d[0] * f[0] + h.d[1] * f[1], y = h.d[1] * f[0] - h.d[0] * f[1], n = Math.hypot(x, y);
+    if (n < 1e-9) return h.d[2] > 0 ? [0, 0] : [0, 180];
+    const deg = Math.atan2(n, h.d[2]) * 180 / Math.PI;
+    return [deg * x / n, deg * y / n];
+  }
+  /** the same for a phone that does not say which way it is turned: its screen towards the visitor */
+  function leanFlat(beta, gamma) {
+    const R = Math.PI / 180, b = beta * R, g = gamma * R;
+    return leanOf([1, 0], { d: [Math.cos(b) * Math.sin(g), Math.cos(b) * Math.cos(g), Math.sin(b)] });
+  }
+  /** a point of the round pad, never outside it */
+  const inRound = (x, y) => { const r = Math.max(1, Math.hypot(x, y)); return [0.5 + x / r / 2, 0.5 - y / r / 2]; };
   function onTilt(e) {
     if (e.gamma == null || e.beta == null) return;
     const a = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
     const first = !tilt.got;
-    tilt.held = e.alpha == null ? { flat: tiltOf(e.beta, e.gamma, a) } : hiltOf(e.alpha, e.beta, e.gamma);
+    tilt.held = e.alpha == null ? { flat: tiltOf(e.beta, e.gamma, a), lean: leanFlat(e.beta, e.gamma) } : hiltOf(e.alpha, e.beta, e.gamma);
     tilt.got = true;
     if (!tilt.centre || !tilt.centre.flat !== !tilt.held.flat) tiltHold();
+    if (status.sky) {   // the beam leans as the phone does, degree for degree
+      const [x, y] = tilt.held.lean || leanOf(tilt.centre.facing, tilt.held);
+      [tilt.x, tilt.y] = inRound(x / status.sky, y / status.sky);
+    } else {
     let lr, up;
     if (tilt.held.flat) {
       lr = tilt.held.flat[0] - tilt.centre.flat[0];
@@ -62,12 +86,16 @@
     } else [lr, up] = swingOf(tilt.centre, tilt.held);
     tilt.x = clamp(0.5 + lr / (2 * tilt.range));
     tilt.y = clamp(0.5 - up / (2 * tilt.range));   // the blade up: the beam goes up
+    }
     if (ctl === 'tilt' && mine()) { aim.x = tilt.x; aim.y = tilt.y; sendAim(); }
     if (first) render();   // (the hint)
   }
-  const tiltHold = () => { tilt.centre = tilt.held.flat ? tilt.held : centreOf(tilt.held); };
-  /** the way the phone is held now becomes the middle */
-  function tiltCentre() { if (tilt.got) tiltHold(); tilt.x = tilt.y = 0.5; aim.x = aim.y = 0.5; sendAim(); }
+  const tiltHold = () => { tilt.centre = tilt.held.flat ? tilt.held : { ...centreOf(tilt.held), facing: facingOf(tilt.held) }; };
+  /** the way the phone is held now becomes the middle (or, for the sky from above, points at the lights) */
+  function tiltCentre() {
+    if (status.sky && tilt.got) { tiltHold(); return; }   // the next move of the phone steers
+    if (tilt.got) tiltHold(); tilt.x = tilt.y = 0.5; aim.x = aim.y = 0.5; sendAim();
+  }
 
   // ---- the game
   let pick = '', colour = 0, prism = false, gobo = 0, wasMine = false;
@@ -96,6 +124,7 @@
     if (ctl !== 'pad' || !mine()) return;
     const r = pad.getBoundingClientRect();
     aim.x = clamp((e.clientX - r.left) / r.width); aim.y = clamp((e.clientY - r.top) / r.height);
+    if (status.sky) [aim.x, aim.y] = inRound(aim.x * 2 - 1, 1 - aim.y * 2);
     padDraw(); sendAim();
   }
   pad.addEventListener('pointerdown', (e) => { pad.setPointerCapture(e.pointerId); padAt(e); e.preventDefault(); });
@@ -106,6 +135,7 @@
     g.fillStyle = '#05040a'; g.fillRect(0, 0, W, H);
     g.strokeStyle = '#2a2140'; g.lineWidth = 1;
     for (let i = 1; i < 4; i++) { g.beginPath(); g.moveTo(i * W / 4, 0); g.lineTo(i * W / 4, H); g.moveTo(0, i * H / 4); g.lineTo(W, i * H / 4); g.stroke(); }
+    if (status.sky) { g.strokeStyle = '#6a5a9a'; for (const q of [1, 0.5]) { g.beginPath(); g.arc(W / 2, H / 2, q * (W / 2 - 1), 0, 6.3); g.stroke(); } }
     if (!h) return;
     const x = aim.x * W, y = aim.y * H, gr = g.createRadialGradient(x, y, 0, x, y, 46);
     gr.addColorStop(0, c); gr.addColorStop(0.25, c + 'aa'); gr.addColorStop(1, c + '00');
@@ -144,7 +174,9 @@
     el('ctl').classList.toggle('hidden', list.length < 2);
     seg(el('ctl'), list.map((k) => [k, CTL_NAMES[k]]), ctl, (v) => { ctl = v; try { localStorage.setItem('sabreCtl', v); } catch (e) {} if (v === 'tilt') { tiltAsk().then(() => tiltCentre()); } });
     el('centre').classList.toggle('hidden', ctl !== 'tilt');
-    el('ctlHint').textContent = ctl === 'tilt' ? (tilt.got ? 'Hold your phone like a sabre hilt, screen facing you. Point it at the middle, tap Centre, then swing!' : 'Tilt: move your phone a little so it can feel the swing…') : 'Drag your finger on the square: the beam follows it.';
+    el('centre').textContent = s.sky ? '🎯 I am pointing at the lights' : '🎯 Centre my sabre';
+    pad.classList.toggle('round', !!s.sky);
+    el('ctlHint').textContent = ctl === 'tilt' ? (tilt.got ? s.sky ? 'Hold your phone like a sabre hilt, screen facing you. Point it at the lights and tap the button. Then the beam leans the way your phone does: straight up is straight up!' : 'Hold your phone like a sabre hilt, screen facing you. Point it at the middle, tap Centre, then swing!' : 'Tilt: move your phone a little so it can feel the swing…') : s.sky ? 'The sky from above: the middle is straight up, the top is away from you. Drag your finger and the beam leans that way.' : 'Drag your finger on the square: the beam follows it.';
     el('strobe').classList.toggle('hidden', !s.strobe);
     el('prism').classList.toggle('hidden', !s.prism); el('prism').setAttribute('aria-pressed', String(prism));
     const gl = s.gobos || [];

@@ -46,6 +46,11 @@ one would win.
 - **Lights visitors can take**: one a line, `name | moving head`; empty: every moving head, named Beam 1, Beam 2...
 - **Turns**: seconds of a turn (60), a turn ends when the light stands still (20 s), each phone waits before taking
   a light again (10 s), most waiting for one light (5; 0: no line).
+- **How visitors steer**: inside the box (above), or **the sky seen from above**: the middle of the round pad is
+  straight up, the top leans the beam away from someone in front of the show, and it leans up to the degrees set (45), the
+  same in every direction; a phone held as a hilt leans the beam degree for degree. The directions come from the layout
+  (**Turn the directions** corrects them) and the boxes are not used. The head takes the shortest way and can circle, but
+  its pan has an end: circle after circle, it swings round once when it gets there.
 - **The beam**: brightness (the dimmer channel), how quickly it follows the phone, the **shutter value for a steady
   beam** (255; if the beam flashes, the value is in the fixture's strobe range), **channels held at a value**
   while a visitor has a light (`5=0, 13=128`: the speed at its fastest, the focus; every other channel the app does not
@@ -65,6 +70,8 @@ and `notes` (a note for a phone: the turn ended, the host took the light).
 
 ## Changes
 
+- **Version 8:** a second way to steer, the sky seen from above. In a box that crosses straight up, left and right turned
+  the head on the spot in the middle and were swapped between the top and the bottom.
 - **Version 7:** the phone is the hilt: the beam goes the way its top edge is swung, left and right too (it was the
   phone's roll), and twisting it in the hand does nothing. **Centre my sabre** is above the pad.
 - **Version 6:** tilting the phone 60° (not 25°) from the middle reaches the edge of the box, and the beam no longer

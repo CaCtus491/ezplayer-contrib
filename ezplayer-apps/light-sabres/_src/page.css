@@ -14,3 +14,4 @@
   #strobe:active, #strobe.on { background: #fff; color: #000; }
   #prism[aria-pressed="true"] { border-color: var(--accent); background: #3a2f12; }
   .hint { color: var(--dim); font-size: 13px; text-align: center; }
+  #pad.round { border-radius: 50%; }
