@@ -5,18 +5,19 @@
  * Light sabres: each visitor takes one of the show's moving heads (one nobody else holds), picks a colour and steers
  * its beam with their phone, tilting it or with a finger on a pad, for a turn of a few seconds; others wait in line for
  * a head. A head only moves inside the box the host set for it with the settings page's aim tool (so no beam reaches
- * the neighbours' windows); a head without a box is not offered. Strobe, gobo and prism can be switched on for visitors.
+ * the neighbours' windows); a head without a box is not offered. Or (mode 'sky') the pad is the sky seen from above:
+ * straight up in the middle, leaning as far as the host allows, the same in every direction. Strobe, gobo and prism can be switched on for visitors.
  * Between turns the heads go back to the show. heads.mjs has how a head is written; multi.mjs talks to the player.
  */
 
 import { num } from './multi-helpers.mjs';
 import { showXml } from './models.mjs';
-import { readHeads, overlaps, channelsOf, rgbaOf, fixedOf, gobosOf, colourName } from './heads.mjs';
+import { readHeads, overlaps, channelsOf, rgbaOf, fixedOf, gobosOf, colourName, aimSky } from './heads.mjs';
 
 const DEFAULTS = {
     heads: '', turnSecs: 60, idleSecs: 20, waitSecs: 10, queueMax: 5, dim: 100, follow: 6, shutterOpen: 255,
     strobeOn: false, strobeVal: 200, goboOn: false, gobos: 'Open = 0', prismOn: false, prismVal: 128, fixed: '', showChannels: 'Lamp',
-    limits: {},
+    mode: 'box', maxLean: 45, turnBy: 0, limits: {},
 };
 const AIM_MS = 3000;   // the aim tool: the head goes back when the settings page has said nothing for this long
 const FADE_MS = 500;
@@ -37,9 +38,10 @@ export function cleanLimits(raw) {
 export function cleanSettings(raw) {
     const s = { ...DEFAULTS, limits: {} };
     if (!raw || typeof raw !== 'object') return s;
-    for (const [k, lo, hi] of [['turnSecs', 10, 600], ['idleSecs', 5, 120], ['waitSecs', 0, 600], ['queueMax', 0, 20], ['dim', 10, 100], ['follow', 1, 20], ['shutterOpen', 0, 255], ['strobeVal', 0, 255], ['prismVal', 0, 255]]) s[k] = Math.round(num(raw[k], lo, hi, s[k]));
+    for (const [k, lo, hi] of [['turnSecs', 10, 600], ['idleSecs', 5, 120], ['waitSecs', 0, 600], ['queueMax', 0, 20], ['dim', 10, 100], ['follow', 1, 20], ['shutterOpen', 0, 255], ['strobeVal', 0, 255], ['prismVal', 0, 255], ['maxLean', 5, 80], ['turnBy', -180, 180]]) s[k] = Math.round(num(raw[k], lo, hi, s[k]));
     for (const k of ['heads', 'gobos', 'fixed', 'showChannels']) if (typeof raw[k] === 'string') s[k] = raw[k].slice(0, 3000);
     for (const k of ['strobeOn', 'goboOn', 'prismOn']) if (typeof raw[k] === 'boolean') s[k] = raw[k];
+    if (raw.mode === 'sky') s.mode = 'sky';
     s.limits = cleanLimits(raw.limits);
     return s;
 }
@@ -84,6 +86,7 @@ export class App {
         for (const k of [...this.turns.keys()]) if (!names.has(k)) this.turns.delete(k);
         for (const h of this.heads) if (!this.queues.has(h.name)) this.queues.set(h.name, []);
         this.ready = this.heads.length > 0;
+        if (this.s.mode === 'sky') for (const h of this.heads) if (!h.sky) this.problems.push(`${h.name}: the layout does not say how it points, so it cannot be steered as the sky from above`);
         this.notReady = all.length ? 'None of the moving heads named in the settings is in the show.' : 'The show has no moving heads.';
     }
 
@@ -94,7 +97,8 @@ export class App {
     head(name) { return this.heads.find((h) => h.name === name); }
     box(h) { return this.s.limits[h.name] ?? null; }
     aiming(h) { return !!this.aim && this.aim.heads.includes(h.name); }
-    playable(h) { return !!this.box(h) && !this.aiming(h); }
+    set(h) { return this.s.mode === 'sky' ? !!h.sky : !!this.box(h); }   // it is known where it may point
+    playable(h) { return this.set(h) && !this.aiming(h); }
     colourOf(h, k) {   // the visitor's colour: an index into the head's wheel (or the RGB colours)
         const cs = this.coloursOf(h);
         return cs[Number.isInteger(k) && k >= 0 && k < cs.length ? k : 0];
@@ -151,7 +155,8 @@ export class App {
 
     start(h, client, colour, now) {
         const b = this.box(h);
-        if (!this.pos.has(h.name)) this.pos.set(h.name, { pan: lerp(b.left, b.right, 0.5), tilt: lerp(b.top, b.bottom, 0.5) });
+        if (this.s.mode === 'sky') { if (!this.pos.has(h.name)) this.pos.set(h.name, { pan: 32768, tilt: -h.sky.tilt.zero / h.sky.tilt.per }); }
+        else if (!this.pos.has(h.name)) this.pos.set(h.name, { pan: lerp(b.left, b.right, 0.5), tilt: lerp(b.top, b.bottom, 0.5) });
         this.turns.set(h.name, { head: h.name, client, colour, t0: now, until: now + this.s.turnSecs * 1000, last: now, x: 0.5, y: 0.5, strobe: false, prism: false, gobo: gobosOf(this.s.gobos)[0]?.[1] ?? 0, end: 0 });
         this.usesBy.sabre = (this.usesBy.sabre ?? 0) + 1;
     }
@@ -217,13 +222,24 @@ export class App {
                 o = { pan: this.aim.pan, tilt: this.aim.tilt, colour: this.colourOf(h, this.aim.c), dim: 0.6, fixed, test: this.aim.test };
             } else {
                 const t = this.turns.get(h.name), b = this.box(h);
-                if (!t || !b) continue;
-                const goal = { pan: lerp(b.left, b.right, t.x), tilt: lerp(b.top, b.bottom, t.y) };
-                const p = this.pos.get(h.name) ?? goal, k = 1 - Math.exp(-s.follow * dt);   // follows the phone smoothly
-                p.pan += (goal.pan - p.pan) * k; p.tilt += (goal.tilt - p.tilt) * k;
-                // never outside the box, whatever happened before (a box made smaller while a turn goes on)
-                p.pan = Math.min(Math.max(p.pan, Math.min(b.left, b.right)), Math.max(b.left, b.right));
-                p.tilt = Math.min(Math.max(p.tilt, Math.min(b.top, b.bottom)), Math.max(b.top, b.bottom));
+                if (!t || !this.set(h)) continue;
+                const k = 1 - Math.exp(-s.follow * dt);   // follows the phone smoothly
+                let p = this.pos.get(h.name);
+                if (s.mode === 'sky') {   // the pad from above: right is right, the top is away from the street
+                    let x = t.x * 2 - 1, y = 1 - t.y * 2;
+                    const far = Math.max(1, Math.hypot(x, y));   // never further than the most lean
+                    x /= far; y /= far;
+                    p = { x: 0, y: 0, ...p };
+                    p.x += (x - p.x) * k; p.y += (y - p.y) * k;   // the beam moves straight to its goal, not the motors
+                    Object.assign(p, aimSky(h.sky, Math.atan2(p.x, -p.y) * 180 / Math.PI - s.turnBy, Math.hypot(p.x, p.y) * s.maxLean, p));
+                } else {
+                    const goal = { pan: lerp(b.left, b.right, t.x), tilt: lerp(b.top, b.bottom, t.y) };
+                    p ??= goal;
+                    p.pan += (goal.pan - p.pan) * k; p.tilt += (goal.tilt - p.tilt) * k;
+                    // never outside the box, whatever happened before (a box made smaller while a turn goes on)
+                    p.pan = Math.min(Math.max(p.pan, Math.min(b.left, b.right)), Math.max(b.left, b.right));
+                    p.tilt = Math.min(Math.max(p.tilt, Math.min(b.top, b.bottom)), Math.max(b.top, b.bottom));
+                }
                 this.pos.set(h.name, p);
                 const fade = t.end ? Math.max(0, 1 - (now - t.end) / FADE_MS) : Math.min(1, (now - t.t0) / FADE_MS);
                 o = { pan: p.pan, tilt: p.tilt, colour: t.colour, dim: (s.dim / 100) * fade, strobe: t.strobe, gobo: t.gobo, prism: t.prism, fixed };
@@ -242,7 +258,7 @@ export class App {
 
     message() {
         const on = [...this.turns.values()].filter((t) => !t.end).length;
-        if (!this.heads.some((h) => this.box(h))) return 'The lights are not set up yet: the host sets where each one may point.';
+        if (!this.heads.some((h) => this.set(h))) return 'The lights are not set up yet: the host sets where each one may point.';
         return on ? `${on} light${on > 1 ? 's' : ''} in the sky. Take one!` : 'Take a light and draw in the sky!';
     }
 
@@ -257,7 +273,7 @@ export class App {
                     queue: (this.queues.get(h.name) ?? []).map((x) => x.client),
                     colours: this.coloursOf(h).map((c) => [c.hex, colourName(c.hex)]) };
             }),
-            turnSecs: s.turnSecs, idleSecs: s.idleSecs,
+            turnSecs: s.turnSecs, idleSecs: s.idleSecs, sky: s.mode === 'sky' ? s.maxLean : 0,   // the most lean, in degrees (0: the pad is the head's box)
             aiming: this.aim ? { head: this.aim.head, heads: this.aim.heads, pan: this.aim.pan, tilt: this.aim.tilt } : null,   // the settings page's aim tool sees the head follow
             strobe: s.strobeOn, prism: s.prismOn, gobos: s.goboOn ? gobosOf(s.gobos).map(([n]) => n) : [],
             notes,

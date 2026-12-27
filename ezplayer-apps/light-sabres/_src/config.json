@@ -2,7 +2,7 @@
  "icon": "⚔️",
  "min": [1, 1],
  "target": "none",
- "intro": "Each visitor takes one of the show's moving heads, picks a colour and steers its beam across the sky with their phone (tilting it or with a finger on a pad) for a turn; others wait in line. A beam only moves inside the box you set for its head with the 🎯 aim tool below, so it never reaches the neighbours' windows; a head without a box is not offered. Between turns the heads go back to the show.",
+ "intro": "Each visitor takes one of the show's moving heads, picks a colour and steers its beam across the sky with their phone (tilting it or with a finger on a pad) for a turn; others wait in line. A beam only moves inside the box you set for its head with the 🎯 aim tool below, so it never reaches the neighbours' windows; a head without a box is not offered (or choose \"The sky seen from above\" below, with no boxes: straight up in the middle, and the most a beam may lean). Between turns the heads go back to the show.",
  "afterBuild": "light-sabres/_src/aim.mjs",
  "fields": [
   {"section": "The lights"},
@@ -14,6 +14,9 @@
   {"id": "waitSecs", "type": "number", "label": "Each phone waits before taking a light again (seconds)", "min": 0, "max": 600, "default": 10},
   {"id": "queueMax", "type": "number", "label": "Most waiting in line for one light (0: no line)", "min": 0, "max": 20, "default": 5, "end": true},
   {"section": "The beam"},
+  {"id": "mode", "type": "select", "label": "How visitors steer", "default": "box", "options": [["box", "Inside the box set with the aim tool (left and right turn the head, up and down tilt it)"], ["sky", "The sky seen from above (the middle is straight up, the beam leans the way they point)"]]},
+  {"id": "maxLean", "type": "number", "label": "The furthest a beam leans from straight up, in every direction (degrees)", "min": 5, "max": 80, "default": 45, "when": {"mode": "sky"}, "hint": "The boxes of the aim tool are not used: check that no beam reaches a window at this lean, whichever way it points."},
+  {"id": "turnBy", "type": "number", "label": "Turn the directions (degrees clockwise, seen from above)", "min": -180, "max": 180, "default": 0, "when": {"mode": "sky"}, "hint": "The directions come from the layout: the top of the pad leans the beam away from someone who stands in front of the show. If the real heads point another way, turn them here."},
   {"id": "dim", "type": "number", "label": "Brightness of a visitor's beam (%, the dimmer channel)", "min": 10, "max": 100, "default": 100},
   {"id": "follow", "type": "number", "label": "How quickly the beam follows the phone (1 slow and smooth, 20 at once)", "min": 1, "max": 20, "default": 6, "end": true},
   {"id": "shutterOpen", "type": "number", "label": "Shutter channel value for a steady beam", "min": 0, "max": 255, "default": 255, "end": true, "hint": "If a visitor's beam flashes instead of staying on, this value is in the fixture's strobe range: try others with the aim tool (\"Try a channel\"). 255 is open on most heads."},
@@ -27,4 +30,4 @@
   {"id": "prismOn", "type": "check", "text": "🔷 Prism: visitors switch the prism on and off", "default": false},
   {"id": "prismVal", "type": "number", "label": "Prism channel value for \"on\"", "min": 0, "max": 255, "default": 128, "when": {"prismOn": true}}
  ],
- "basic": ["heads", "picker", "turnSecs", "idleSecs", "queueMax", "strobeOn", "strobeVal", "goboOn", "gobos", "prismOn", "prismVal"]}
+ "basic": ["heads", "picker", "turnSecs", "idleSecs", "queueMax", "mode", "maxLean", "turnBy", "strobeOn", "strobeVal", "goboOn", "gobos", "prismOn", "prismVal"]}

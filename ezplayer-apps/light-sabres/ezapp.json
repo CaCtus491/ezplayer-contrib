@@ -1,7 +1,7 @@
 {
     "id": "light-sabres",
     "name": "Light sabres",
-    "version": "7",
+    "version": "8",
     "description": "Each visitor takes one of the show's moving heads, picks a colour and steers its beam across the sky with their phone (tilting it or with a finger), for a turn; the beams stay inside the limits the host set",
     "icon": "⚔️",
     "runtime": "node",
