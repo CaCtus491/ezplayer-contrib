@@ -1,0 +1,13 @@
+{
+    "id": "sing-along",
+    "name": "Sing-Along Lyrics",
+    "version": "1",
+    "description": "While the show plays a song, the visitors' phones show its lyrics in time, karaoke style (from the xLights sequence's lyric track or lyrics the host pastes), and a matrix of the show can show the word or the line being sung",
+    "icon": "🎤",
+    "runtime": "node",
+    "start": ["main.mjs"],
+    "page": "page/",
+    "config": "config/",
+    "platforms": ["win32", "darwin", "linux"],
+    "events": { "perMinute": 600, "perClientPerSecond": 1 }
+}

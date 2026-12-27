@@ -1,0 +1,11 @@
+  .flap { width: 100%; min-height: 46vh; border: 0; border-radius: 26px; background: linear-gradient(var(--fl-from, #7a4a22), var(--fl-to, #5a3416)); color: #fff; font: 900 40px/1.1 system-ui, sans-serif; cursor: pointer; touch-action: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; box-shadow: inset 0 -6px 0 rgba(0,0,0,.3); }
+  .flap small { font-size: 16px; font-weight: 700; color: var(--fl-hint, #ffd9b0); }
+  .flap .nose { width: 46px; height: 46px; border-radius: 50%; background: var(--fl-nose, #ff2a2a); box-shadow: 0 0 22px var(--fl-nose, #ff2a2a); }
+  .flap.on { background: linear-gradient(var(--fl-onFrom, #9a6230), var(--fl-onTo, #7a4a22)); transform: scale(.985); }
+  .flap.on .nose { box-shadow: 0 0 40px var(--fl-nose, #ff6a6a); }
+  .score { display: flex; justify-content: space-around; font-weight: 700; color: var(--dim); }
+  .score b { color: var(--text); font-size: 22px; }
+  #lives { text-align: center; font-size: 22px; min-height: 26px; letter-spacing: 4px; }
+  .flap.still { cursor: default; }
+  #bodyWay { margin-top: 6px; }
+  .hint { color: var(--dim); font-size: 14px; line-height: 1.35; }

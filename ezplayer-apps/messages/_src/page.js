@@ -54,6 +54,7 @@
     if (!sl.some(([k]) => k === style)) style = sl[0][0];
     chips(el('fonts'), fl, font, '', (k) => { font = k; try { localStorage.setItem('msgFont', k); } catch (e) {} });
     chips(el('styles'), sl, style, 'st-', (k) => { style = k; try { localStorage.setItem('msgStyle', k); } catch (e) {} });
+    for (const [k, l] of [['fonts', fl], ['styles', sl]]) { el(k).classList.toggle('hidden', l.length < 2); el(k + 'Label').classList.toggle('hidden', l.length < 2); }   // one choice: nothing to pick
     el('fxs').replaceChildren(...(s.fx || []).map(([k, n]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.setAttribute('aria-pressed', String(k === fx)); b.addEventListener('click', () => { fx = k; render(); }); return b; }));
     swatches(el('pens'), pen, (v) => { pen = v; }, 0);
     const gl = s.gifs || [];
@@ -79,6 +80,7 @@
     for (const p of ps) { const i = (p.queue || []).findIndex((q) => app && q.id === app.clientId); if (i >= 0 && (!mine || i < mine.i)) mine = { i, p }; }
     if (mineNow) t = '✨ Yours is on ' + (many ? mineNow.emoji + ' ' + mineNow.name : 'the lights') + ' now!';
     else if (mine) t = (mine.i === 0 ? 'Yours is next' : 'Yours is number ' + (mine.i + 1) + ' in line') + (many ? ' on ' + mine.p.emoji + ' ' + mine.p.name : '') + '!';
+    else if (app && (s.checking || []).includes(app.clientId)) t = '🔎 Checking your message…';
     if (!many && pl && pl.kind === 'house') t += (t ? ' · ' : '') + '🏠 Showing along the house';
     say(t);
   };

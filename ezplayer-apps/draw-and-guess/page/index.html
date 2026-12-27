@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0d0a16">
+<title>Draw &amp; Guess</title>
+<style>
+  :root { color-scheme: dark; --bg: #0d0a16; --panel: #1a1428; --raise: #261d3a; --line: #3a2d52; --text: #fff; --dim: #bfb3d4; --accent: #ffc83c; --c1: #ff2a2a; --c2: #2a7bff; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); font: 16px/1.4 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  body { display: flex; flex-direction: column; align-items: center; padding: 12px 14px 24px; gap: 12px; min-height: 100dvh; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+  h1 { margin: 4px 0 0; font-size: 24px; text-align: center; }
+  .panel { width: 100%; max-width: 420px; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  label { color: var(--dim); font-size: 14px; }
+  input[type=text] { width: 100%; font: inherit; font-size: 18px; color: var(--text); background: var(--raise); border: 1px solid var(--line); border-radius: 12px; padding: 12px; user-select: text; -webkit-user-select: text; }
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+  .seg button, .grid button { min-height: 48px; border-radius: 12px; border: 2px solid var(--line); background: var(--raise); color: var(--text); font: 700 15px/1.2 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; cursor: pointer; }
+  .seg button[aria-pressed="true"] { border-color: var(--accent); background: #3a2f12; }
+  .btn { min-height: 54px; border-radius: 14px; border: 0; background: var(--accent); color: #1a1200; font: 800 18px/1 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; cursor: pointer; width: 100%; }
+  .btn.ghost { background: var(--raise); color: var(--text); border: 1px solid var(--line); min-height: 44px; font-size: 15px; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  #msg { text-align: center; font-weight: 700; font-size: 18px; min-height: 26px; max-width: 420px; }
+  #note { text-align: center; color: #ff9a9a; min-height: 20px; font-size: 15px; max-width: 420px; }
+  #timer { text-align: center; color: var(--dim); font-size: 14px; min-height: 18px; }
+  .panel, #msg, #note, button { overflow-wrap: anywhere; }   /* a long word (a name, a note) wraps instead of widening the page */
+  .players { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; }
+  .players span { flex: 1; text-align: center; padding: 6px; border-radius: 10px; border: 2px solid transparent; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .players span.turn { border-color: var(--accent); }
+  .big { text-align: center; font: 900 34px/1.1 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  .hidden { display: none !important; }
+  [hidden] { display: none !important; }
+  .hint { color: var(--dim); font-size: 14px; margin: 0; text-align: center; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+  .chips span { padding: 5px 9px; border-radius: 10px; background: var(--raise); border: 2px solid transparent; font-weight: 800; font-size: 14px; white-space: nowrap; }
+  .chips span.turn { border-color: #fff; }
+  .chips span.me { text-decoration: underline; }
+  .chips span.away { opacity: .5; }
+  .top { display: flex; justify-content: space-between; gap: 8px; align-items: center; color: var(--dim); font-size: 14px; }
+  .top b { color: var(--text); font-size: 22px; font-variant-numeric: tabular-nums; }
+  .top b.low { color: #ff6a5a; }
+  #word { text-align: center; font: 900 26px/1.25 system-ui, sans-serif; overflow-wrap: anywhere; }
+  #word i { display: inline-block; min-width: 17px; margin: 0 2px; border-bottom: 3px solid var(--dim); font-style: normal; text-transform: uppercase; }
+  #word i.gap { border: 0; min-width: 10px; }
+  #boardBox { display: flex; justify-content: center; }
+  #board { display: block; max-width: 100%; max-height: 54vh; background: #000; border: 2px solid var(--line); border-radius: 8px; }
+  #board.mine { touch-action: none; cursor: crosshair; border-color: var(--accent); }
+  #choices { display: flex; flex-direction: column; gap: 8px; }
+  #choices button { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 16px; text-align: left; }
+  #choices small { font-size: 13px; font-weight: 700; white-space: nowrap; opacity: .75; }
+  .tools { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+  .tools button { width: 42px; height: 42px; border-radius: 12px; border: 3px solid var(--line); background: var(--raise); color: var(--text); font-size: 20px; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .tools button[aria-pressed="true"] { border-color: #fff; box-shadow: 0 0 0 2px var(--accent); }
+  .tools button i { display: block; border-radius: 50%; background: #fff; }
+  #guessRow { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+  #guessRow .btn { width: auto; padding: 0 20px; min-height: 48px; }
+  #mineNote { text-align: center; font-weight: 800; min-height: 24px; color: var(--accent); }
+  #log { display: flex; flex-direction: column; gap: 3px; font-size: 15px; }
+  #log div.ok { color: #5fe08a; font-weight: 800; }
+  .rank { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 5px; }
+  .rank li { display: flex; justify-content: space-between; gap: 10px; background: var(--raise); border-radius: 10px; padding: 7px 12px; font-weight: 700; }
+  .shake { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--dim); font-size: 15px; }
+  .shake input { width: 22px; height: 22px; }
+
+</style>
+</head>
+<body>
+<h1>✏️ Draw &amp; Guess</h1>
+<div class="panel" id="namePanel">
+  <label for="name">Your name</label>
+  <input type="text" id="name" maxlength="16" placeholder="Your name" autocomplete="off">
+</div>
+<div class="panel" id="setup" hidden>
+  <p class="hint" id="howto"></p>
+  <button class="btn" id="go" type="button" disabled hidden>✏️ New game</button>
+  <button class="btn" id="join" type="button" hidden>🙋 Join the game</button>
+</div>
+<div class="panel" id="lobby" hidden>
+  <div class="chips" id="lobbyList"></div>
+  <button class="btn" id="start" type="button" hidden>▶️ Start now</button>
+</div>
+<div class="panel" id="choose" hidden>
+  <label>Pick a word to draw (only you see it)</label>
+  <div id="choices"></div>
+</div>
+<div class="panel" id="table" hidden>
+  <div class="top"><span id="round"></span><b id="secs"></b><span id="lvl"></span></div>
+  <div id="word"></div>
+  <div id="boardBox" hidden><canvas id="board" width="640" height="320" aria-label="The drawing"></canvas></div>
+  <div id="tools" hidden>
+    <div class="tools" id="colours"></div>
+    <div class="tools" id="brushes" style="margin-top:8px"></div>
+    <label class="shake" id="shakeRow" style="margin-top:8px" hidden><input type="checkbox" id="shake"> 📱 Shake the phone to clear (↩️ brings it back)</label>
+  </div>
+  <form id="guessRow" hidden>
+    <input type="text" id="guess" maxlength="30" placeholder="What is it?" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" aria-label="Your guess">
+    <button class="btn" id="tryIt" type="submit">Guess</button>
+  </form>
+  <div id="mineNote" role="status"></div>
+  <div id="log"></div>
+  <div class="chips" id="chips"></div>
+  <button class="btn ghost" id="report" type="button" hidden>🚩 Report this drawing</button>
+</div>
+<div class="panel" id="result" hidden>
+  <label>The result</label>
+  <ol class="rank" id="ranking"></ol>
+</div>
+<div class="panel" id="bestBox" hidden>
+  <label>🏆 Best of the day</label>
+  <ol class="rank" id="best"></ol>
+</div>
+<button class="btn ghost" id="quit" type="button" style="max-width:420px" hidden>🚪 Leave the game</button>
+
+<div id="timer"></div>
+<div id="msg">Connecting...</div>
+<div id="note"></div>
+<script>
+  const el = (id) => document.getElementById(id);
+  let app = null, status = { phase: 'idle', players: [] }, skew = 0, lastNoteText = '', lastNoteAt = 0;
+  try { el('name').value = localStorage.getItem('spName') || ''; } catch (e) {}
+  el('name').addEventListener('input', () => { try { localStorage.setItem('spName', el('name').value); } catch (e) {} });
+  const myName = () => el('name').value.trim();
+  const me = () => (app && (status.players || []).find((p) => p.id === app.clientId)) || null;
+  const meIndex = () => (app ? (status.players || []).findIndex((p) => p.id === app.clientId) : -1);
+  const nowMs = () => Date.now() + skew;
+  const say = (t) => { el('msg').textContent = t; };
+  const send = (o) => (app ? app.send(o).catch((e) => { el('note').textContent = 'Could not send: ' + e.message; lastNoteAt = Date.now(); }) : Promise.resolve());
+  function seg(box, list, cur, set) {
+    box.replaceChildren(...list.map(([v, t]) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.setAttribute('aria-pressed', String(v === cur));
+      b.addEventListener('click', () => { set(v); render(); }); return b;
+    }));
+  }
+  const secsLeft = (at) => Math.max(0, Math.ceil((at - nowMs()) / 1000));
+  let draw = () => {}, tickGame = () => '', onStatus = () => {};
+  // The visitors' page of Draw & Guess: start or join a game, pick a word (sealed for this phone: seal.mjs), draw with a
+  // finger (ink.mjs, the same drawing code as the app: shown at once here, sent in small batches), or watch and guess.
+// This code is copyrighted.  The copyright holder is determined as documented in the Github repository history.
+// This code is licensed under the Affero General Public License, version 3.0 or later.  Other licenses may be available from the copyright holders.
+
+/**
+ * What only one phone may read. The app's status is public (every phone gets it), so the secret word, the words to
+ * choose from and the private answers to a guess are sealed for one phone with a key that only that phone and the app
+ * know (the phone makes it and sends it when it joins, as in the card games). Shared by the app and the phone page (the
+ * build step: "//@include seal.mjs" in _src/page.js), so nothing here is imported.
+ *
+ * The key stream is SHA-256 of key, salt and a counter: written out here because a page on http:// (the home network)
+ * has no crypto.subtle. The salt must be new for every text sealed with a key (the game's random id and a counter). The
+ * text is padded, so its length tells nothing.
+ */
+
+const SHA_K = [], SHA_H = [];
+(() => {   // the constants of SHA-256: the fractions of the roots of the first primes
+    const frac = (x) => ((x - Math.floor(x)) * 4294967296) | 0;
+    for (let n = 2; SHA_K.length < 64; n++) {
+        let prime = true;
+        for (let d = 2; d * d <= n; d++) if (n % d === 0) { prime = false; break; }
+        if (!prime) continue;
+        if (SHA_H.length < 8) SHA_H.push(frac(Math.sqrt(n)));
+        SHA_K.push(frac(Math.cbrt(n)));
+    }
+})();
+/** SHA-256 of bytes (a Uint8Array) -> 32 bytes */
+function sha256(bytes) {
+    const n = bytes.length, m = new Uint8Array(((n + 72) >> 6) << 6), v = new DataView(m.buffer);
+    m.set(bytes); m[n] = 0x80;
+    v.setUint32(m.length - 4, n * 8);
+    const h = SHA_H.slice(), w = new Int32Array(64), rot = (x, k) => (x >>> k) | (x << (32 - k));
+    for (let o = 0; o < m.length; o += 64) {
+        for (let i = 0; i < 16; i++) w[i] = v.getInt32(o + i * 4);
+        for (let i = 16; i < 64; i++) {
+            const a = w[i - 15], b = w[i - 2];
+            w[i] = (w[i - 16] + (rot(a, 7) ^ rot(a, 18) ^ (a >>> 3)) + w[i - 7] + (rot(b, 17) ^ rot(b, 19) ^ (b >>> 10))) | 0;
+        }
+        let [a, b, c, d, e, f, g, q] = h;
+        for (let i = 0; i < 64; i++) {
+            const t1 = (q + (rot(e, 6) ^ rot(e, 11) ^ rot(e, 25)) + ((e & f) ^ (~e & g)) + SHA_K[i] + w[i]) | 0;
+            const t2 = ((rot(a, 2) ^ rot(a, 13) ^ rot(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+            q = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+        }
+        [a, b, c, d, e, f, g, q].forEach((x, i) => { h[i] = (h[i] + x) | 0; });
+    }
+    const out = new Uint8Array(32), ov = new DataView(out.buffer);
+    h.forEach((x, i) => ov.setInt32(i * 4, x));
+    return out;
+}
+function sealStream(key, salt, bytes) {   // the bytes, locked or unlocked (the same thing)
+    const out = new Uint8Array(bytes.length), enc = new TextEncoder();
+    for (let o = 0; o < bytes.length; o += 32) {
+        const k = sha256(enc.encode(key + '|' + salt + '|' + (o >> 5)));
+        for (let i = 0; i < 32 && o + i < bytes.length; i++) out[o + i] = bytes[o + i] ^ k[i];
+    }
+    return out;
+}
+function toB64(bytes) { let s = ''; for (const b of bytes) s += String.fromCharCode(b); return btoa(s); }
+function fromB64(text) { const s = atob(text), out = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i); return out; }
+/** an object -> text only the key opens; size: bytes it is padded to (more when it does not fit) */
+function sealBox(o, key, salt, size = 160) {
+    const t = new TextEncoder().encode(JSON.stringify(o)), pad = new Uint8Array(Math.ceil(t.length / size) * size).fill(32);
+    pad.set(t);
+    return toB64(sealStream(key, salt, pad));
+}
+/** the object back, or null (another key, not a sealed text) */
+function openBox(text, key, salt) {
+    try {
+        const o = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(sealStream(key, salt, fromB64(text))));
+        return o && typeof o === 'object' ? o : null;
+    } catch (e) { return null; }
+}
+
+// This code is copyrighted.  The copyright holder is determined as documented in the Github repository history.
+// This code is licensed under the Affero General Public License, version 3.0 or later.  Other licenses may be available from the copyright holders.
+
+/**
+ * The drawing: a small grid of colour numbers (0: nothing, 1 to 15: the palette's colours), drawn the same way by the
+ * app and by the phones (the build step: "//@include ink.mjs" in _src/page.js), so nothing here is imported.
+ */
+
+const MAX_CELLS = 3200;       // the biggest drawing (a 64 x 32 matrix is drawn pixel by pixel)
+const MAX_POINTS = 100;       // points in one batch of a stroke
+const UNDO_STEPS = 30;
+
+/** where the drawing goes on a w x h matrix: { gw, gh (its grid), k (pixels of a cell), ox, oy, bar (rows of the time bar) } */
+function layInk(w, h) {
+    const bar = h >= 48 ? 2 : h >= 12 ? 1 : 0, H = h - bar;
+    let k = 1;
+    while (Math.floor(w / k) * Math.floor(H / k) > MAX_CELLS) k++;
+    const gw = Math.max(1, Math.floor(w / k)), gh = Math.max(1, Math.floor(H / k));
+    return { gw, gh, k, ox: (w - gw * k) >> 1, oy: (H - gh * k) >> 1, bar };
+}
+/** the three brushes, in cells */
+const brushSizes = (w, h) => (Math.min(w, h) >= 24 ? [1, 2, 4] : [1, 2, 3]);
+
+class Board {
+    constructor(w, h) { this.w = w; this.h = h; this.cells = new Uint8Array(w * h); this.snaps = []; this.stroke = null; this.last = null; }
+    dot(x, y, c, size) {
+        const o = (size - 1) >> 1, round = size >= 4;
+        for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
+            if (round && (i === 0 || i === size - 1) && (j === 0 || j === size - 1)) continue;
+            const px = x - o + i, py = y - o + j;
+            if (px >= 0 && py >= 0 && px < this.w && py < this.h) this.cells[py * this.w + px] = c;
+        }
+    }
+    /** every cell between two points (Bresenham), so a quick stroke has no gaps */
+    line(x0, y0, x1, y1, c, size) {
+        const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+        let e = dx + dy;
+        for (;;) {
+            this.dot(x0, y0, c, size);
+            if (x0 === x1 && y0 === y1) return;
+            const e2 = 2 * e;
+            if (e2 >= dy) { e += dy; x0 += sx; }
+            if (e2 <= dx) { e += dx; y0 += sy; }
+        }
+    }
+    keep() { this.snaps.push(this.cells.slice()); if (this.snaps.length > UNDO_STEPS) this.snaps.shift(); }
+    /** a batch of a stroke: the same id carries on from its last point. p: [x, y, x, y, ...] checked before (goodPoints) */
+    ink(id, c, brush, p) {
+        const size = brushSizes(this.w, this.h)[brush];
+        if (this.stroke !== id) { this.keep(); this.stroke = id; this.last = null; }
+        for (let i = 0; i < p.length; i += 2) {
+            const [x0, y0] = this.last ?? [p[i], p[i + 1]];
+            this.line(x0, y0, p[i], p[i + 1], c, size);
+            this.last = [p[i], p[i + 1]];
+        }
+    }
+    clear() { if (this.empty()) return; this.keep(); this.cells.fill(0); this.stroke = this.last = null; }
+    undo() { const s = this.snaps.pop(); if (s) this.cells = s; this.stroke = this.last = null; return !!s; }
+    empty() { return this.cells.every((c) => !c); }
+}
+/** is this a list of points inside a w x h drawing? */
+function goodPoints(p, w, h) {
+    return Array.isArray(p) && p.length >= 2 && p.length <= MAX_POINTS * 2 && p.length % 2 === 0
+        && p.every((v, i) => Number.isInteger(v) && v >= 0 && v < (i % 2 ? h : w));
+}
+
+/** the cells as a short text: "r" + runs of one colour (1 to 16 cells a byte), or "p" + two cells a byte, the shorter */
+function packInk(cells) {
+    let runs = '', two = '';
+    for (let i = 0; i < cells.length;) {
+        let n = 1;
+        while (n < 16 && i + n < cells.length && cells[i + n] === cells[i]) n++;
+        runs += String.fromCharCode(((n - 1) << 4) | cells[i]); i += n;
+    }
+    for (let i = 0; i < cells.length; i += 2) two += String.fromCharCode((cells[i] << 4) | (cells[i + 1] ?? 0));
+    return runs.length <= two.length ? 'r' + btoa(runs) : 'p' + btoa(two);
+}
+/** the n cells back (an empty drawing when the text is not one) */
+function unpackInk(text, n) {
+    const out = new Uint8Array(n);
+    try {
+        const s = atob(String(text).slice(1));
+        let o = 0;
+        for (let i = 0; i < s.length && o < n; i++) {
+            const b = s.charCodeAt(i);
+            if (text[0] === 'r') { out.fill(b & 15, o, Math.min(n, o + (b >> 4) + 1)); o += (b >> 4) + 1; }
+            else { out[o++] = b >> 4; if (o < n) out[o++] = b & 15; }
+        }
+    } catch (e) { out.fill(0); }
+    return out;
+}
+
+  function newKey() {
+    const abc = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+    let s = '';
+    try { const r = new Uint8Array(24); crypto.getRandomValues(r); r.forEach((v) => { s += abc[v % abc.length]; }); } catch (e) { for (let i = 0; i < 24; i++) s += abc[Math.floor(Math.random() * abc.length)]; }
+    return s;
+  }
+  let secret = ''; try { secret = localStorage.getItem('dagSecret') || ''; } catch (e) {}
+  if (!/^[A-Za-z0-9]{16,40}$/.test(secret)) { secret = newKey(); try { localStorage.setItem('dagSecret', secret); } catch (e) {} }
+  const BUSY = ['lobby', 'choose', 'draw', 'reveal'], LEVEL = { easy: '🟢 easy', medium: '🟡 medium', hard: '🔴 hard' };
+  const hx = (c) => '#' + (/^[0-9a-f]{6}$/i.test(String(c || '')) ? c : 'ffffff');
+  const show = (id, on) => { el(id).hidden = !on; };
+  const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+  let mine = { c: [] }, noteSeen = -1, noteAt = 0, buzzed = '';
+  const myDraw = () => !!mine.w && status.phase === 'draw' && status.drawer >= 0 && status.drawer === meIndex();
+  const act = (o) => send(Object.assign({ k: secret, t: status.turn }, o));
+
+  // ---- the drawing: this phone's copy. The drawer's own strokes show at once; the app's copy is taken when nothing is on its way
+  const cv = el('board'), cx = cv.getContext('2d');
+  let bd = null, bdKey = '', picSeen = '', cell = 10, tool = { c: 1, b: 1 }, queue = [], sending = false, seq = 0, sentAt = 0;
+  let stroke = null, pts = [], flushT = 0;
+  function paint() {
+    if (!bd) return;
+    const W = bd.w * cell, H = bd.h * cell, cols = status.cols || [];
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    cx.fillStyle = '#000'; cx.fillRect(0, 0, W, H);
+    const gap = cell >= 6 ? 1 : 0;
+    for (let y = 0; y < bd.h; y++) for (let x = 0; x < bd.w; x++) {
+      const c = bd.cells[y * bd.w + x];
+      if (c || gap) { cx.fillStyle = c ? hx(cols[c - 1]) : '#15121f'; cx.fillRect(x * cell, y * cell, cell - gap, cell - gap); }
+    }
+  }
+  /** something drawn: queued, sent one after the other, sent again when it got lost on the way */
+  function push(o) { o.q = ++seq; o.k = secret; o.t = status.turn; queue.push(o); void pump(); }
+  async function pump() {
+    if (sending || !app) return;
+    sending = true;
+    let tries = 0;
+    while (queue.length) {
+      const o = queue[0];
+      if (o.t !== status.turn || status.phase !== 'draw') { queue.shift(); continue; }
+      try { await app.send(o); queue.shift(); tries = 0; } catch (e) { if (++tries > 8) { queue.shift(); tries = 0; } else await new Promise((r) => setTimeout(r, 350)); }
+      sentAt = Date.now();
+    }
+    sending = false;
+  }
+  function flush() {
+    clearTimeout(flushT); flushT = 0;
+    while (stroke && pts.length) push({ type: 'ink', id: stroke.id, c: stroke.c, b: stroke.b, p: pts.splice(0, MAX_POINTS * 2) });
+  }
+  function cellAt(e) {
+    const r = cv.getBoundingClientRect(), b = 2;   // (the canvas' own border)
+    const at = (v, n) => Math.max(0, Math.min(n - 1, Math.floor(v * n)));
+    return [at((e.clientX - r.left - b) / (r.width - 2 * b), bd.w), at((e.clientY - r.top - b) / (r.height - 2 * b), bd.h)];
+  }
+  function addPoint(e) {
+    const [x, y] = cellAt(e), l = stroke.last;
+    if (l && l[0] === x && l[1] === y) return;
+    stroke.last = [x, y]; pts.push(x, y);
+    bd.ink(stroke.id, stroke.c, stroke.b, [x, y]);
+    if (!flushT) flushT = setTimeout(flush, 220);
+  }
+  cv.addEventListener('pointerdown', (e) => {
+    if (!myDraw() || !bd || stroke) return;
+    e.preventDefault();
+    try { cv.setPointerCapture(e.pointerId); } catch (x) {}
+    stroke = { id: seq + 1, c: tool.c, b: tool.b, pid: e.pointerId, last: null };
+    addPoint(e); paint();
+  });
+  cv.addEventListener('pointermove', (e) => {
+    if (!stroke || e.pointerId !== stroke.pid) return;
+    e.preventDefault();
+    const l = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+    for (const x of l.length ? l : [e]) addPoint(x);
+    paint();
+  });
+  const penUp = (e) => { if (stroke && (!e || e.pointerId === stroke.pid)) { flush(); stroke = null; } };
+  cv.addEventListener('pointerup', penUp); cv.addEventListener('pointercancel', penUp);
+  function undoIt() { if (!myDraw() || !bd) return; penUp(); bd.undo(); push({ type: 'undo' }); paint(); }
+  function clearIt() { if (!myDraw() || !bd || bd.empty()) return false; penUp(); bd.clear(); push({ type: 'clear' }); paint(); return true; }
+  function takeBoard(s) {
+    if (!s.grid) { bd = null; bdKey = ''; picSeen = ''; penUp(); queue = []; return; }
+    const w = s.grid.w, h = s.grid.h, key = s.gid + ':' + s.turn + ':' + w + 'x' + h;
+    if (bdKey !== key) { bdKey = key; bd = new Board(w, h); picSeen = ''; stroke = null; pts = []; queue = []; seq = s.ack || 0; cell = Math.max(3, Math.min(24, Math.floor(720 / Math.max(w, h * 0.8)))); }
+    if (myDraw()) {
+      const quiet = !stroke && !queue.length && !sending;
+      if (!quiet || ((s.ack || 0) < seq && Date.now() - sentAt < 3000)) return;   // my last strokes are not in this status yet
+      seq = Math.max(seq, s.ack || 0);
+      const c = unpackInk(s.pic, w * h);
+      if (c.some((v, i) => v !== bd.cells[i])) { bd.cells = c; bd.stroke = bd.last = null; paint(); }
+      return;
+    }
+    if (s.pic !== picSeen) { picSeen = s.pic; bd.cells = unpackInk(s.pic, w * h); paint(); }
+  }
+
+  // ---- the tools of the drawer
+  let toolsKey = '';
+  function tools() {
+    const cols = status.cols || [], key = cols.join() + '|' + tool.c + '|' + tool.b;
+    if (key === toolsKey) return;
+    toolsKey = key;
+    const b = (label, on, fn, inner) => { const e = mk('button'); e.type = 'button'; e.setAttribute('aria-label', label); e.title = label; if (on !== null) e.setAttribute('aria-pressed', String(on)); if (typeof inner === 'string') e.textContent = inner; else if (inner) e.append(inner); e.addEventListener('click', () => { fn(); tools(); }); return e; };
+    el('colours').replaceChildren(...cols.map((c, i) => { const e = b('Colour ' + (i + 1), tool.c === i + 1, () => { tool.c = i + 1; }); e.style.background = hx(c); return e; }));
+    el('brushes').replaceChildren(...[8, 14, 22].map((d, i) => { const o = mk('i'); o.style.width = o.style.height = d + 'px'; return b(['Thin', 'Medium', 'Thick'][i] + ' brush', tool.b === i, () => { tool.b = i; }, o); }),
+      b('Eraser', tool.c === 0, () => { tool.c = 0; }, '🧽'), b('Undo', null, undoIt, '↩️'), b('Clear the drawing', null, clearIt, '🗑️'));
+  }
+
+  // 📱 shake to clear: three jolts within 0.9 s clear the drawing, like 🗑️ (and ↩️ brings it back). Off until the drawer
+  // ticks it, on phones with motion sensors over https; iPhones ask on that tap.
+  const hasMotion = () => typeof DeviceMotionEvent !== 'undefined' && location.protocol === 'https:';
+  let peaks = [], grav = [0, 0, 0], shookAt = 0;
+  function onMotion(ev) {
+    let a = ev.acceleration && ev.acceleration.x != null ? [ev.acceleration.x, ev.acceleration.y, ev.acceleration.z] : null;
+    if (!a) {
+      const ag = ev.accelerationIncludingGravity || {}, v = [ag.x || 0, ag.y || 0, ag.z || 0];
+      grav = grav.map((x, i) => x * 0.9 + v[i] * 0.1); a = v.map((x, i) => x - grav[i]);
+    }
+    const t = Date.now();
+    if (Math.hypot(a[0], a[1], a[2]) > 14 && (!peaks.length || t - peaks[peaks.length - 1] > 120)) peaks.push(t);
+    while (peaks.length && t - peaks[0] > 900) peaks.shift();
+    if (peaks.length < 3 || t - shookAt < 2000 || !status.shake) return;
+    peaks = [];
+    if (clearIt()) { shookAt = t; try { navigator.vibrate && navigator.vibrate(60); } catch (e) {} }
+  }
+  function setShake(on) {
+    el('shake').checked = on; peaks = [];
+    removeEventListener('devicemotion', onMotion);
+    if (on) addEventListener('devicemotion', onMotion);
+  }
+  el('shake').addEventListener('change', async () => {
+    if (!el('shake').checked) return setShake(false);
+    if (typeof DeviceMotionEvent.requestPermission === 'function') {
+      let ok = false; try { ok = (await DeviceMotionEvent.requestPermission()) === 'granted'; } catch (e) {}
+      if (!ok) { setShake(false); note('Motion is not allowed on this phone: use 🗑️.'); return; }
+    }
+    setShake(true);
+  });
+
+  // ---- the buttons
+  const note = (t) => { el('mineNote').textContent = t; noteAt = Date.now(); };
+  el('go').addEventListener('click', () => { send({ type: 'new', name: myName(), secret }); say('Starting…'); });
+  el('join').addEventListener('click', () => { send({ type: 'join', name: myName(), secret }); say('Joining…'); });
+  el('start').addEventListener('click', () => act({ type: 'start' }));
+  el('quit').addEventListener('click', () => { if (confirm('Leave the game?')) act({ type: 'quit' }); });
+  el('report').addEventListener('click', () => { if (confirm('Is this drawing not nice for families? With enough reports it is taken off the lights.')) act({ type: 'report' }); });
+  el('guessRow').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const g = el('guess').value.trim();
+    if (!g) return;
+    act({ type: 'guess', g }); el('guess').value = ''; el('guess').focus();
+  });
+
+  /** only what the page can draw: a status with odd parts (or none yet) never breaks the page */
+  function tidy(s) {
+    s.players = (Array.isArray(s.players) ? s.players : []).filter((p) => p && typeof p === 'object');
+    for (const k of ['cols', 'hint', 'log', 'best', 'winners', 'gains', 'box']) if (!Array.isArray(s[k])) s[k] = [];
+    if (!s.grid || !Number.isInteger(s.grid.w) || !Number.isInteger(s.grid.h) || s.grid.w < 1 || s.grid.h < 1 || s.grid.w * s.grid.h > MAX_CELLS || typeof s.pic !== 'string') s.grid = null;
+  }
+  tidy(status);
+  onStatus = (o, s) => {
+    tidy(s);
+    const i = meIndex(), on = i >= 0 && BUSY.includes(s.phase);
+    mine = (on && typeof s.box[i] === 'string' && openBox(s.box[i], secret, s.salt)) || {};
+    if (!Array.isArray(mine.c)) mine.c = [];
+    if (o.turn !== s.turn || o.gid !== s.gid) { el('mineNote').textContent = ''; noteSeen = -1; if (o.phase === 'draw' || s.phase === 'choose') el('guess').value = ''; }
+    if (Number.isInteger(mine.i) && mine.i !== noteSeen) { noteSeen = mine.i; if (mine.m) { note(String(mine.m)); try { navigator.vibrate && navigator.vibrate(mine.w ? [80, 60, 160] : 40); } catch (e) {} } }
+    if (s.phase === 'choose' && mine.c.length && buzzed !== s.gid + s.turn) { buzzed = s.gid + s.turn; try { navigator.vibrate && navigator.vibrate([120, 80, 120]); } catch (e) {} }
+    takeBoard(s);
+  };
+
+  function chip(p, k, s) {
+    const e = mk('span', (k === s.drawer ? 'turn ' : '') + (app && p.id === app.clientId ? 'me ' : '') + (p.away ? 'away' : ''), (k === s.drawer ? '✏️ ' : p.got ? '✅ ' : p.away ? '💤 ' : '') + p.name + (s.phase === 'lobby' ? '' : ' · ' + (p.score || 0)) + (s.gains[k] ? ' (+' + s.gains[k] + ')' : ''));
+    e.style.color = hx(p.col);
+    return e;
+  }
+  const rankRow = (a, b) => { const li = mk('li'); li.append(mk('span', '', a), mk('span', '', b)); return li; };
+  let choicesKey = '';
+  draw = () => {
+    const s = status, ph = s.phase, i = meIndex(), busy = BUSY.includes(ph), on = i >= 0 && busy, play = ph === 'choose' || ph === 'draw' || ph === 'reveal';
+    const max = s.max || 8, full = s.players.length >= max, isDrawer = on && s.drawer === i;
+    if (s.title) document.querySelector('h1').textContent = '✏️ ' + s.title + (s.emoji ? ' ' + s.emoji : '');
+    // ---- before a game, or a phone that may still join
+    show('namePanel', !on && !(busy && full));
+    show('setup', !on && !!app && ph !== 'unconfigured' && !(busy && full));
+    show('go', !busy); el('go').disabled = !app || ph === 'unconfigured';
+    el('go').textContent = ph === 'finished' ? '✏️ Play again' : '✏️ New game';
+    show('join', busy);
+    el('join').textContent = '🙋 Join the game (' + s.players.length + ' of ' + max + ')';
+    el('howto').textContent = 'For 2 to ' + max + ' phones: one draws a secret word on the lights, the others guess it. ' + (s.rounds > 1 ? 'Everyone draws ' + s.rounds + ' times.' : 'Everyone draws once.');
+    // ---- the lobby
+    show('lobby', ph === 'lobby' && on);
+    if (ph === 'lobby') el('lobbyList').replaceChildren(...s.players.map((p, k) => chip(p, k, s)));
+    show('start', ph === 'lobby' && s.players.length >= 2);
+    // ---- the drawer picks a word
+    show('choose', ph === 'choose' && isDrawer && !!mine.c.length);
+    const ck = s.gid + s.turn + mine.c.length;
+    if (mine.c.length && choicesKey !== ck) {
+      choicesKey = ck;
+      el('choices').replaceChildren(...mine.c.map(([w, l, n], k) => {
+        const b = mk('button', 'btn', ''); b.type = 'button'; b.append(mk('span', '', w), mk('small', '', (LEVEL[l] || '') + ' · ' + n + ' points'));
+        b.addEventListener('click', () => { act({ type: 'pick', i: k }); });
+        return b;
+      }));
+    }
+    // ---- the drawing and the guesses
+    show('table', play);
+    if (play) {
+      el('round').textContent = 'Round ' + (s.round || 1) + ' of ' + (s.rounds || 1);
+      el('lvl').textContent = LEVEL[s.level] || '';
+      show('boardBox', !!bd);
+      const my = myDraw();
+      cv.classList.toggle('mine', my);
+      const word = ph === 'reveal' ? s.word : on ? mine.w : '';
+      if (word) el('word').textContent = (ph === 'reveal' ? 'It was: ' : my ? 'Draw: ' : '✅ ') + word;
+      else el('word').replaceChildren(...s.hint.map((c) => (c === ' ' ? mk('i', 'gap', ' ') : mk('i', '', c === '_' ? ' ' : String(c)))));
+      show('tools', my);
+      if (my) { tools(); show('shakeRow', !!s.shake && hasMotion()); } else if (el('shake').checked) setShake(false);
+      show('guessRow', ph === 'draw' && on && !isDrawer && !mine.w);
+      show('mineNote', on);
+      el('log').replaceChildren(...s.log.map((l) => mk('div', l && l.ok ? 'ok' : '', l && l.ok ? '🎉 ' + l.n + ' got it!' : String((l || {}).n) + ': ' + String((l || {}).t))));
+      el('chips').replaceChildren(...s.players.map((p, k) => chip(p, k, s)));
+      show('report', ph === 'draw' && on && !isDrawer && !!s.reports && !!s.inked);
+      el('report').disabled = !!mine.r;
+      el('report').textContent = mine.r ? '🚩 Reported (' + (s.reports || {}).n + ' of ' + (s.reports || {}).need + ')' : '🚩 Report this drawing';
+    }
+    // ---- the end
+    show('result', ph === 'finished' && s.players.length > 0);
+    if (ph === 'finished') el('ranking').replaceChildren(...s.players.slice().sort((a, b) => b.score - a.score).map((p, k) => rankRow((s.winners.includes(p.id) ? '🏆 ' : (k + 1) + '. ') + p.name, String(p.score || 0))));
+    show('bestBox', !busy && s.best.length > 0);
+    el('best').replaceChildren(...s.best.filter((b) => b && b.name).map((b, k) => rankRow((k + 1) + '. ' + b.name, String(b.score || 0))));
+    show('quit', on);
+    // ---- the words
+    let t = s.message || '';
+    if (ph === 'lobby' && on) t = s.players.length < 2 ? 'Waiting for friends: they open this page and tap Join.' : 'Start when everyone is in.';
+    if (ph === 'choose' && isDrawer) t = 'Your turn to draw!';
+    if (ph === 'draw' && isDrawer) t = 'Draw it with your finger: no letters or numbers!';
+    if (ph === 'draw' && on && !isDrawer && mine.w) t = 'You got it! Wait for the others.';
+    if (ph === 'finished' && i >= 0 && s.winners.includes(app.clientId)) t = '🎉 You win! Watch the lights!';
+    say(t);
+  };
+  tickGame = () => {
+    const s = status, at = s.phase === 'draw' ? s.turnEndsAt : s.phase === 'choose' ? s.chooseEndsAt : s.phase === 'reveal' ? s.nextAt : null;
+    const n = at ? secsLeft(at) : null;
+    el('secs').textContent = n === null ? '' : n; el('secs').className = s.phase === 'draw' && n <= 10 ? 'low' : '';
+    if (el('mineNote').textContent && Date.now() - noteAt > 6000) el('mineNote').textContent = '';
+    return s.phase === 'lobby' && s.lobbyEndsAt ? 'The game starts in ' + secsLeft(s.lobbyEndsAt) + ' s' : s.phase === 'reveal' && n !== null ? 'Next in ' + n + ' s' : '';
+  };
+
+  function render() {
+    draw();
+    el('timer').textContent = tickGame() || '';
+    const n = app && status.notices && status.notices[app.clientId];
+    if (n && n !== lastNoteText) { lastNoteText = n; lastNoteAt = Date.now(); el('note').textContent = n; }
+    if (!n) lastNoteText = '';
+    if (Date.now() - lastNoteAt > 5000) el('note').textContent = '';
+  }
+  function init() {
+    app = EZApp.connect();
+    app.onStatus((s, snap) => {
+      if (!s) return;
+      if (snap && typeof snap.at === 'number') skew = snap.at - Date.now();
+      const old = status; status = s; onStatus(old, s);
+      render();
+    });
+    app.ready.then(render).catch((e) => say('Could not reach the player: ' + e.message));
+    setInterval(() => { el('timer').textContent = tickGame() || ''; }, 250);
+    // An EZPlayer from before the apps framework (no _picker.js next to the page) does not tell the app which pages are
+    // open: this page says "here" every few seconds while it takes part (its phone is in the status, or a game waits
+    // for players), so a phone that was closed is taken out instead of keeping the others waiting.
+    fetch('_picker.js', { method: 'HEAD', cache: 'no-store' }).then((r) => {
+      if (r.ok) return;
+      const hereNow = () => {
+        if (document.visibilityState === 'hidden') return;
+        if (['waiting', 'lobby'].includes(status.phase) || JSON.stringify(status).includes(app.clientId)) app.send({ type: 'here' }).catch(() => {});
+      };
+      setInterval(hereNow, 8000);
+      document.addEventListener('visibilitychange', hereNow);
+    }).catch(() => {});
+    render();
+  }
+  // The player serves the SDK next to every app page, on the LAN and through the cloud.
+  const sdk = document.createElement('script');
+  sdk.src = '_sdk.js';
+  sdk.onload = init;
+  sdk.onerror = () => say('Could not load the app SDK.');
+  document.head.appendChild(sdk);
+</script>
+</body>
+</html>

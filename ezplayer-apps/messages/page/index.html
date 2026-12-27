@@ -74,9 +74,9 @@
   <div class="chips" id="presets"></div>
   <label>Colour</label>
   <div class="sw" id="colours"></div>
-  <label>Letters</label>
+  <label id="fontsLabel">Letters</label>
   <div class="chips" id="fonts"></div>
-  <label>Style</label>
+  <label id="stylesLabel">Style</label>
   <div class="chips" id="styles"></div>
 </div>
 <div class="panel hidden" id="pGif">
@@ -172,6 +172,7 @@
     if (!sl.some(([k]) => k === style)) style = sl[0][0];
     chips(el('fonts'), fl, font, '', (k) => { font = k; try { localStorage.setItem('msgFont', k); } catch (e) {} });
     chips(el('styles'), sl, style, 'st-', (k) => { style = k; try { localStorage.setItem('msgStyle', k); } catch (e) {} });
+    for (const [k, l] of [['fonts', fl], ['styles', sl]]) { el(k).classList.toggle('hidden', l.length < 2); el(k + 'Label').classList.toggle('hidden', l.length < 2); }   // one choice: nothing to pick
     el('fxs').replaceChildren(...(s.fx || []).map(([k, n]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.setAttribute('aria-pressed', String(k === fx)); b.addEventListener('click', () => { fx = k; render(); }); return b; }));
     swatches(el('pens'), pen, (v) => { pen = v; }, 0);
     const gl = s.gifs || [];
@@ -197,6 +198,7 @@
     for (const p of ps) { const i = (p.queue || []).findIndex((q) => app && q.id === app.clientId); if (i >= 0 && (!mine || i < mine.i)) mine = { i, p }; }
     if (mineNow) t = '✨ Yours is on ' + (many ? mineNow.emoji + ' ' + mineNow.name : 'the lights') + ' now!';
     else if (mine) t = (mine.i === 0 ? 'Yours is next' : 'Yours is number ' + (mine.i + 1) + ' in line') + (many ? ' on ' + mine.p.emoji + ' ' + mine.p.name : '') + '!';
+    else if (app && (s.checking || []).includes(app.clientId)) t = '🔎 Checking your message…';
     if (!many && pl && pl.kind === 'house') t += (t ? ' · ' : '') + '🏠 Showing along the house';
     say(t);
   };
@@ -227,17 +229,24 @@
     });
     app.ready.then(render).catch((e) => say('Could not reach the player: ' + e.message));
     setInterval(() => { el('timer').textContent = tickGame() || ''; }, 250);
-    // a game waiting for players: this phone says it is still here every few seconds, so a phone that was closed is
-    // taken out instead of keeping the game waiting
-    const hereNow = () => { if (['waiting', 'lobby'].includes(status.phase) && document.visibilityState !== 'hidden') send({ type: 'here' }); };
-    setInterval(hereNow, 5000);
-    document.addEventListener('visibilitychange', hereNow);
+    // An EZPlayer from before the apps framework (no _picker.js next to the page) does not tell the app which pages are
+    // open: this page says "here" every few seconds while it takes part (its phone is in the status, or a game waits
+    // for players), so a phone that was closed is taken out instead of keeping the others waiting.
+    fetch('_picker.js', { method: 'HEAD', cache: 'no-store' }).then((r) => {
+      if (r.ok) return;
+      const hereNow = () => {
+        if (document.visibilityState === 'hidden') return;
+        if (['waiting', 'lobby'].includes(status.phase) || JSON.stringify(status).includes(app.clientId)) app.send({ type: 'here' }).catch(() => {});
+      };
+      setInterval(hereNow, 8000);
+      document.addEventListener('visibilitychange', hereNow);
+    }).catch(() => {});
     render();
   }
   // The player serves the SDK next to every app page, on the LAN and through the cloud.
   const sdk = document.createElement('script');
   sdk.src = '_sdk.js';
-  sdk.onload = () => { init(); const ac = document.createElement('script'); ac.src = 'access.js'; document.head.appendChild(ac); };   // + the "Access" note
+  sdk.onload = init;
   sdk.onerror = () => say('Could not load the app SDK.');
   document.head.appendChild(sdk);
 </script>

@@ -24,7 +24,7 @@ import { VoiceCount } from './voice.mjs';
 export const minSize = { w: 17, h: 5 };
 const FXS = ['fireworks', 'bursts', 'rainbow', 'twinkle', 'plasma', 'ripple'];
 const WHENS = ['date', 'daily', 'start'];
-const DEFAULTS = { target: '', fps: 20, brightness: 100, when: 'date', date: '', time: '', relMins: 10, showMins: 10, always: false,
+const DEFAULTS = { target: '', when: 'date', date: '', time: '', relMins: 10, showMins: 10, always: false,
     showLabel: true, label: '', partySecs: 30, fx: 'theme', message: '', ownColour: false, colour: 'ffc83c', voiceCount: false };
 
 /** the season's words and colours (Christmas when the theme is empty) */
@@ -39,8 +39,6 @@ function cleanGame(raw) {
     const s = { ...DEFAULTS };
     if (!raw || typeof raw !== 'object') return s;
     if (typeof raw.target === 'string') s.target = raw.target.trim();
-    s.fps = num(raw.fps, 5, 30, s.fps);
-    s.brightness = num(raw.brightness, 10, 100, s.brightness);
     if (WHENS.includes(raw.when)) s.when = raw.when;
     // a real day only (31 February or month 13 would roll over to another day)
     const realDay = (d) => { const [y, m, dd] = d.split('-').map(Number), t = new Date(y, m - 1, dd); return t.getFullYear() === y && t.getMonth() === m - 1 && t.getDate() === dd; };

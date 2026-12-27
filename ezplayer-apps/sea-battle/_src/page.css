@@ -1,0 +1,14 @@
+  .sea { --n: 10; display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 2px; background: var(--frame, #06142e); padding: 4px; border-radius: 12px; width: 100%; border: 2px solid transparent; }
+  .sea.small { width: 72%; align-self: center; }
+  .sea.can { border-color: var(--accent); cursor: pointer; }
+  .sea div { aspect-ratio: 1; border-radius: 3px; background: color-mix(in srgb, var(--sea) 45%, #000); position: relative; }
+  .sea div.ship { background: var(--ship, #9aa6b8); }
+  .sea div.sel { background: var(--accent); }
+  .sea div.clear { background: color-mix(in srgb, var(--sea) 15%, #000); }
+  .sea div.miss::after { content: ''; position: absolute; inset: 32%; border-radius: 50%; background: var(--miss); }
+  .sea div.hit { background: var(--hit); }
+  .sea div.hit::after { content: '✕'; position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font: 900 11px/1 system-ui, sans-serif; }
+  .sea div.sunk { background: var(--sunk); }
+  .sea div.last { animation: boom .9s ease-out 1; }
+  @keyframes boom { 0% { transform: scale(1.6); filter: brightness(2.2); } 100% { transform: scale(1); filter: none; } }
+  .info { text-align: center; color: var(--dim); font-size: 14px; min-height: 18px; }

@@ -1,0 +1,20 @@
+  [hidden] { display: none !important; }
+  .hint { color: var(--dim); font-size: 14px; text-align: center; max-width: 420px; }
+  .scores { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .scores.one { grid-template-columns: 1fr; }
+  .scores div { padding: 6px 10px; border-radius: 10px; background: var(--raise); border: 2px solid transparent; display: flex; justify-content: space-between; gap: 6px; font-weight: 700; overflow: hidden; }
+  .scores div.me { border-color: var(--accent); }
+  .scores div.out { opacity: .5; }
+  .scores div span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .scores small { color: var(--dim); font-weight: 600; }
+  .mine { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .mine canvas { width: 100%; max-width: 300px; height: 86px; border-radius: 12px; background: #120e1e; }
+  .mine .lv { color: var(--dim); font-size: 13px; text-align: right; min-width: 70px; line-height: 1.5; }
+  .mine .lv b { color: var(--text); font-size: 17px; }
+  .pad { height: 150px; border-radius: 16px; background: repeating-linear-gradient(135deg, #1f1830 0 14px, #241c38 14px 28px); border: 2px dashed var(--line); display: flex; align-items: center; justify-content: center; text-align: center; color: var(--dim); font-size: 14px; font-weight: 700; touch-action: none; }
+  .pad.on { border-color: var(--accent); }
+  .keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; touch-action: none; }
+  .keys button { min-height: 62px; border: 0; border-radius: 16px; background: var(--raise); color: var(--text); font: 900 28px/1 system-ui, sans-serif; cursor: pointer; touch-action: none; }
+  .keys button.small { font-size: 17px; }
+  .keys button.on, .keys button:active { background: #3a2f12; }
+  .best { margin: 0; padding-left: 24px; font-size: 17px; line-height: 1.6; }

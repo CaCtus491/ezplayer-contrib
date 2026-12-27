@@ -17,15 +17,13 @@ const LEVELS = {
     normal: { ball: 0.36, max: 0.9, accel: 1.06, cpu: 0.33, cpuUp: 0.025, react: 0.42, aim: 0.27, half: 0.21, serve: 1300 },
     hard: { ball: 0.45, max: 1.4, accel: 1.07, cpu: 0.4, cpuUp: 0.03, react: 0.4, aim: 0.22, half: 0.16, serve: 1000 },
 };
-const DEFAULTS = { ...SENSOR_DEFAULTS, target: '', fps: 30, brightness: 100, level: 'normal', points: 5, cpu: true, friend: true, waitSecs: 60, partySecs: 6,
+const DEFAULTS = { ...SENSOR_DEFAULTS, target: '', level: 'normal', points: 5, cpu: true, friend: true, waitSecs: 60, partySecs: 6,
     color1: 'ff3c3c', color2: '3c8cff' };
 
 function cleanGame(raw) {
     const s = { ...DEFAULTS };
     if (!raw || typeof raw !== 'object') return s;
     if (typeof raw.target === 'string') s.target = raw.target.trim();
-    s.fps = num(raw.fps, 5, 30, s.fps);
-    s.brightness = num(raw.brightness, 10, 100, s.brightness);
     if (typeof raw.level === 'string' && Object.hasOwn(LEVELS, raw.level)) s.level = raw.level;
     s.points = num(raw.points, 1, 21, s.points);
     for (const k of ['cpu', 'friend']) if (typeof raw[k] === 'boolean') s[k] = raw[k];

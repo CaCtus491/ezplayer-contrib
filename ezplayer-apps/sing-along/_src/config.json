@@ -1,0 +1,23 @@
+{"title": "Sing-Along Lyrics",
+ "icon": "🎤",
+ "min": [16, 8],
+ "target": "optional",
+ "targetLabel": "A matrix for the word or the line being sung (optional: the phones show the lyrics without one)",
+ "intro": "While the show plays a song, the visitors' phones show its lyrics in time, karaoke style: the line being sung big, the word being sung lit, the next line dimmer. The lyrics come by themselves from the lyric timing track of the song's xLights sequence (.xsq) in the show folder, or from lyrics you paste below (LRC with times, or plain text). A matrix of the show can show the word or the line being sung too, with a gentle glow between songs. Nothing to set up when your sequences have lyric tracks: just Save.",
+ "fields": [
+  {"id": "display", "type": "select", "label": "📽️ How the matrix is seen", "options": [["auto", "Auto: a projector or screen when EZPlayer's Virtual Matrix shows it, else LED lights"], ["lights", "LED lights"], ["screen", "A projector or a screen (TV, monitor, LED panel software)"]], "default": "auto", "end": true, "hint": "To show it on a projector or a TV: in EZPlayer open Settings, Virtual Matrix, Add output, pick this matrix, Show: Full screen on the projector's display (HDMI), and Smooth for a wall. On a projector or a screen the app draws with more pixels instead of the square blocks that suit LEDs."},
+  {"section": "🎄 On the lights"},
+  {"id": "lights", "type": "select", "label": "What the matrix shows while a song with lyrics plays", "options": [["word", "The word being sung, as big as it fits"], ["line", "The line being sung, filling with colour as it is sung"], ["off", "Nothing: the lyrics are only on the phones"]], "default": "word", "hint": "The matrix is taken only while there are words to sing (and between songs, below); during the intro, long music parts and songs without lyrics the show plays on it as usual."},
+  {"id": "wordColor", "type": "color", "label": "The word being sung", "default": "ffd23f", "when": {"lights": ["word", "line"]}},
+  {"id": "restColor", "type": "color", "label": "The rest of the line, and the glow between lines", "default": "8fa8ff", "when": {"lights": ["word", "line"]}, "end": true},
+  {"id": "idle", "type": "check", "text": "Between songs, a gentle glow on the matrix (off: the matrix is left to the show)", "default": true, "when": {"lights": ["word", "line"]}},
+  {"id": "idleColor", "type": "color", "label": "The glow's colour", "default": "2bb7ff", "when": {"lights": ["word", "line"]}},
+  {"id": "idleText", "type": "text", "label": "Words scrolled now and then over the glow (empty: none)", "default": "Sing along!", "when": {"lights": ["word", "line"]}, "end": true},
+  {"section": "🎤 The lyrics"},
+  {"id": "offsetMs", "type": "number", "label": "Timing: show the lyrics earlier by … ms (a minus number: later)", "min": -10000, "max": 10000, "default": 0, "hint": "If the words come late on the phones and the lights, try 200 or 300; if they come early, try -200."},
+  {"id": "useXsq", "type": "check", "text": "Read the lyrics from the xLights sequences in the show folder (the .xsq with the same name as the .fseq playing)", "default": true, "end": true},
+  {"id": "manual", "type": "textarea", "label": "Your own lyrics: each song starts with a line \"# Song name\" (matched with the name of the sequence or the song playing), then its lyrics", "default": "", "placeholder": "# Jingle Bells\n[00:12.50] Dashing through the snow\n[00:15.80] In a one-horse open sleigh\n\n# Silent Night\nSilent night, holy night\nAll is calm, all is bright", "hint": "With times, LRC style: \"[mm:ss.xx] a line\" (a word's own time may follow as \"<mm:ss.xx>word\"; an empty line with a time ends the line before). Without any time, the lyrics are shown whole on the phones, without the highlight and not on the lights. Your lyrics come before the sequence's own."},
+  {"id": "track", "type": "text", "label": "The timing track with the lyrics (empty: found by itself, e.g. one named \"Lyrics\")", "default": "", "placeholder": "Lyrics", "when": {"useXsq": true}},
+  {"id": "showFolder", "type": "text", "label": "The show folder (empty: the one EZPlayer has open)", "default": "", "placeholder": "e.g. C:\\Users\\me\\Documents\\xLights Show", "when": {"useXsq": true}, "hint": "Only the .xsq files are read (Backup folders are skipped); nothing in the show folder is ever changed."}
+ ],
+ "basic": ["lights", "offsetMs", "useXsq", "manual", "display"]}

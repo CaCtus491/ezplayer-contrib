@@ -9,15 +9,13 @@ import { hexRgb, hsv, painter, cleanName, num, hex, pick } from './player.mjs';
 export const COLS = 7, ROWS = 6;
 export const LEVELS = ['easy', 'normal', 'hard'];
 export const minSize = { w: 7, h: 7 };
-const DEFAULTS = { target: '', fps: 15, brightness: 100, color1: 'ff2a2a', color2: 'ffd23f', colorBoard: '0028a0',
+const DEFAULTS = { target: '', color1: 'ff2a2a', color2: 'ffd23f', colorBoard: '0028a0',
     cpu: true, friend: true, levels: [...LEVELS], turnSecs: 45, waitSecs: 90, partySecs: 8 };
 
 function cleanGame(raw) {
     const s = { ...DEFAULTS, levels: [...DEFAULTS.levels] };
     if (!raw || typeof raw !== 'object') return s;
     if (typeof raw.target === 'string') s.target = raw.target.trim();
-    s.fps = num(raw.fps, 5, 30, s.fps);
-    s.brightness = num(raw.brightness, 10, 100, s.brightness);
     for (const k of ['color1', 'color2', 'colorBoard']) s[k] = hex(raw[k], s[k]);
     for (const k of ['cpu', 'friend']) if (typeof raw[k] === 'boolean') s[k] = raw[k];
     if (!s.cpu && !s.friend) s.cpu = true;

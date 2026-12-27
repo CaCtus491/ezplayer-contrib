@@ -1,0 +1,31 @@
+<div class="panel" id="setup">
+  <label id="playLabel">Play</label>
+  <div class="seg" id="modes"></div>
+  <label id="ctlLabel" class="hidden">Play with</label>
+  <div class="seg hidden" id="ctls"></div>
+  <div class="hint hidden" id="ctlHint"></div>
+  <button class="btn" id="go" disabled>New song</button>
+  <button class="btn hidden" id="join">Join the game</button>
+  <button class="btn hidden" id="startNow">Start now</button>
+</div>
+<div class="hint hidden" id="beatNote"></div>
+<div class="panel hidden" id="play">
+  <div class="scores" id="scores"></div>
+  <div class="clock" id="clock"></div>
+  <div class="listen hidden" id="listen"></div>
+  <div class="stage hidden" id="stage">
+    <canvas id="lanes" width="320" height="300"></canvas>
+    <div class="judge" id="judge"></div>
+  </div>
+  <div class="pads hidden" id="pads"></div>
+  <div class="hint hidden" id="howto"></div>
+  <button class="btn ghost hidden" id="quit">Leave the game</button>
+</div>
+<div class="panel hidden" id="results">
+  <label>🎶 Results</label>
+  <table class="res"><thead><tr><th></th><th>Name</th><th>Points</th><th>Perfect</th><th>Good</th><th>Missed</th><th>Best run</th></tr></thead><tbody id="resRows"></tbody></table>
+</div>
+<div class="panel hidden" id="bestBox">
+  <label>🏆 Best of the day</label>
+  <ol class="best" id="best"></ol>
+</div>

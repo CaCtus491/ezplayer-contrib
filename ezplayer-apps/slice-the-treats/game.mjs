@@ -9,12 +9,24 @@
  *
  * A swipe takes a moment to reach the player, so it is checked against where the treats were during the last
  * moments too (LAG_MS), with a generous reach: what the visitor saw on the lights is what they can slice.
+ *
+ * Three ways to play, picked on the phone (the `control` of `new` / `join`):
+ *  - 👆 swipe (`finger`, the default): the pad on the phone stands for the matrix (`cut` events).
+ *  - 📱 swing (`swing`): the phone is a sword hilt. Tilting it moves an aim mark on the lights (`aim`, x and y from 0 to 1:
+ *    tilt left/right moves it across, tilt forward/back moves it down/up); a quick flick of the wrist is a `swing`: a
+ *    long slash through the aim mark, in the direction of the flick (sideways flick: a level slash, a chop: an upright
+ *    one, both: a slanted one). The slash is longer and a little wider than a finger swipe, so it is forgiving.
+ *  - 🧍 body (`body`): the body sensor (sensor.mjs) sees the player. A quick move left or right (a step, a lunge, an arm
+ *    swung wide: about 20 cm in a third of a second) slices across the player's whole lane (alone, the whole matrix) at
+ *    the player's row, which follows the distance from the sensor: step nearer and the row goes down, step back and it
+ *    goes up. The row is shown on the lights as marks at the sides, so the player sees where the next slice goes.
  */
 
 import { cleanEnd, colourName } from './ending.mjs';
 import { painter, cleanName, num, hex, hexRgb } from './player.mjs';
 import { THEME } from './theme.mjs';
 import { drawSprite } from './sprites.mjs';
+import { sensor, SENSOR_DEFAULTS, cleanSensor } from './sensor.mjs';
 
 export const minSize = { w: 8, h: 8 };
 const LAG_MS = 700;               // how far back a swipe is checked (the time for a swipe to reach the player)
@@ -28,15 +40,13 @@ const LEVELS = {
     normal: { g: 0.7, every: 1.25, coal: 0.18, burst: 3 },
     hard: { g: 0.9, every: 0.95, coal: 0.24, burst: 4 },
 };
-const DEFAULTS = { target: '', fps: 30, brightness: 100, level: 'normal', secs: 60, lives: 5, coal: true, stars: true, missLoses: false,
+const DEFAULTS = { ...SENSOR_DEFAULTS, target: '', level: 'normal', secs: 60, lives: 5, coal: true, stars: true, missLoses: false,
     friend: true, waitSecs: 60, partySecs: 6, color1: 'ff3c3c', color2: '3c8cff' };
 
 function cleanGame(raw) {
     const s = { ...DEFAULTS };
     if (!raw || typeof raw !== 'object') return s;
     if (typeof raw.target === 'string') s.target = raw.target.trim();
-    s.fps = num(raw.fps, 5, 30, s.fps);
-    s.brightness = num(raw.brightness, 10, 100, s.brightness);
     if (typeof raw.level === 'string' && Object.hasOwn(LEVELS, raw.level)) s.level = raw.level;
     s.secs = num(raw.secs, 20, 300, s.secs);
     s.lives = num(raw.lives, 1, 9, s.lives);
@@ -44,8 +54,19 @@ function cleanGame(raw) {
     s.waitSecs = num(raw.waitSecs, 15, 300, s.waitSecs);
     s.partySecs = num(raw.partySecs, 3, 30, s.partySecs);
     for (const k of ['color1', 'color2']) s[k] = hex(raw[k], s[k]);
+    cleanSensor(raw, s);
     return s;
 }
+
+const ctlOf = (d) => (d && (d.control === 'swing' || d.control === 'body') ? d.control : 'finger');
+const NO_SENSOR = 'The body sensor is not answering: play with a swipe or a swing.';
+const SWING_HALF = 0.55;          // half a swing's slash, in heights (the slash is long: it crosses most of the matrix)
+const SWING_EXTRA = 0.03;         // a swing reaches a little further than a swipe
+const SWING_GAP_MS = 250;         // swings closer than this are one swing
+const BODY_MOVE = 0.07;           // a body slice: the person moved this much of the play area's width (about 20 cm on 3 m)...
+const BODY_MS = 350;              // ...within this time
+const BODY_GAP_MS = 550;          // and not again before this
+const ROW_TOP = 0.2, ROW_LOW = 0.85;   // the body's row: far from the sensor = high on the matrix, near = low
 
 // the local date (not UTC, which turns the day in the evening in the Americas)
 const day = (now) => { const d = new Date(now); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -73,6 +94,12 @@ export class Game {
         this.items = []; this.halves = []; this.trails = []; this.sparks = []; this.lastCut = [0, 0];
         this.started = 0; this.endsAt = 0; this.nextThrow = 0; this.last = 0; this.touched = [0, 0]; this.hurtAt = 0; this.seq = 0;
         this.winner = 0; this.reason = ''; this.until = 0; this.waitEndsAt = null; this.newBest = false;
+        this.ctl = ['finger', 'finger'];
+        this.aim = [null, null];                     // swing: where each phone points ({x, y, at})
+        this.swungAt = [0, 0];
+        this.body = [[], []];                         // body: the last positions of each player ({u, w, at})
+        this.row = [null, null];                      // body: the row of the next slice (0 top to 1 bottom)
+        this.bodyAt = [0, 0];
     }
 
     L() { return LEVELS[this.s.level]; }
@@ -90,7 +117,9 @@ export class Game {
             if (this.phase === 'waiting' || this.phase === 'playing') return 'A game is already on. Wait for it to end.';
             const mode = d.mode === 'friend' ? 'friend' : 'solo';
             if (mode === 'friend' && !this.s.friend) return 'Playing with a friend is switched off.';
+            if (ctlOf(d) === 'body' && !sensor.ok()) return NO_SENSOR;
             this.reset();
+            this.ctl[0] = ctlOf(d);
             this.id += 1;
             this.mode = mode;
             this.players = [{ id: client, name: cleanName(d.name, 'Player 1') }];
@@ -101,11 +130,24 @@ export class Game {
         if (d.type === 'join') {
             if (this.phase !== 'waiting') return 'There is no game waiting for a friend.';
             if (me >= 0) return 'You are already in this game. Ask a friend to join from their phone.';
+            if (ctlOf(d) === 'body' && !sensor.ok()) return NO_SENSOR;
+            this.ctl[1] = ctlOf(d);
             this.players.push({ id: client, name: cleanName(d.name, 'Player 2') });
             this.start(now);
             return '';
         }
-        if (me < 0) return d.type === 'cut' ? 'You are watching this game.' : '';
+        if (me < 0) return d.type === 'cut' || d.type === 'swing' ? 'You are watching this game.' : '';
+        const fin = (v) => typeof v === 'number' && Number.isFinite(v);
+        if ((d.type === 'aim' || d.type === 'swing') && this.phase === 'playing' && fin(d.x) && fin(d.y)) {
+            this.touched[me] = now;
+            const x = Math.max(0, Math.min(1, d.x)), y = Math.max(0, Math.min(1, d.y));
+            this.aim[me] = { x, y, at: now };
+            if (d.type === 'swing' && now >= this.started && now - this.swungAt[me] >= SWING_GAP_MS) {
+                this.swungAt[me] = now;
+                this.cut(me, this.slash(x, y, fin(d.a) ? d.a : 0, SWING_HALF), now, SWING_EXTRA);
+            }
+            return '';
+        }
         if (d.type === 'cut' && this.phase === 'playing') {
             this.touched[me] = now;
             const pts = Array.isArray(d.p) ? d.p.slice(0, 12).filter((q) => Array.isArray(q) && q.length === 2 && q.every((v) => typeof v === 'number' && Number.isFinite(v)))
@@ -127,11 +169,46 @@ export class Game {
         this.touched = [now, now]; this.lives = this.s.lives;
     }
 
+    /** a straight slash through (x, y) at angle a (radians, 0 = level, on the matrix as seen), `half` heights each way */
+    slash(x, y, a, half) {
+        const dx = Math.cos(a) * half / this.aspect(), dy = Math.sin(a) * half;
+        const c = (v) => Math.max(-0.1, Math.min(1.1, v));
+        return [[c(x - dx), c(y - dy)], [c(x), c(y)], [c(x + dx), c(y + dy)]];
+    }
+
+    /** players who play with the body: a quick move left or right slices across their lane at their row */
+    useSensor(now) {
+        sensor.configure(this.s);
+        const n = this.players.length, body = this.phase === 'playing' && this.ctl.slice(0, n).includes('body');
+        sensor.tick(now, !body);
+        if (!body) return;
+        for (let p = 0; p < n; p++) {
+            if (this.ctl[p] !== 'body') continue;
+            const pos = sensor.player(p, n);
+            if (!pos) { this.body[p] = []; continue; }
+            this.touched[p] = now;
+            const hist = this.body[p].filter((h) => now - h.at <= BODY_MS);
+            hist.push({ u: pos.u, w: pos.w, at: now });
+            this.body[p] = hist;
+            // the row follows the distance, smoothed (the radar's distance trembles a little)
+            const want = ROW_TOP + (1 - pos.w) * (ROW_LOW - ROW_TOP);
+            this.row[p] = this.row[p] === null ? want : this.row[p] * 0.7 + want * 0.3;
+            if (now < this.started || now - this.bodyAt[p] < BODY_GAP_MS) continue;
+            const lo = hist.reduce((a, h) => Math.min(a, h.u), 1), hi = hist.reduce((a, h) => Math.max(a, h.u), 0);
+            // u is across the player's own lane (sensor.player), so the move on the whole play area is a lane's part of it
+            if ((hi - lo) / n < BODY_MOVE) continue;
+            this.bodyAt[p] = now; this.body[p] = [{ u: pos.u, w: pos.w, at: now }];
+            const right = hist.findIndex((h) => h.u === lo) < hist.findIndex((h) => h.u === hi);   // the way it moved
+            const a = p / n - 0.02, b = (p + 1) / n + 0.02, y = this.row[p];
+            this.cut(p, right ? [[a, y], [(a + b) / 2, y], [b, y]] : [[b, y], [(a + b) / 2, y], [a, y]], now, SWING_EXTRA);
+        }
+    }
+
     /** a swipe: every treat it crossed (now, or where it was a moment ago) is sliced */
-    cut(p, pts, now) {
+    cut(p, pts, now, extra = 0) {
         // generous for treats (where they were during the last LAG_MS, with extra reach), strict for coal (only the
         // last moment, and only the coal itself), so a swipe near a lump of coal does not cost a life
-        const sx = this.aspect(), reach = this.rad() + 0.07, coalReach = this.rad() * 0.8;
+        const sx = this.aspect(), reach = this.rad() + 0.07 + extra, coalReach = this.rad() * 0.8;
         this.trails.push({ pts, at: now, p });
         let n = 0, coal = false;
         for (const it of this.items) {
@@ -234,6 +311,7 @@ export class Game {
     }
 
     step(now) {
+        this.useSensor(now);
         if (this.phase === 'waiting' && now > this.waitEndsAt) { this.reset(); return; }
         if (this.phase === 'over') { if (now > this.until) this.reset(); return; }
         if (this.phase !== 'playing') return;
@@ -291,7 +369,8 @@ export class Game {
             winner: this.winner, lives: this.lives, maxLives: s.lives, secs: s.secs, aspect: Math.round(this.aspect() * 100) / 100,
             left: this.phase === 'playing' ? Math.max(0, Math.ceil((this.endsAt - Math.max(now, this.started)) / 1000)) : 0,
             startsIn: this.phase === 'playing' && now < this.started ? Math.ceil((this.started - now) / 1000) : 0,
-            colors: [s.color1, s.color2], friend: s.friend, coal: s.coal, stars: s.stars, waitEndsAt: this.waitEndsAt, air,
+            colors: [s.color1, s.color2], friend: s.friend, coal: s.coal, stars: s.stars,
+            sensor: sensor.state(), ctl: this.ctl.slice(0, this.players.length), waitEndsAt: this.waitEndsAt, air,
             best: this.bestDay === day(now) ? this.best : [] };
     }
 
@@ -357,6 +436,18 @@ export class Game {
             for (let i = 0; i < 8; i++) {
                 const ang = i * Math.PI / 4, r = 1 + a * b * 1.2;
                 set(s.x * w + Math.cos(ang) * r, s.y * h + Math.sin(ang) * r, s.coal ? [120, 120, 120] : s.col, 1 - a);
+            }
+        }
+        for (let p = 0; p < this.players.length; p++) {    // where a swing will go, and the row of a body slice
+            const col = this.players.length > 1 ? cols[p] : [255, 255, 255], k = 0.45 + 0.2 * Math.sin(t * 6);
+            const am = this.aim[p];
+            if (this.ctl[p] === 'swing' && am && now - am.at < 1500) {
+                const cx = am.x * w, cy = am.y * h;
+                for (const [dx, dy] of [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]]) set(cx + dx, cy + dy, col, dx || dy ? k * 0.6 : k);
+            }
+            if (this.ctl[p] === 'body' && this.row[p] !== null) {
+                const n = this.players.length, y = this.row[p] * h, x0 = Math.floor(p / n * w), x1 = Math.ceil((p + 1) / n * w) - 1;
+                for (const x of [x0, x0 + 1, x1 - 1, x1]) set(x, y, col, k);
             }
         }
         for (const tr of this.trails) {                        // the swipe: a fading line in the player's colour (white alone)

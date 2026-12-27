@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0d0a16">
+<title>Break the Ice</title>
+<style>
+  :root { color-scheme: dark; --bg: #0d0a16; --panel: #1a1428; --raise: #261d3a; --line: #3a2d52; --text: #fff; --dim: #bfb3d4; --accent: #ffc83c; --c1: #ff2a2a; --c2: #2a7bff; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); font: 16px/1.4 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  body { display: flex; flex-direction: column; align-items: center; padding: 12px 14px 24px; gap: 12px; min-height: 100dvh; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+  h1 { margin: 4px 0 0; font-size: 24px; text-align: center; }
+  .panel { width: 100%; max-width: 420px; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  label { color: var(--dim); font-size: 14px; }
+  input[type=text] { width: 100%; font: inherit; font-size: 18px; color: var(--text); background: var(--raise); border: 1px solid var(--line); border-radius: 12px; padding: 12px; user-select: text; -webkit-user-select: text; }
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+  .seg button, .grid button { min-height: 48px; border-radius: 12px; border: 2px solid var(--line); background: var(--raise); color: var(--text); font: 700 15px/1.2 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; cursor: pointer; }
+  .seg button[aria-pressed="true"] { border-color: var(--accent); background: #3a2f12; }
+  .btn { min-height: 54px; border-radius: 14px; border: 0; background: var(--accent); color: #1a1200; font: 800 18px/1 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; cursor: pointer; width: 100%; }
+  .btn.ghost { background: var(--raise); color: var(--text); border: 1px solid var(--line); min-height: 44px; font-size: 15px; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  #msg { text-align: center; font-weight: 700; font-size: 18px; min-height: 26px; max-width: 420px; }
+  #note { text-align: center; color: #ff9a9a; min-height: 20px; font-size: 15px; max-width: 420px; }
+  #timer { text-align: center; color: var(--dim); font-size: 14px; min-height: 18px; }
+  .panel, #msg, #note, button { overflow-wrap: anywhere; }   /* a long word (a name, a note) wraps instead of widening the page */
+  .players { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; }
+  .players span { flex: 1; text-align: center; padding: 6px; border-radius: 10px; border: 2px solid transparent; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .players span.turn { border-color: var(--accent); }
+  .big { text-align: center; font: 900 34px/1.1 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  .hidden { display: none !important; }
+  .score { display: flex; justify-content: space-around; font-weight: 700; color: var(--dim); flex-wrap: wrap; gap: 6px; }
+  .score b { color: var(--text); font-size: 22px; }
+  .bonus { text-align: center; font-weight: 700; color: #ffd23f; min-height: 1.3em; }
+  .strip { position: relative; width: 100%; height: 110px; border-radius: 18px; background: linear-gradient(180deg, #0c1a33, #1d3a5c); border: 1px solid var(--line); touch-action: none; overflow: hidden; }
+  .strip .sled { position: absolute; bottom: 18px; width: 26%; height: 20px; transform: translateX(-50%); left: 50%; border-radius: 4px 4px 12px 12px; background: #ff3030; pointer-events: none; }
+  .strip .sled::before, .strip .sled::after { content: ''; position: absolute; top: -9px; width: 7px; height: 11px; background: inherit; border-radius: 4px; }
+  .strip .sled::before { left: -3px; } .strip .sled::after { right: -3px; }
+  .strip .tip { position: absolute; top: 10px; width: 100%; text-align: center; color: var(--dim); font-size: 14px; pointer-events: none; }
+  .holds { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; touch-action: none; }
+  .holds button { border: 0; border-radius: 18px; background: var(--raise); color: var(--text); font: 900 48px/1 system-ui, sans-serif; height: 120px; cursor: pointer; user-select: none; -webkit-user-select: none; }
+  .holds button:active, .holds button.on { background: #12304f; }
+
+</style>
+</head>
+<body>
+<h1>🧊 Break the Ice</h1>
+<div class="panel" id="namePanel">
+  <label for="name">Your name</label>
+  <input type="text" id="name" maxlength="16" placeholder="Your name" autocomplete="off">
+</div>
+<div class="panel" id="setup">
+  <div class="hidden" id="ctlBox"><label>Play with</label>
+  <div class="seg hidden" id="ctl"></div></div>
+  <button class="btn" id="go" disabled>New game</button>
+</div>
+<div class="panel hidden" id="play">
+  <div class="score"><span>Score <b id="score">0</b></span><span>Level <b id="level">1</b></span><span>❤️ <b id="lives">3</b></span><span>Best <b id="best">0</b></span></div>
+  <div class="bonus" id="bonus"></div>
+  <div class="strip hidden" id="strip"><div class="tip" id="tip">slide to move the sled</div><div class="sled" id="sled"></div></div>
+  <div class="holds hidden" id="holds">
+    <button type="button" data-d="-1" aria-label="Hold to move left">◀</button><button type="button" data-d="1" aria-label="Hold to move right">▶</button>
+  </div>
+  <button class="btn ghost hidden" id="quit">Stop</button>
+</div>
+
+<div id="timer"></div>
+<div id="msg">Connecting...</div>
+<div id="note"></div>
+<script>
+  const el = (id) => document.getElementById(id);
+  let app = null, status = { phase: 'idle', players: [] }, skew = 0, lastNoteText = '', lastNoteAt = 0;
+  try { el('name').value = localStorage.getItem('spName') || ''; } catch (e) {}
+  el('name').addEventListener('input', () => { try { localStorage.setItem('spName', el('name').value); } catch (e) {} });
+  const myName = () => el('name').value.trim();
+  const me = () => (app && (status.players || []).find((p) => p.id === app.clientId)) || null;
+  const meIndex = () => (app ? (status.players || []).findIndex((p) => p.id === app.clientId) : -1);
+  const nowMs = () => Date.now() + skew;
+  const say = (t) => { el('msg').textContent = t; };
+  const send = (o) => (app ? app.send(o).catch((e) => { el('note').textContent = 'Could not send: ' + e.message; lastNoteAt = Date.now(); }) : Promise.resolve());
+  function seg(box, list, cur, set) {
+    box.replaceChildren(...list.map(([v, t]) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.setAttribute('aria-pressed', String(v === cur));
+      b.addEventListener('click', () => { set(v); render(); }); return b;
+    }));
+  }
+  const secsLeft = (at) => Math.max(0, Math.ceil((at - nowMs()) / 1000));
+  let draw = () => {}, tickGame = () => '', onStatus = () => {};
+// This code is copyrighted.  The copyright holder is determined as documented in the Github repository history.
+// This code is licensed under the Affero General Public License, version 3.0 or later.  Other licenses may be available from the copyright holders.
+
+// The theme of this app: empty for Christmas (ice blocks, a red sled, a snowball, golden presents and snow, written in
+// game.mjs and the phone page). A theme pack puts here (every key optional):
+//   paddle: the word for the sled ("sled", on the phone and in the wide bonus' name)
+//   emoji, play, cheer: the phone's line while playing ("🧊", "Keep the snowball up and break the ice!", "Break the ice!")
+//   lost: why a game ends when the balls run out ("Out of snowballs!"); endWinText / endLoseText: the ending's words
+//   multi: the extra-ball bonus' name ("⚪ Extra ball")
+//   iceColor, toughColor, sledColor, ballColor: the default colours (hex); gift, ribbon: the bonus blocks' colours
+//   sled: how the paddle is drawn ("sled": runners curled up at both ends, "basket": both ends raised, "bar": flat)
+//   back: what falls behind (snow, confetti, petals, bubbles, bats, leaves, stars or none)
+//   shapes: the walls of the levels, in turn (lake, snowflake, tree, garlands, igloo, heart, star, egg, pumpkin, smile,
+//           cake, flag, ring, mask, diamond, wave, checker, stripes, arch)
+//   strip: the phone strip's two background colours (hex, top and bottom)
+const THEME = {};
+
+  // the season's words and colours (theme.mjs; empty for Christmas: the sled, the snowball, the ice)
+  const T_PADDLE = THEME.paddle || 'sled';
+  const T_PLAY = (THEME.emoji || '🧊') + ' ' + (THEME.play || 'Keep the snowball up and break the ice!');
+  const T_CHEER = THEME.cheer || 'Break the ice!';
+  if (THEME.sledColor) el('sled').style.background = '#' + THEME.sledColor;
+  if (THEME.strip) el('strip').style.background = 'linear-gradient(180deg, #' + THEME.strip[0] + ', #' + THEME.strip[1] + ')';
+  // ---- how a visitor plays (the same in every game that moves): 👆 finger, 📱 tilting the phone, 🧍 the body sensor ----
+  // Tilt needs a phone with a motion sensor and the page opened in https (browsers keep the sensor from plain http
+  // pages); on an iPhone the visitor allows it once. The body sensor shows only when the app has one that answers.
+  const CTL_NAMES = { finger: '👆 Finger', tilt: '📱 Tilt', body: '🧍 Body' };
+  let ctl = 'finger';
+  try { ctl = localStorage.getItem('ezCtl') || 'finger'; } catch (e) { /* private mode */ }
+  const ctlClamp = (v) => Math.max(0, Math.min(1, v));
+  const tiltOk = () => typeof window.DeviceOrientationEvent !== 'undefined' && window.isSecureContext !== false;
+  const ctlList = (s) => ['finger', tiltOk() && 'tilt', s && s.sensor && s.sensor.ok && 'body'].filter(Boolean);
+  function ctlDraw(box, s) {
+    const l = ctlList(s);
+    if (!l.includes(ctl)) ctl = 'finger';
+    if (ctl === 'tilt' && !tilt.on) tiltAsk();   // Tilt chosen before (kept on the phone): listen to the sensor now
+    box.classList.toggle('hidden', l.length < 2);
+    seg(box, l.map((k) => [k, CTL_NAMES[k]]), ctl, (v) => { ctl = v; try { localStorage.setItem('ezCtl', v); } catch (e) { /* */ } if (v === 'tilt') tiltAsk(); });
+  }
+  function ctlHint(s) {
+    if (ctl === 'tilt') return tilt.got ? 'Tilt your phone left and right (hold it the way you like: that is the middle).' : 'Tilt: move your phone a little so it can feel the tilt…';
+    if (ctl === 'body') return 'Move left and right in front of the lights: the sensor sees you' + (s && s.sensor ? ' (' + s.sensor.n + ' ' + (s.sensor.n === 1 ? 'person' : 'people') + ' seen)' : '') + '.';
+    return '';
+  }
+  const tilt = { on: false, got: false, x: 0.5, y: 0.5, cx: null, cy: null, raw: [0, 0], range: 22, fns: [] };
+  async function tiltAsk() {
+    try {
+      if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') {
+        const r = await DeviceOrientationEvent.requestPermission();
+        if (r === 'denied') { el('note').textContent = 'The motion sensor was not allowed: play with the finger.'; ctl = 'finger'; render(); return false; }
+      }
+    } catch (e) { /* asked outside a tap, or not needed */ }
+    if (!tilt.on) { addEventListener('deviceorientation', onTilt); tilt.on = true; }
+    return true;
+  }
+  function onTilt(e) {
+    if (e.gamma == null || e.beta == null) return;
+    const a = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+    let lr = e.gamma, fb = e.beta;
+    if (a === 90) { lr = e.beta; fb = -e.gamma; } else if (a === -90 || a === 270) { lr = -e.beta; fb = e.gamma; }
+    tilt.raw = [lr, fb]; tilt.got = true;
+    if (tilt.cx === null) { tilt.cx = lr; tilt.cy = fb; }
+    tilt.x = ctlClamp(0.5 + (lr - tilt.cx) / (2 * tilt.range));
+    tilt.y = ctlClamp(0.5 + (fb - tilt.cy) / (2 * tilt.range));
+    if (ctl === 'tilt') for (const f of tilt.fns) f(tilt);
+  }
+  /** the way the phone is held now becomes the middle (at the start of each game) */
+  function tiltCentre() { if (tilt.got) { tilt.cx = tilt.raw[0]; tilt.cy = tilt.raw[1]; } tilt.x = tilt.y = 0.5; }
+  function onTiltMove(f) { tilt.fns.push(f); }
+  /** for games that turn (Snake): a tilt past about 18 degrees from the middle is a direction */
+  function tiltDir() {
+    const dx = tilt.raw[0] - (tilt.cx ?? tilt.raw[0]), dy = tilt.raw[1] - (tilt.cy ?? tilt.raw[1]);
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return null;
+    return Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+  }
+
+  const live = () => !!me() && ['ready', 'playing'].includes(status.phase);
+  const buzz = (ms) => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
+  // the way this phone plays the game on now (the one the game was started with, else the one picked)
+  const myCtl = () => (me() && status.ctl) || ctl;
+  // hold ◀ / ▶ (or the arrow keys): the sled moves while held
+  let held = 0;
+  function hold(d) {
+    if (d === held) return;
+    held = d;
+    if (!live()) return;
+    if (d) buzz(15);
+    send({ type: 'hold', d });
+  }
+  for (const b of el('holds').querySelectorAll('button')) {
+    const d = +b.dataset.d;
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); if (myCtl() !== 'finger') return; b.setPointerCapture(e.pointerId); b.classList.add('on'); hold(d); });
+    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => { b.classList.remove('on'); if (held === d) hold(0); });
+    b.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+  const KEYS = { ArrowLeft: -1, ArrowRight: 1 };
+  document.addEventListener('keydown', (e) => { if (e.key in KEYS) { e.preventDefault(); if (!e.repeat && myCtl() === 'finger') hold(KEYS[e.key]); } });
+  document.addEventListener('keyup', (e) => { if (e.key in KEYS && held === KEYS[e.key]) hold(0); });
+  // the slider: the sled goes to where the finger is (at most about 12 sends a second, the app takes 20)
+  let goal = 0.5, sentAt = 0, timer = null, lastSent = -1, sentFor = -1, sliding = false;
+  function sendGoal() {
+    clearTimeout(timer);
+    const wait = 80 - (Date.now() - sentAt);
+    if (wait > 0) { timer = setTimeout(sendGoal, wait); return; }
+    const v = Math.round(goal * 1000) / 1000;
+    if (status.game !== sentFor) { sentFor = status.game; lastSent = -1; }
+    if (Math.abs(v - lastSent) < 0.005) return;
+    sentAt = Date.now(); lastSent = v; send({ type: 'go', x: v });
+  }
+  function slide(e) {
+    if (!live() || myCtl() !== 'finger') return;
+    const r = el('strip').getBoundingClientRect();
+    goal = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+    el('sled').style.left = goal * 100 + '%';
+    held = 0;
+    sendGoal();
+  }
+  // tilting the phone moves the sled like the slider does
+  onTiltMove((t) => { if (!live() || myCtl() !== 'tilt') return; goal = t.x; el('sled').style.left = goal * 100 + '%'; held = 0; sendGoal(); });
+  el('strip').addEventListener('pointerdown', (e) => { if (myCtl() !== 'finger') return; el('strip').setPointerCapture(e.pointerId); sliding = true; buzz(10); slide(e); });
+  el('strip').addEventListener('pointermove', (e) => { if (sliding) slide(e); });
+  for (const ev of ['pointerup', 'pointercancel']) el('strip').addEventListener(ev, () => { sliding = false; });
+  draw = () => {
+    const s = status, m = me();
+    const busy = s.phase === 'ready' || s.phase === 'playing';
+    ctlDraw(el('ctl'), s);
+    el('ctlBox').classList.toggle('hidden', el('ctl').classList.contains('hidden'));
+    const pc = myCtl();
+    el('go').disabled = !app || busy || s.phase === 'unconfigured';
+    el('go').textContent = s.phase === 'over' ? 'Play again' : 'New game';
+    el('setup').classList.toggle('hidden', !!m && busy);
+    el('play').classList.toggle('hidden', s.phase === 'idle' || s.phase === 'unconfigured');
+    el('strip').classList.toggle('hidden', !(m && busy) || pc === 'body');
+    el('holds').classList.toggle('hidden', !(m && busy) || pc !== 'finger');
+    el('tip').textContent = pc === 'tilt' ? 'tilt your phone to move the ' + T_PADDLE : 'slide to move the ' + T_PADDLE;
+    el('quit').classList.toggle('hidden', !(m && busy));
+    el('score').textContent = s.score || 0; el('best').textContent = s.best || 0;
+    el('level').textContent = s.level || 1; el('lives').textContent = s.lives == null ? '' : s.lives;
+    el('bonus').textContent = (s.bonus || []).join(' · ');
+    if (m && busy && !sliding && typeof s.pos === 'number') el('sled').style.left = s.pos * 100 + '%';
+    if (!busy) { held = 0; sliding = false; }
+    let t = s.message || '';
+    if (m && s.phase === 'ready') t = 'Get ready! Watch the lights.';
+    if (m && s.phase === 'playing') t = T_PLAY;
+    if (m && busy && pc !== 'finger') t = ctlHint(s) + (s.phase === 'ready' ? ' Get ready!' : ' ' + T_CHEER);
+    if (!m && busy) t = (((s.players || [])[0] || {}).name || 'Someone') + ' is playing: ' + (s.score || 0) + ' points, level ' + (s.level || 1) + '.';
+    say(t);
+  };
+  tickGame = () => status.phase === 'ready' && status.startsAt ? 'Starts in ' + secsLeft(status.startsAt) + ' s'
+    : status.phase === 'playing' && status.endsAt && secsLeft(status.endsAt) <= 30 ? secsLeft(status.endsAt) + ' s left' : '';
+  el('go').addEventListener('click', () => { el('go').disabled = true; lastSent = -1; held = 0; if (ctl === 'tilt') tiltAsk(); tiltCentre(); send({ type: 'new', name: myName(), control: ctl }); say('Starting…'); setTimeout(render, 1500); });
+  el('quit').addEventListener('click', () => { held = 0; send({ type: 'quit' }); });
+
+  function render() {
+    draw();
+    el('timer').textContent = tickGame() || '';
+    const n = app && status.notices && status.notices[app.clientId];
+    if (n && n !== lastNoteText) { lastNoteText = n; lastNoteAt = Date.now(); el('note').textContent = n; }
+    if (!n) lastNoteText = '';
+    if (Date.now() - lastNoteAt > 5000) el('note').textContent = '';
+  }
+  function init() {
+    app = EZApp.connect();
+    app.onStatus((s, snap) => {
+      if (!s) return;
+      if (snap && typeof snap.at === 'number') skew = snap.at - Date.now();
+      const old = status; status = s; onStatus(old, s);
+      render();
+    });
+    app.ready.then(render).catch((e) => say('Could not reach the player: ' + e.message));
+    setInterval(() => { el('timer').textContent = tickGame() || ''; }, 250);
+    // An EZPlayer from before the apps framework (no _picker.js next to the page) does not tell the app which pages are
+    // open: this page says "here" every few seconds while it takes part (its phone is in the status, or a game waits
+    // for players), so a phone that was closed is taken out instead of keeping the others waiting.
+    fetch('_picker.js', { method: 'HEAD', cache: 'no-store' }).then((r) => {
+      if (r.ok) return;
+      const hereNow = () => {
+        if (document.visibilityState === 'hidden') return;
+        if (['waiting', 'lobby'].includes(status.phase) || JSON.stringify(status).includes(app.clientId)) app.send({ type: 'here' }).catch(() => {});
+      };
+      setInterval(hereNow, 8000);
+      document.addEventListener('visibilitychange', hereNow);
+    }).catch(() => {});
+    render();
+  }
+  // The player serves the SDK next to every app page, on the LAN and through the cloud.
+  const sdk = document.createElement('script');
+  sdk.src = '_sdk.js';
+  sdk.onload = init;
+  sdk.onerror = () => say('Could not load the app SDK.');
+  document.head.appendChild(sdk);
+</script>
+</body>
+</html>

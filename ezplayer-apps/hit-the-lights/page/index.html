@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0d0a16">
+<title>Hit the Lights</title>
+<style>
+  :root { color-scheme: dark; --bg: #0d0a16; --panel: #1a1428; --raise: #261d3a; --line: #3a2d52; --text: #fff; --dim: #bfb3d4; --accent: #ffc83c; --c1: #ff2a2a; --c2: #2a7bff; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); font: 16px/1.4 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  body { display: flex; flex-direction: column; align-items: center; padding: 12px 14px 24px; gap: 12px; min-height: 100dvh; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+  h1 { margin: 4px 0 0; font-size: 24px; text-align: center; }
+  .panel { width: 100%; max-width: 420px; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  label { color: var(--dim); font-size: 14px; }
+  input[type=text] { width: 100%; font: inherit; font-size: 18px; color: var(--text); background: var(--raise); border: 1px solid var(--line); border-radius: 12px; padding: 12px; user-select: text; -webkit-user-select: text; }
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+  .seg button, .grid button { min-height: 48px; border-radius: 12px; border: 2px solid var(--line); background: var(--raise); color: var(--text); font: 700 15px/1.2 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; cursor: pointer; }
+  .seg button[aria-pressed="true"] { border-color: var(--accent); background: #3a2f12; }
+  .btn { min-height: 54px; border-radius: 14px; border: 0; background: var(--accent); color: #1a1200; font: 800 18px/1 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; cursor: pointer; width: 100%; }
+  .btn.ghost { background: var(--raise); color: var(--text); border: 1px solid var(--line); min-height: 44px; font-size: 15px; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  #msg { text-align: center; font-weight: 700; font-size: 18px; min-height: 26px; max-width: 420px; }
+  #note { text-align: center; color: #ff9a9a; min-height: 20px; font-size: 15px; max-width: 420px; }
+  #timer { text-align: center; color: var(--dim); font-size: 14px; min-height: 18px; }
+  .panel, #msg, #note, button { overflow-wrap: anywhere; }   /* a long word (a name, a note) wraps instead of widening the page */
+  .players { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; }
+  .players span { flex: 1; text-align: center; padding: 6px; border-radius: 10px; border: 2px solid transparent; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .players span.turn { border-color: var(--accent); }
+  .big { text-align: center; font: 900 34px/1.1 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  .hidden { display: none !important; }
+  .props { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; touch-action: manipulation; }
+  .props.many { grid-template-columns: repeat(3, 1fr); }
+  .props button { min-height: 86px; border-radius: 18px; border: 3px solid rgba(255,255,255,.25); color: #000; font: 800 16px/1.15 system-ui, sans-serif; cursor: pointer; padding: 6px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+  .props button.darkText { color: #000; }
+  .props button.lightText { color: #fff; text-shadow: 0 1px 2px #000; }
+  .props button .e { font-size: 30px; line-height: 1; }
+  .props button:active { transform: scale(.96); border-color: #fff; }
+  .props.off button { opacity: .45; }
+  .fb { text-align: center; font: 900 24px/1.2 system-ui, sans-serif; min-height: 30px; }
+  .fb.hit { color: #6dff8a; }
+  .fb.miss { color: #ff6a6a; }
+  .hearts { letter-spacing: 2px; }
+  body.flashHit { box-shadow: inset 0 0 0 6px #39d353; }
+  body.flashMiss { box-shadow: inset 0 0 0 6px #ff2a2a; }
+  .props.body button { cursor: default; }
+  .props.body button.here { opacity: 1; border-color: #fff; box-shadow: 0 0 0 4px #fff; }
+
+</style>
+</head>
+<body>
+<h1>🎯 Hit the Lights</h1>
+<div class="panel" id="namePanel">
+  <label for="name">Your name</label>
+  <input type="text" id="name" maxlength="16" placeholder="Your name" autocomplete="off">
+</div>
+<div class="panel" id="setup">
+  <div id="modeBox"><label>Play</label><div class="seg" id="modes"></div></div>
+  <div id="ctlBox" class="hidden"><label>Play with</label><div class="seg" id="ctl"></div></div>
+  <button class="btn" id="go" disabled>New game</button>
+  <button class="btn hidden" id="join">Join the duel</button>
+</div>
+<div class="panel hidden" id="play">
+  <div class="players" id="players"></div>
+  <div class="fb" id="fb"></div>
+  <div class="props" id="props"></div>
+  <button class="btn ghost hidden" id="quit">Stop</button>
+</div>
+
+<div id="timer"></div>
+<div id="msg">Connecting...</div>
+<div id="note"></div>
+<script>
+  const el = (id) => document.getElementById(id);
+  let app = null, status = { phase: 'idle', players: [] }, skew = 0, lastNoteText = '', lastNoteAt = 0;
+  try { el('name').value = localStorage.getItem('spName') || ''; } catch (e) {}
+  el('name').addEventListener('input', () => { try { localStorage.setItem('spName', el('name').value); } catch (e) {} });
+  const myName = () => el('name').value.trim();
+  const me = () => (app && (status.players || []).find((p) => p.id === app.clientId)) || null;
+  const meIndex = () => (app ? (status.players || []).findIndex((p) => p.id === app.clientId) : -1);
+  const nowMs = () => Date.now() + skew;
+  const say = (t) => { el('msg').textContent = t; };
+  const send = (o) => (app ? app.send(o).catch((e) => { el('note').textContent = 'Could not send: ' + e.message; lastNoteAt = Date.now(); }) : Promise.resolve());
+  function seg(box, list, cur, set) {
+    box.replaceChildren(...list.map(([v, t]) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.setAttribute('aria-pressed', String(v === cur));
+      b.addEventListener('click', () => { set(v); render(); }); return b;
+    }));
+  }
+  const secsLeft = (at) => Math.max(0, Math.ceil((at - nowMs()) / 1000));
+  let draw = () => {}, tickGame = () => '', onStatus = () => {};
+// This code is copyrighted.  The copyright holder is determined as documented in the Github repository history.
+// This code is licensed under the Affero General Public License, version 3.0 or later.  Other licenses may be available from the copyright holders.
+
+// The theme of this app: empty for Christmas (its own colours and words, written in game.mjs and the phone page).
+// A theme pack puts its own here: cols (the 12 colours the props get when their line gives none; red is best kept out
+// of the first ones, a bad target strobes red), icon (a prop's icon when its line gives none, and the phone's 🎯),
+// duel ([[rrggbb, name], [rrggbb, name]]: the duel's two players on the matrix and in the ending's {colour}),
+// win / lose / count (the matrix's score colour for a win and a loss, the 3-2-1's colour), back (what falls in the
+// back of the matrix when no target is lit: snow, confetti, petals, bubbles, bats, leaves, stars or none),
+// greeting (said after the ending's words and the result on the phone) and words (the phone's words: hit, dodge,
+// wrong, bad, late, early, tap, run, hands, ready, idle).
+const THEME = {};
+
+  // the phone's words (a theme pack: its own)
+  const TW = Object.assign({ hit: '✔ +', wrong: '✖ Wrong prop!', bad: '✖ That was a bad one!', late: '✖ Too late!', early: '✖ Too soon: wait for a light!', dodge: '👍 Dodged! +',
+    tap: 'Tap the prop that lights up!', run: 'Run and stand in front of the prop that lights up!', hands: 'Red strobe: hands off!' }, THEME.words || {});
+  const ICON = THEME.icon || '🎯';
+  let mode = 'solo', propsSig = '', fbSeen = -1, fbGame = -1;
+  // how to play: 👆 the buttons (always) or 🧍 run to the prop (only alone, and only when the app has a body sensor that answers)
+  let ctl = 'tap';
+  try { ctl = localStorage.getItem('htl.ctl') === 'body' ? 'body' : 'tap'; } catch (e) { /* private mode */ }
+  const bodyOk = (s) => !!(s && s.sensor && s.sensor.ok) && mode === 'solo';
+  const FB = { hit: TW.hit, wrong: TW.wrong, bad: TW.bad, late: TW.late, early: TW.early, dodge: TW.dodge };
+  const busyNow = () => ['waiting', 'ready', 'playing'].includes(status.phase);
+  function tap(i) {
+    if (!me() || status.phase !== 'playing' || status.ctl === 'body') return;
+    try { navigator.vibrate && navigator.vibrate(12); } catch (e) {}
+    send({ type: 'tap', i, game: status.game });
+  }
+  const lightCol = (hex) => { const n = parseInt(String(hex || '').slice(0, 6), 16) || 0; return ((n >> 16) & 255) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11 > 120; };
+  function buildProps(list) {
+    const sig = JSON.stringify(list);
+    if (sig === propsSig) return;
+    propsSig = sig;
+    el('props').classList.toggle('many', list.length > 6);
+    el('props').replaceChildren(...list.map((p, i) => {
+      const b = document.createElement('button'); b.type = 'button';
+      b.style.background = '#' + (/^[0-9a-f]{6}$/i.test(p.c) ? p.c : 'ffffff');
+      b.className = lightCol(p.c) ? 'darkText' : 'lightText';
+      const e = document.createElement('span'); e.className = 'e'; e.textContent = p.e || ICON;
+      const n = document.createElement('span'); n.textContent = p.n || 'Prop';
+      b.append(e, n);
+      b.setAttribute('aria-label', (p.n || 'Prop') + ' (key ' + ((i + 1) % 10) + ')');
+      b.addEventListener('pointerdown', (ev) => { ev.preventDefault(); tap(i); });
+      return b;
+    }));
+  }
+  document.addEventListener('keydown', (e) => {   // a keyboard: 1 to 9, 0, - and = for the props in order
+    const i = '1234567890-='.indexOf(e.key);
+    if (i >= 0 && i < (status.props || []).length) { e.preventDefault(); tap(i); }
+  });
+  onStatus = (old, s) => {
+    const m = me();
+    if (!m || !m.fb) return;
+    if (s.game !== fbGame) { fbGame = s.game; fbSeen = 0; }
+    if (m.fb.n === fbSeen) return;
+    fbSeen = m.fb.n;
+    const good = m.fb.k === 'hit' || m.fb.k === 'dodge';
+    el('fb').textContent = (FB[m.fb.k] || '') + (m.fb.pts ? m.fb.pts : '');
+    el('fb').className = 'fb ' + (good ? 'hit' : 'miss');
+    document.body.classList.remove('flashHit', 'flashMiss');
+    void document.body.offsetWidth;
+    document.body.classList.add(good ? 'flashHit' : 'flashMiss');
+    setTimeout(() => document.body.classList.remove('flashHit', 'flashMiss'), 300);
+    try { navigator.vibrate && navigator.vibrate(good ? 40 : [120, 60, 120]); } catch (e) {}
+  };
+  const hearts = (p) => { const max = status.maxMisses || 3, used = Math.min(max, p.misses || 0); return '❤️'.repeat(max - used) + '🖤'.repeat(used); };
+  draw = () => {
+    const s = status, m = me(), busy = busyNow(), ps = s.players || [];
+    if (!s.duelOn && mode === 'duel') mode = 'solo';
+    el('modeBox').classList.toggle('hidden', !s.duelOn);
+    seg(el('modes'), [['solo', ICON + ' Alone'], ['duel', '⚔️ Duel (2 phones)']], mode, (v) => { mode = v; });
+    const canBody = bodyOk(s), ctlNow = canBody ? ctl : 'tap';
+    el('ctlBox').classList.toggle('hidden', !canBody);
+    seg(el('ctl'), [['tap', '👆 Buttons'], ['body', '🧍 Run to the prop']], ctlNow, (v) => { ctl = v; try { localStorage.setItem('htl.ctl', v); } catch (e) { /* */ } });
+    el('go').disabled = !app || busy || s.phase === 'unconfigured' || s.ready === false;
+    el('go').textContent = s.phase === 'over' ? 'Play again' : mode === 'duel' ? 'Start a duel' : 'New game';
+    el('join').classList.toggle('hidden', !(s.phase === 'waiting' && !m));
+    el('setup').classList.toggle('hidden', !!m && busy);
+    el('play').classList.toggle('hidden', s.phase === 'idle' || s.phase === 'unconfigured');
+    buildProps(s.props || []);
+    el('props').classList.toggle('hidden', !m || s.phase === 'waiting');
+    const bodyGame = s.ctl === 'body';
+    el('props').classList.toggle('off', s.phase !== 'playing' || bodyGame);
+    el('props').classList.toggle('body', bodyGame);
+    [...el('props').children].forEach((b, k) => b.classList.toggle('here', bodyGame && s.at === k));   // where the runner stands
+    el('quit').classList.toggle('hidden', !(m && busy));
+    el('quit').textContent = s.mode === 'duel' ? 'Leave the duel' : 'Stop';
+    el('players').replaceChildren(...ps.map((p) => {
+      const sp = document.createElement('span');
+      sp.textContent = p.name + ': ' + (p.score || 0) + ' ';
+      const h = document.createElement('span'); h.className = 'hearts'; h.textContent = hearts(p);
+      sp.append(h);
+      if (s.phase === 'over' && s.winner >= 0 && ps[s.winner] === p) sp.className = 'turn';
+      return sp;
+    }));
+    if (s.mode !== 'duel' && s.best) { const b = document.createElement('span'); b.textContent = 'Best ' + s.best; el('players').append(b); }
+    if (s.phase !== 'playing' && s.phase !== 'over') { el('fb').textContent = ''; }
+    let t = s.message || '';
+    if (m && s.phase === 'waiting') t = 'Waiting for a friend: ask them to open this page and tap Join the duel.';
+    if (m && s.phase === 'ready') t = bodyGame ? 'Get ready! Stand in the middle and learn the colours: the props, left to right, are the zones.' : 'Get ready! Learn the colours: each prop lights up in turn.';
+    if (m && s.phase === 'playing') t = bodyGame ? (s.badOn ? '🧍 ' + TW.run.replace(/!$/, '.') + ' Red strobe: get out of its zone!' : '🧍 ' + TW.run)
+      + (s.at >= 0 && s.props && s.props[s.at] ? ' You are at ' + (s.props[s.at].e || '') + ' ' + s.props[s.at].n + '.' : ' The sensor does not see you.')
+      : s.badOn ? ICON + ' ' + TW.tap.replace(/!$/, '.') + ' ' + TW.hands : ICON + ' ' + TW.tap;
+    if (!m && busy && s.phase !== 'waiting') t = s.message || 'A game is on.';
+    if (m && s.phase === 'over') { const p = ps.find((q) => q.id === m.id); if (p && p.bestMs) t = s.message + ' Fastest hit: ' + (p.bestMs / 1000).toFixed(2) + ' s.'; }
+    say(t);
+  };
+  tickGame = () => status.phase === 'ready' && status.startsAt ? 'Starts in ' + secsLeft(status.startsAt) + ' s'
+    : status.phase === 'waiting' && status.waitEndsAt ? 'Waiting ' + secsLeft(status.waitEndsAt) + ' s more'
+    : status.phase === 'playing' && status.endsAt && secsLeft(status.endsAt) <= 30 ? secsLeft(status.endsAt) + ' s left' : '';
+  el('go').addEventListener('click', () => { el('go').disabled = true; send({ type: 'new', mode, name: myName(), control: bodyOk(status) ? ctl : 'tap' }); say('Starting…'); setTimeout(render, 1500); });
+  el('join').addEventListener('click', () => { send({ type: 'join', name: myName() }); say('Joining…'); });
+  el('quit').addEventListener('click', () => send({ type: 'quit' }));
+
+  function render() {
+    draw();
+    el('timer').textContent = tickGame() || '';
+    const n = app && status.notices && status.notices[app.clientId];
+    if (n && n !== lastNoteText) { lastNoteText = n; lastNoteAt = Date.now(); el('note').textContent = n; }
+    if (!n) lastNoteText = '';
+    if (Date.now() - lastNoteAt > 5000) el('note').textContent = '';
+  }
+  function init() {
+    app = EZApp.connect();
+    app.onStatus((s, snap) => {
+      if (!s) return;
+      if (snap && typeof snap.at === 'number') skew = snap.at - Date.now();
+      const old = status; status = s; onStatus(old, s);
+      render();
+    });
+    app.ready.then(render).catch((e) => say('Could not reach the player: ' + e.message));
+    setInterval(() => { el('timer').textContent = tickGame() || ''; }, 250);
+    // An EZPlayer from before the apps framework (no _picker.js next to the page) does not tell the app which pages are
+    // open: this page says "here" every few seconds while it takes part (its phone is in the status, or a game waits
+    // for players), so a phone that was closed is taken out instead of keeping the others waiting.
+    fetch('_picker.js', { method: 'HEAD', cache: 'no-store' }).then((r) => {
+      if (r.ok) return;
+      const hereNow = () => {
+        if (document.visibilityState === 'hidden') return;
+        if (['waiting', 'lobby'].includes(status.phase) || JSON.stringify(status).includes(app.clientId)) app.send({ type: 'here' }).catch(() => {});
+      };
+      setInterval(hereNow, 8000);
+      document.addEventListener('visibilitychange', hereNow);
+    }).catch(() => {});
+    render();
+  }
+  // The player serves the SDK next to every app page, on the LAN and through the cloud.
+  const sdk = document.createElement('script');
+  sdk.src = '_sdk.js';
+  sdk.onload = init;
+  sdk.onerror = () => say('Could not load the app SDK.');
+  document.head.appendChild(sdk);
+</script>
+</body>
+</html>

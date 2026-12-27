@@ -11,3 +11,7 @@
   .table { display: flex; flex-direction: column; gap: 4px; }
   .table div { display: flex; justify-content: space-between; padding: 6px 10px; border-radius: 10px; background: var(--raise); font-weight: 700; border-left: 6px solid transparent; }
   .table div.me { box-shadow: 0 0 0 2px var(--accent) inset; }
+  .pull.still { min-height: 26vh; cursor: default; }
+  .pull.still:active { transform: none; filter: none; }
+  .meter { width: 100%; max-width: 420px; height: 16px; border-radius: 8px; overflow: hidden; background: var(--raise); }
+  .meter i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s linear; }

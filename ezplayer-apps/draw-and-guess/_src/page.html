@@ -1,0 +1,40 @@
+<div class="panel" id="setup" hidden>
+  <p class="hint" id="howto"></p>
+  <button class="btn" id="go" type="button" disabled hidden>✏️ New game</button>
+  <button class="btn" id="join" type="button" hidden>🙋 Join the game</button>
+</div>
+<div class="panel" id="lobby" hidden>
+  <div class="chips" id="lobbyList"></div>
+  <button class="btn" id="start" type="button" hidden>▶️ Start now</button>
+</div>
+<div class="panel" id="choose" hidden>
+  <label>Pick a word to draw (only you see it)</label>
+  <div id="choices"></div>
+</div>
+<div class="panel" id="table" hidden>
+  <div class="top"><span id="round"></span><b id="secs"></b><span id="lvl"></span></div>
+  <div id="word"></div>
+  <div id="boardBox" hidden><canvas id="board" width="640" height="320" aria-label="The drawing"></canvas></div>
+  <div id="tools" hidden>
+    <div class="tools" id="colours"></div>
+    <div class="tools" id="brushes" style="margin-top:8px"></div>
+    <label class="shake" id="shakeRow" style="margin-top:8px" hidden><input type="checkbox" id="shake"> 📱 Shake the phone to clear (↩️ brings it back)</label>
+  </div>
+  <form id="guessRow" hidden>
+    <input type="text" id="guess" maxlength="30" placeholder="What is it?" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" aria-label="Your guess">
+    <button class="btn" id="tryIt" type="submit">Guess</button>
+  </form>
+  <div id="mineNote" role="status"></div>
+  <div id="log"></div>
+  <div class="chips" id="chips"></div>
+  <button class="btn ghost" id="report" type="button" hidden>🚩 Report this drawing</button>
+</div>
+<div class="panel" id="result" hidden>
+  <label>The result</label>
+  <ol class="rank" id="ranking"></ol>
+</div>
+<div class="panel" id="bestBox" hidden>
+  <label>🏆 Best of the day</label>
+  <ol class="rank" id="best"></ol>
+</div>
+<button class="btn ghost" id="quit" type="button" style="max-width:420px" hidden>🚪 Leave the game</button>

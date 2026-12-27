@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0d0a16">
+<title>Wish Tree</title>
+<style>
+  :root { color-scheme: dark; --bg: #0d0a16; --panel: #1a1428; --raise: #261d3a; --line: #3a2d52; --text: #fff; --dim: #bfb3d4; --accent: #ffc83c; --c1: #ff2a2a; --c2: #2a7bff; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); font: 16px/1.4 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  body { display: flex; flex-direction: column; align-items: center; padding: 12px 14px 24px; gap: 12px; min-height: 100dvh; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+  h1 { margin: 4px 0 0; font-size: 24px; text-align: center; }
+  .panel { width: 100%; max-width: 420px; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  label { color: var(--dim); font-size: 14px; }
+  input[type=text] { width: 100%; font: inherit; font-size: 18px; color: var(--text); background: var(--raise); border: 1px solid var(--line); border-radius: 12px; padding: 12px; user-select: text; -webkit-user-select: text; }
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+  .seg button, .grid button { min-height: 48px; border-radius: 12px; border: 2px solid var(--line); background: var(--raise); color: var(--text); font: 700 15px/1.2 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; cursor: pointer; }
+  .seg button[aria-pressed="true"] { border-color: var(--accent); background: #3a2f12; }
+  .btn { min-height: 54px; border-radius: 14px; border: 0; background: var(--accent); color: #1a1200; font: 800 18px/1 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; cursor: pointer; width: 100%; }
+  .btn.ghost { background: var(--raise); color: var(--text); border: 1px solid var(--line); min-height: 44px; font-size: 15px; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  #msg { text-align: center; font-weight: 700; font-size: 18px; min-height: 26px; max-width: 420px; }
+  #note { text-align: center; color: #ff9a9a; min-height: 20px; font-size: 15px; max-width: 420px; }
+  #timer { text-align: center; color: var(--dim); font-size: 14px; min-height: 18px; }
+  .panel, #msg, #note, button { overflow-wrap: anywhere; }   /* a long word (a name, a note) wraps instead of widening the page */
+  .players { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; }
+  .players span { flex: 1; text-align: center; padding: 6px; border-radius: 10px; border: 2px solid transparent; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .players span.turn { border-color: var(--accent); }
+  .big { text-align: center; font: 900 34px/1.1 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  .hidden { display: none !important; }
+  [hidden] { display: none !important; }
+  .wtCount { align-items: center; text-align: center; padding: 18px 14px; }
+  .wtBig { font: 900 30px/1.15 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: var(--accent); }
+  .wtSub { color: var(--dim); font-size: 15px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips button { border-radius: 999px; border: 1px solid var(--line); background: var(--raise); color: var(--text); padding: 8px 12px; font: 600 14px/1.2 system-ui, sans-serif; cursor: pointer; }
+  .chips button[aria-pressed="true"] { border-color: var(--accent); background: #3a2f12; }
+  .sw { display: flex; flex-wrap: wrap; gap: 8px; }
+  .sw button { width: 44px; height: 44px; border-radius: 50%; border: 3px solid transparent; cursor: pointer; box-shadow: 0 0 10px currentColor; }
+  .sw button[aria-pressed="true"] { border-color: #fff; outline: 2px solid #000; }
+  .wtSend { max-width: 420px; min-height: 64px; font-size: 22px; }
+  .wtFind { max-width: 420px; background: #2a1f4a; color: #fff; border: 2px solid var(--accent); }
+  .wtFind.on { animation: wtGlow 0.6s ease-in-out infinite alternate; }
+  #shakeBtn { max-width: 420px; }
+  #shakeBtn[aria-pressed="true"] { border-color: var(--accent); background: #3a2f12; }
+  .hint { color: var(--dim); font-size: 14px; text-align: center; max-width: 420px; }
+  .wtTitle { font-weight: 800; text-align: center; }
+  .wishes { display: flex; flex-direction: column; gap: 6px; max-height: 40vh; overflow-y: auto; }
+  .wishes div { display: flex; gap: 10px; align-items: center; background: var(--raise); border-radius: 10px; padding: 8px 10px; font-size: 15px; }
+  .wishes i { flex: none; width: 14px; height: 14px; border-radius: 50%; box-shadow: 0 0 8px currentColor; }
+  @keyframes wtGlow { from { box-shadow: 0 0 4px var(--accent); } to { box-shadow: 0 0 18px var(--accent); } }
+  @media (prefers-reduced-motion: reduce) { .wtFind.on { animation: none; } }
+
+</style>
+</head>
+<body>
+<h1>🌟 Wish Tree</h1>
+<div class="panel" id="namePanel">
+  <label for="name">Your name</label>
+  <input type="text" id="name" maxlength="16" placeholder="Your name" autocomplete="off">
+</div>
+<div class="panel wtCount" id="countPanel">
+  <div class="wtBig" id="count" aria-live="polite">🌟</div>
+  <div class="wtSub" id="countSub"></div>
+</div>
+<div class="panel hidden" id="wishPanel">
+  <label for="text" id="textLabel">Your wish</label>
+  <input type="text" id="text" maxlength="60" autocomplete="off" placeholder="A white Christmas">
+  <div class="chips" id="suggestions"></div>
+  <label>Its colour</label>
+  <div class="sw" id="colours"></div>
+</div>
+<button class="btn wtSend hidden" id="send" type="button" disabled>🌟 Hang my wish</button>
+<button class="btn ghost hidden" id="shakeBtn" type="button" aria-pressed="false">📱 Shake to send: off</button>
+<button class="btn wtFind hidden" id="find" type="button">✨ Find my light</button>
+<div class="hint hidden" id="mine"></div>
+<div class="panel hidden" id="latestPanel">
+  <div class="wtTitle">The newest wishes</div>
+  <div class="wishes" id="latest"></div>
+</div>
+
+<div id="timer"></div>
+<div id="msg">Connecting...</div>
+<div id="note"></div>
+<script>
+  const el = (id) => document.getElementById(id);
+  let app = null, status = { phase: 'idle', players: [] }, skew = 0, lastNoteText = '', lastNoteAt = 0;
+  try { el('name').value = localStorage.getItem('spName') || ''; } catch (e) {}
+  el('name').addEventListener('input', () => { try { localStorage.setItem('spName', el('name').value); } catch (e) {} });
+  const myName = () => el('name').value.trim();
+  const me = () => (app && (status.players || []).find((p) => p.id === app.clientId)) || null;
+  const meIndex = () => (app ? (status.players || []).findIndex((p) => p.id === app.clientId) : -1);
+  const nowMs = () => Date.now() + skew;
+  const say = (t) => { el('msg').textContent = t; };
+  const send = (o) => (app ? app.send(o).catch((e) => { el('note').textContent = 'Could not send: ' + e.message; lastNoteAt = Date.now(); }) : Promise.resolve());
+  function seg(box, list, cur, set) {
+    box.replaceChildren(...list.map(([v, t]) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.setAttribute('aria-pressed', String(v === cur));
+      b.addEventListener('click', () => { set(v); render(); }); return b;
+    }));
+  }
+  const secsLeft = (at) => Math.max(0, Math.ceil((at - nowMs()) / 1000));
+  let draw = () => {}, tickGame = () => '', onStatus = () => {};
+  // ---- Wish Tree: write or pick a wish, pick its colour, send it; then find your light on the tree ----
+  // Nothing about the visitor is sent but the wish and the colour (no name). The status never holds a client id: each
+  // wish carries a hash of its phone (owner.mjs, included here), so this phone finds its own wishes in status.owners.
+  // 📱 Shake to send (when the settings allow it): a shake sends the wish written, or, once it is on the tree, makes the
+  // light sparkle again. The motion sensor needs the page opened in https; on an iPhone the visitor allows Motion once.
+  // (what the status holds is checked before use: a broken status must not break the page)
+// This code is copyrighted.  The copyright holder is determined as documented in the Github repository history.
+// This code is licensed under the Affero General Public License, version 3.0 or later.  Other licenses may be available from the copyright holders.
+
+/**
+ * Whose wish it is, as the phones see it. A phone sends its client id with every event, so a client id that shows in
+ * the status would let any phone act as another. The status shows this instead: two 32-bit FNV-1a hashes of the client
+ * id (64 bits). Each phone works out its own from its own client id (the page includes this file), and nobody can go
+ * from it back to a client id. (The same as Decorate the tree 3.0.)
+ */
+function ownerOf(id) {
+    const s = String(id ?? '');
+    let a = 0x811c9dc5, b = 0x9e3779b9;
+    for (let i = 0; i < s.length; i++) {
+        const c = s.charCodeAt(i);
+        a = Math.imul(a ^ c, 0x01000193);
+        b = Math.imul(b ^ c, 0x01000193) ^ (b >>> 15);
+    }
+    return (a >>> 0).toString(36) + '.' + (b >>> 0).toString(36);
+}
+
+  el('namePanel').classList.add('hidden');
+  const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+  const arr = (v) => (Array.isArray(v) ? v : []);
+  const txt = (v) => (typeof v === 'string' ? v : '');
+  const hexc = (v, d) => (typeof v === 'string' && /^[0-9a-f]{6}$/i.test(v) ? '#' + v : d);
+  const buzz = (ms) => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) { /* */ } };
+  let colour = 0, myHash = '', sentAt = 0, findUntil = 0, picked = '';
+  const mine = () => { if (app && !myHash) myHash = ownerOf(app.clientId); return myHash ? obj(obj(status.owners)[myHash]) : {}; };
+  const ready = () => !!app && status.phase !== 'unconfigured' && Array.isArray(status.colors);
+  const waitLeft = () => {
+    const m = mine(), at = Math.max(Number.isFinite(m.at) ? m.at : 0, sentAt);
+    return at ? Math.max(0, Math.ceil((at + (Number.isFinite(status.waitSecs) ? status.waitSecs : 180) * 1000 - nowMs()) / 1000)) : 0;
+  };
+  const clock = (s) => (s >= 60 ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') : s + ' s');
+
+  function sendWish() {
+    if (!ready() || waitLeft() > 0) return;
+    const t = el('text').value.trim();
+    if (!t) { el('note').textContent = status.free === false ? 'Pick a wish first.' : 'Write or pick a wish first.'; lastNoteAt = Date.now(); return; }
+    send({ type: 'wish', text: t, color: colour });
+    sentAt = nowMs(); findUntil = Date.now() + (Number.isFinite(status.sparkleSecs) ? status.sparkleSecs : 8) * 1000;
+    el('text').value = ''; picked = ''; buzz([30, 40, 30]);
+    render();
+  }
+  function findLight() {
+    if (!ready() || !(mine().k > 0)) return;
+    send({ type: 'find' });
+    findUntil = Date.now() + (Number.isFinite(status.sparkleSecs) ? status.sparkleSecs : 8) * 1000; buzz(40);
+    render();
+  }
+  el('send').addEventListener('click', sendWish);
+  el('find').addEventListener('click', findLight);
+  el('text').addEventListener('input', () => { picked = ''; render(); });
+  el('text').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); sendWish(); } });
+
+  // 📱 shake to send (asked for on a tap: iPhones allow the sensor only then)
+  const motionOk = () => typeof window.DeviceMotionEvent !== 'undefined' && window.isSecureContext !== false;
+  let shakeOn = false, listening = false, lastShake = 0, gAvg = null;
+  async function motionAsk() {
+    try {
+      if (window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission === 'function') {
+        const r = await DeviceMotionEvent.requestPermission();
+        if (r === 'denied') { el('note').textContent = 'The motion sensor was not allowed: tap the button instead.'; lastNoteAt = Date.now(); return false; }
+      }
+    } catch (e) { /* asked outside a tap, or not needed */ }
+    if (!listening) { addEventListener('devicemotion', onShake); listening = true; }
+    return true;
+  }
+  function onShake(e) {
+    if (!shakeOn || !status.shake) return;
+    let m = 0;
+    const a = e.acceleration;
+    if (a && a.x != null) m = Math.hypot(a.x, a.y || 0, a.z || 0);
+    else {
+      const g = e.accelerationIncludingGravity; if (!g || g.x == null) return;
+      const v = [g.x, g.y || 0, g.z || 0];
+      if (!gAvg) gAvg = v.slice();
+      gAvg = gAvg.map((x, i) => x * 0.9 + v[i] * 0.1);
+      m = Math.hypot(v[0] - gAvg[0], v[1] - gAvg[1], v[2] - gAvg[2]);
+    }
+    if (m > 15 && Date.now() - lastShake > 1500) {
+      lastShake = Date.now();
+      if (el('text').value.trim() && waitLeft() === 0) sendWish(); else findLight();
+    }
+  }
+  el('shakeBtn').addEventListener('click', async () => {
+    if (!shakeOn && !(await motionAsk())) return;
+    shakeOn = !shakeOn; render();
+  });
+
+  draw = () => {
+    const s = status, W = obj(s.words), on = ready();
+    el('countPanel').classList.toggle('hidden', !on);
+    el('wishPanel').classList.toggle('hidden', !on);
+    el('send').classList.toggle('hidden', !on);
+    const tonight = Number.isFinite(s.tonight) ? s.tonight : 0, count = Number.isFinite(s.count) ? s.count : 0;
+    el('count').textContent = (txt(W.emoji) || '🌟') + ' ' + tonight + ' wish' + (tonight === 1 ? '' : 'es') + ' tonight';
+    el('countSub').textContent = !count ? 'The tree is waiting for its first wish. Be the first!'
+      : count + ' light' + (count === 1 ? '' : 's') + ' on the tree' + (s.full ? ' (full: a new wish takes the place of the oldest)' : '') + (s.moment ? ' ✨ A wish moment!' : '');
+    // the wish
+    const free = s.free !== false;
+    el('text').classList.toggle('hidden', !free);
+    el('textLabel').textContent = free ? 'Your wish' : 'Pick a wish';
+    if (txt(W.placeholder)) el('text').placeholder = txt(W.placeholder);
+    const sug = arr(s.suggestions).filter((x) => typeof x === 'string');
+    const box = el('suggestions');
+    if (box.dataset.k !== sug.join('\n') + '|' + picked) {
+      box.dataset.k = sug.join('\n') + '|' + picked;
+      box.replaceChildren(...sug.map((p) => {
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = p; b.setAttribute('aria-pressed', String(p === picked));
+        b.addEventListener('click', () => { el('text').value = p; picked = p; render(); }); return b;
+      }));
+    }
+    const cols = arr(s.colors).filter((c) => typeof c === 'string');
+    if (colour >= cols.length) colour = 0;
+    const sw = el('colours');
+    if (sw.dataset.k !== cols.join() + '|' + colour) {
+      sw.dataset.k = cols.join() + '|' + colour;
+      sw.replaceChildren(...cols.map((c, i) => {
+        const b = document.createElement('button'); b.type = 'button'; b.style.background = hexc(c, '#fff'); b.style.color = hexc(c, '#fff');
+        b.setAttribute('aria-label', 'Colour ' + (i + 1)); b.setAttribute('aria-pressed', String(i === colour));
+        b.addEventListener('click', () => { colour = i; render(); }); return b;
+      }));
+    }
+    // sending, and the wait
+    const left = waitLeft(), b = el('send');
+    b.disabled = !on || left > 0 || !el('text').value.trim();
+    b.textContent = left > 0 ? '🌟 Another wish in ' + clock(left) : (txt(W.button) || '🌟 Hang my wish');
+    // my light
+    const m = mine(), has = on && m.k > 0;
+    el('find').classList.toggle('hidden', !has);
+    el('find').classList.toggle('on', Date.now() < findUntil);
+    el('find').textContent = Date.now() < findUntil ? '✨ Look for the sparkling light!' : '✨ Find my light';
+    el('mine').classList.toggle('hidden', !has);
+    el('mine').textContent = has ? (m.k === 1 ? 'Your wish is on the tree.' : 'Your ' + m.k + ' wishes are on the tree.') + ' Tap to make ' + (m.k === 1 ? 'it' : 'them') + ' sparkle.' : '';
+    el('shakeBtn').classList.toggle('hidden', !on || !s.shake || !motionOk());
+    el('shakeBtn').textContent = '📱 Shake to send: ' + (shakeOn ? 'on' : 'off'); el('shakeBtn').setAttribute('aria-pressed', String(shakeOn));
+    // the newest wishes (only when the host lets visitors see them)
+    const list = s.showOthers && Array.isArray(s.latest) ? s.latest.filter((x) => x && typeof x.t === 'string') : [];
+    el('latestPanel').classList.toggle('hidden', !on || !list.length);
+    const lb = el('latest'), lk = JSON.stringify(list);
+    if (lb.dataset.k !== lk) {
+      lb.dataset.k = lk;
+      lb.replaceChildren(...list.map((x) => { const d = document.createElement('div'), i = document.createElement('i'); i.style.background = hexc(x.c, '#fff'); i.style.color = hexc(x.c, '#fff'); d.append(i, x.t); return d; }));
+    }
+    say(on ? (Date.now() < findUntil ? '✨ Your light is sparkling on the tree!' : '') : txt(s.message) || 'Connecting...');
+  };
+  tickGame = () => {
+    const b = el('send');
+    if (b && ready()) {
+      const left = waitLeft(), want = left > 0 ? '🌟 Another wish in ' + clock(left) : (txt(obj(status.words).button) || '🌟 Hang my wish');
+      if (b.textContent !== want) render();
+      if (el('find').classList.contains('on') !== (Date.now() < findUntil)) render();
+    }
+    return '';
+  };
+
+  function render() {
+    draw();
+    el('timer').textContent = tickGame() || '';
+    const n = app && status.notices && status.notices[app.clientId];
+    if (n && n !== lastNoteText) { lastNoteText = n; lastNoteAt = Date.now(); el('note').textContent = n; }
+    if (!n) lastNoteText = '';
+    if (Date.now() - lastNoteAt > 5000) el('note').textContent = '';
+  }
+  function init() {
+    app = EZApp.connect();
+    app.onStatus((s, snap) => {
+      if (!s) return;
+      if (snap && typeof snap.at === 'number') skew = snap.at - Date.now();
+      const old = status; status = s; onStatus(old, s);
+      render();
+    });
+    app.ready.then(render).catch((e) => say('Could not reach the player: ' + e.message));
+    setInterval(() => { el('timer').textContent = tickGame() || ''; }, 250);
+    // An EZPlayer from before the apps framework (no _picker.js next to the page) does not tell the app which pages are
+    // open: this page says "here" every few seconds while it takes part (its phone is in the status, or a game waits
+    // for players), so a phone that was closed is taken out instead of keeping the others waiting.
+    fetch('_picker.js', { method: 'HEAD', cache: 'no-store' }).then((r) => {
+      if (r.ok) return;
+      const hereNow = () => {
+        if (document.visibilityState === 'hidden') return;
+        if (['waiting', 'lobby'].includes(status.phase) || JSON.stringify(status).includes(app.clientId)) app.send({ type: 'here' }).catch(() => {});
+      };
+      setInterval(hereNow, 8000);
+      document.addEventListener('visibilitychange', hereNow);
+    }).catch(() => {});
+    render();
+  }
+  // The player serves the SDK next to every app page, on the LAN and through the cloud.
+  const sdk = document.createElement('script');
+  sdk.src = '_sdk.js';
+  sdk.onload = init;
+  sdk.onerror = () => say('Could not load the app SDK.');
+  document.head.appendChild(sdk);
+</script>
+</body>
+</html>

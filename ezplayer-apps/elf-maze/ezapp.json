@@ -1,0 +1,13 @@
+{
+    "id": "elf-maze",
+    "name": "Elf Maze",
+    "version": "3",
+    "description": "Steer an elf through a maze on a matrix of the show from your phone; eat the candy, dodge the snowmen, melt them with a star",
+    "icon": "🧝",
+    "runtime": "node",
+    "start": ["main.mjs"],
+    "page": "page/",
+    "config": "config/",
+    "platforms": ["win32", "darwin", "linux"],
+    "events": { "perMinute": 900, "perClientPerSecond": 8 }
+}

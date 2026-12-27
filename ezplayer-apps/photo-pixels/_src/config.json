@@ -1,15 +1,12 @@
 {"title": "Photo in pixels",
  "icon": "📸",
  "min": [8, 8],
- "fps": 25,
  "intro": "Visitors take a selfie (or pick a photo) on their phone and see it on the matrix in pixels, in a frame of the season, after a \"3, 2, 1, flash!\". The phone shrinks the photo to a few squares and sends only those; nothing is saved: a photo is forgotten as soon as it has been on the lights. Pick the matrix, then Save.",
  "fields": [
   {"id": "display", "type": "select", "label": "📽️ How the matrix is seen", "options": [["auto", "Auto: a projector or screen when EZPlayer's Virtual Matrix shows it, else LED lights"], ["lights", "LED lights"], ["screen", "A projector or a screen (TV, monitor, LED panel software)"]], "default": "auto", "end": true, "hint": "To show it on a projector or a TV: in EZPlayer open Settings, Virtual Matrix, Add output, pick this matrix, Show: Full screen on the projector's display (HDMI), and Smooth for a wall. On a projector or a screen the app draws with more pixels and smooth letters instead of the square blocks that suit LEDs. Taken at the next game."},
   {"id": "countdown", "type": "check", "text": "\"3, 2, 1\" and a flash before each photo", "default": true},
   {"id": "showSecs", "type": "number", "label": "Seconds a photo stays on the lights", "min": 4, "max": 120, "default": 12},
   {"id": "waitSecs", "type": "number", "label": "Each phone waits before another photo (seconds)", "min": 0, "max": 3600, "default": 60},
-  {"id": "queueMax", "type": "number", "label": "Most photos waiting", "min": 1, "max": 30, "default": 6, "end": true, "hint": "A matrix of 32 x 32 or bigger shows faces best. Photos of people are shown in public: put up a sign, and switch the app off when you are not there."},
-  {"section": "🌐 Access"},
-  {"id": "access", "type": "select", "label": "🌐 Where visitors can use it", "options": [["both", "Both: on the show's Wi-Fi and through the show's page on the internet"], ["lan", "🏠 Only on the show's Wi-Fi (phones on the same network as the player)"], ["cloud", "🌍 Only through the show's page on the internet (the cloud)"]], "default": "both", "hint": "Phones opening it from the other place see a note saying where to open it, and what they send is not taken. Taken within a few seconds."}
+  {"id": "queueMax", "type": "number", "label": "Most photos waiting", "min": 1, "max": 30, "default": 6, "end": true, "hint": "A matrix of 32 x 32 or bigger shows faces best. Photos of people are shown in public: put up a sign, and switch the app off when you are not there."}
  ],
- "basic": ["showSecs", "waitSecs", "queueMax", "countdown", "display", "access"]}
+ "basic": ["showSecs", "waitSecs", "queueMax", "countdown", "display"]}

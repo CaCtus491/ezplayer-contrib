@@ -1,6 +1,8 @@
 <div class="panel" id="setup">
   <label>Pick your team</label>
   <div class="teams" id="teams"></div>
+  <div id="ctlBox" class="hidden"><label>Pull by</label>
+  <div class="seg" id="ctl"></div></div>
   <button class="btn" id="go" disabled>New game</button>
   <button class="btn hidden" id="join">Join the game</button>
   <button class="btn ghost hidden" id="start">Start now</button>
@@ -10,6 +12,7 @@
   <div class="names"><span id="nameA"></span><span id="nameB"></span></div>
 </div>
 <button class="pull hidden" id="pull" type="button">PULL!</button>
+<div class="meter hidden" id="meter"><i id="meterFill"></i></div>
 <div class="panel hidden" id="board">
   <div class="table" id="table"></div>
   <button class="btn ghost hidden" id="quit">Leave the game</button>

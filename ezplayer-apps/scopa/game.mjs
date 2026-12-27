@@ -26,15 +26,13 @@ export const LOOK = {
     win: THEME.win ?? 'ffd23f',
 };
 export const LEVELS = ['easy', 'normal', 'hard'];
-const DEFAULTS = { target: '', fps: 15, brightness: 100, seats: 2, maxSeats: 4, points: 11, mustCapture: false, level: 'normal', suits: 'two',
+const DEFAULTS = { target: '', seats: 2, maxSeats: 4, points: 11, mustCapture: false, level: 'normal', suits: 'two',
     turnSecs: 40, waitSecs: 45, partySecs: 10, roundSecs: 8, feltColour: '' };
 
 function cleanGame(raw) {
     const s = { ...DEFAULTS };
     if (!raw || typeof raw !== 'object') return s;
     if (typeof raw.target === 'string') s.target = raw.target.trim();
-    s.fps = num(raw.fps, 5, 30, s.fps);
-    s.brightness = num(raw.brightness, 10, 100, s.brightness);
     for (const [k, lo, hi] of [['seats', 2, 4], ['maxSeats', 2, 4], ['turnSecs', 15, 180], ['waitSecs', 10, 300], ['partySecs', 3, 30], ['roundSecs', 3, 30]]) s[k] = num(raw[k], lo, hi, s[k]);
     if ([0, 11, 15, 21].includes(Number(raw.points)) && raw.points !== '' && raw.points !== null) s.points = Number(raw.points);
     if (typeof raw.mustCapture === 'boolean') s.mustCapture = raw.mustCapture;

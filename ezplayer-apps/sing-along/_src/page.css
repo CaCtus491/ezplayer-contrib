@@ -1,0 +1,27 @@
+  [hidden] { display: none !important; }
+  .hint { color: var(--dim); font-size: 13px; text-align: center; }
+  .saWait { align-items: center; text-align: center; }
+  .saWaitT { font-weight: 800; font-size: 20px; }
+  .saNotes { display: flex; gap: 14px; font-size: 30px; color: var(--accent); }
+  .saNotes span { animation: saBob 2.4s ease-in-out infinite; }
+  .saNotes span:nth-child(2) { animation-delay: .4s; } .saNotes span:nth-child(3) { animation-delay: .8s; }
+  @keyframes saBob { 0%, 100% { transform: translateY(0); opacity: .55; } 50% { transform: translateY(-8px); opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .saNotes span { animation: none; } }
+  .saNow { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; justify-content: center; text-align: center; }
+  .saLbl { color: var(--dim); font-size: 13px; text-transform: uppercase; letter-spacing: .06em; }
+  .saTitle { font-weight: 800; font-size: 18px; }
+  .saPause { color: var(--accent); font-weight: 700; font-size: 14px; }
+  .saBox { --fs: 1; display: flex; flex-direction: column; gap: calc(10px * var(--fs)); text-align: center; min-height: calc(190px * var(--fs)); justify-content: center; padding: 6px 0; }
+  .saPrev { color: var(--dim); opacity: .45; font-size: calc(16px * var(--fs)); min-height: 1.3em; }
+  .saCur { font: 800 calc(28px * var(--fs))/1.25 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #fff; min-height: 2.5em; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 0 .3em; }
+  .saCur span { transition: color .15s; }
+  .saCur span.sung { color: var(--accent); }
+  .saCur span.now { --p: 0%; background: linear-gradient(90deg, var(--accent) var(--p), #fff var(--p)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .saCur.soon { color: var(--dim); }
+  .saCur.music { color: var(--accent); letter-spacing: .3em; }
+  .saNext { color: var(--dim); font-size: calc(19px * var(--fs)); font-weight: 600; min-height: 1.3em; }
+  .saNext2 { color: var(--dim); opacity: .5; font-size: calc(16px * var(--fs)); min-height: 1.3em; }
+  .saAll { --fs: 1; display: flex; flex-direction: column; gap: 4px; text-align: center; font-size: calc(19px * var(--fs)); font-weight: 600; max-height: 60vh; overflow-y: auto; user-select: text; -webkit-user-select: text; }
+  .saAll p { margin: 0; } .saAll p.gap { height: .6em; }
+  .saNone { text-align: center; color: var(--dim); font-weight: 700; padding: 18px 0; }
+  .saCount { text-align: center; color: var(--dim); font-size: 14px; min-height: 18px; }

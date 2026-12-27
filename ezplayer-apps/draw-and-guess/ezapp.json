@@ -1,0 +1,13 @@
+{
+    "id": "draw-and-guess",
+    "name": "Draw & Guess",
+    "version": "1",
+    "description": "A drawing game for 2 to 8 phones: one player draws a secret word with a finger, the drawing appears live on a matrix of the show, and the others race to guess it",
+    "icon": "✏️",
+    "runtime": "node",
+    "start": ["main.mjs"],
+    "page": "page/",
+    "config": "config/",
+    "platforms": ["win32", "darwin", "linux"],
+    "events": { "perMinute": 2400, "perClientPerSecond": 8 }
+}

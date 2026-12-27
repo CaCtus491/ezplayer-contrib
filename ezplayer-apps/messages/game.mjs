@@ -14,6 +14,7 @@ import { fontOf, styleOf, FONTS, STYLES } from './fonts.mjs';
 import fs from 'node:fs';
 import { Text, Fx, Anim, FX_LIST, FX_NAMES, PAL, hexRgb, plain, isBad, setBadExtra } from './lights.mjs';
 import { readGif } from './gif.mjs';
+import { aiVerdict, AI_URL, AI_MODEL, AI_PROMPT } from './ai.mjs';
 import { THEME } from './theme.mjs';
 import { House } from './house.mjs';
 import { MatrixLights } from './places.mjs';
@@ -33,8 +34,14 @@ function gifOf(f) {
 }
 
 export const minSize = { w: 8, h: 5 };
-const DEFAULTS = { target: '', fps: 25, brightness: 100, theme: THEME.fx ?? 'xm', free: true, presets: THEME.presets ?? 'Merry Christmas!\nHappy holidays!\nHo ho ho!\nLet it snow!', badWords: '',
-    textSecs: 15, fxSecs: 15, drawSecs: 15, gifSecs: 10, waitSecs: 20, queueMax: 10, gifAll: false };
+// what a phone is told when its message is refused (the word filter or the AI), and when the AI gave no answer: settings
+const REJECT_MSG = 'That message cannot be shown.';
+const AI_BUSY_MSG = 'That message cannot be checked right now. Try again later.';
+const DEFAULTS = { target: '', theme: THEME.fx ?? 'xm', free: true, presets: THEME.presets ?? 'Merry Christmas!\nHappy holidays!\nHo ho ho!\nLet it snow!', badWords: '',
+    textSecs: 15, fxSecs: 15, drawSecs: 15, gifSecs: 10, waitSecs: 20, queueMax: 10, gifAll: false,
+    rejectMsg: REJECT_MSG, aiBusyMsg: AI_BUSY_MSG,
+    fonts: FONTS.map(([k]) => k), styles: STYLES.map(([k]) => k),   // the letters visitors may pick
+    aiCheck: false, aiUrl: AI_URL, aiKey: '', aiModel: AI_MODEL, aiPrompt: AI_PROMPT, aiSecs: 8, aiFail: 'refuse' };
 // a new house place: the theme's two first colours for the letters
 const HOUSE = { ...HOUSE_DEFAULTS, col1: THEME.cols?.[0] ?? HOUSE_DEFAULTS.col1, col2: THEME.cols?.[1] ?? HOUSE_DEFAULTS.col2 };
 export const cleanHouse = (raw, d = HOUSE) => cleanHouseOf(raw, d);
@@ -44,14 +51,23 @@ export function cleanSettings(raw) {
     const s = { ...DEFAULTS, ...cleanPlaces(raw, HOUSE) };   // { places, everywhere }: version 8's settings become places here
     s.target = ''; s.noMatrix = true;   // player.mjs opens no lease: each place keeps its own (places.mjs, house.mjs)
     if (!raw || typeof raw !== 'object') return s;
-    s.fps = num(raw.fps, 5, 30, s.fps);
-    s.brightness = num(raw.brightness, 10, 100, s.brightness);
     if (typeof raw.theme === 'string' && Object.hasOwn(FX_LIST, raw.theme)) s.theme = raw.theme;
     for (const k of ['free', 'gifAll']) if (typeof raw[k] === 'boolean') s[k] = raw[k];
     if (typeof raw.presets === 'string') s.presets = raw.presets.slice(0, 2000);
     if (typeof raw.badWords === 'string') s.badWords = raw.badWords.slice(0, 3000);
     setBadExtra(s.badWords);   // the show's own blocked words, on top of the built-in Portuguese and English list
     for (const [k, lo, hi] of [['textSecs', 5, 120], ['fxSecs', 5, 120], ['drawSecs', 5, 120], ['gifSecs', 3, 120], ['waitSecs', 0, 600], ['queueMax', 1, 50]]) s[k] = num(raw[k], lo, hi, s[k]);
+    // the AI check (ai.mjs): visitors' own messages are judged by an AI after the word filter
+    // the fonts and styles visitors may pick (none ticked: the first one, Classic / Normal)
+    for (const [k, list] of [['fonts', FONTS], ['styles', STYLES]]) if (Array.isArray(raw[k])) { const ok = list.map(([v]) => v).filter((v) => raw[k].includes(v)); s[k] = ok.length ? ok : [list[0][0]]; }
+    for (const k of ['rejectMsg', 'aiBusyMsg']) if (typeof raw[k] === 'string' && raw[k].trim()) s[k] = raw[k].replace(/\s+/g, ' ').trim().slice(0, 200);
+    if (typeof raw.aiCheck === 'boolean') s.aiCheck = raw.aiCheck;
+    if (typeof raw.aiUrl === 'string' && /^https?:\/\/\S+$/.test(raw.aiUrl.trim())) s.aiUrl = raw.aiUrl.trim();
+    if (typeof raw.aiKey === 'string') s.aiKey = raw.aiKey.trim().slice(0, 300);
+    if (typeof raw.aiModel === 'string' && /^[\w.:@/-]{1,100}$/.test(raw.aiModel.trim())) s.aiModel = raw.aiModel.trim();
+    if (typeof raw.aiPrompt === 'string' && raw.aiPrompt.trim()) s.aiPrompt = raw.aiPrompt.slice(0, 8000);
+    s.aiSecs = num(raw.aiSecs, 2, 30, s.aiSecs);
+    if (raw.aiFail === 'refuse' || raw.aiFail === 'allow') s.aiFail = raw.aiFail;
     return s;
 }
 
@@ -97,6 +113,8 @@ class Drawing extends Anim {
 }
 
 const KINDS = ['text', 'gif', 'fx', 'draw'];
+/** handle()'s answer while the AI judges a message: what the phone is told for now (its page shows "checking" too) */
+export const CHECKING = 'Checking your message…';
 // a matrix place is made again when its model changes; a house place follows its models by itself (house.mjs)
 const placeKey = (c) => (c.kind === 'house' ? 'house' : 'matrix:' + modelsOf(c).join());
 
@@ -113,8 +131,6 @@ class Place {
                 size: (w, h) => { this.w = w; this.h = h; },
                 problem: (t) => { if (t) game.drop(this, `${this.cfg.name} is not available right now.`); },
                 refused: (why) => { this.refused = why; this.refusedAt = Date.now(); game.drop(this, `Could not show it on ${this.cfg.name}: ${why}`); },
-                brightness: () => (game.s.brightness ?? 100) / 100,
-                fps: () => game.s.fps,
             });
         }
     }
@@ -146,6 +162,9 @@ export class Game {
     constructor(s) {
         this.places = []; this.phase = 'idle'; this.players = [];
         this.byPhone = new Map(); this.n = 0; this.usesBy = {};
+        this.checking = new Map();   // phone -> a message the AI is judging (ai.mjs); it goes in line, or not, when the answer comes
+        this.verdicts = new Map();   // the AI's answers by the words, so the same message sent again is not asked again
+        this.logTo = null;           // player.mjs: (client, via, entry) adds a line to the host panel's log
         this.test = null; this.testN = null; this.sweep0 = Date.now();
         this.notify = null;   // player.mjs: (client, text) tells one phone why its request was dropped
         this.s = s;
@@ -190,7 +209,7 @@ export class Game {
 
     reset() { for (const p of this.places) { p.queue = []; p.cur = null; } this.phase = 'idle'; }
 
-    handle(client, d, now) {
+    handle(client, d, now, via = 'lan') {
         const kind = d.type;
         if (!KINDS.includes(kind)) return '';
         if (!this.places.length) return 'Not set up yet. Try again later.';
@@ -219,9 +238,9 @@ export class Game {
             const t = plain(String(d.text ?? '')).replace(/\s+/g, ' ').trim().slice(0, 40);
             if (!t) return 'Write a message first.';
             if (!this.s.free && !presetsOf(this.s).includes(t)) return 'Pick one of the messages.';
-            if (isBad(t)) return 'That message cannot be shown.';
+            if (isBad(t)) return this.s.rejectMsg;
             const c = Number.isInteger(d.color) && d.color >= 1 && d.color < PAL.length ? d.color : 1;
-            item = { kind, label: t, text: t, color: PAL[c], font: fontOf(d.font), style: styleOf(d.style) };   // the visitor's letters (fonts.mjs)
+            item = { kind, label: t, text: t, color: PAL[c], font: this.s.fonts.includes(d.font) ? fontOf(d.font) : this.s.fonts[0], style: this.s.styles.includes(d.style) ? styleOf(d.style) : this.s.styles[0] };   // the visitor's letters (fonts.mjs)
         } else if (kind === 'fx') {
             if (!FX_LIST[this.s.theme].some(([k]) => k === d.fx)) return 'Pick one of the effects.';
             item = { kind, label: FX_NAMES[d.fx], fx: d.fx };
@@ -237,12 +256,74 @@ export class Game {
             if (!/[1-8]/.test(px)) return 'Draw something first.';
             item = { kind, label: 'a drawing', dw, dh, px };
         }
-        item.client = client; item.n = ++this.n;
-        for (const p of open) p.queue.push({ ...item });
-        this.usesBy[WHAT[kind]] = (this.usesBy[WHAT[kind]] ?? 0) + 1;   // for the statistics: once, wherever it shows
-        this.byPhone.set(client, now);
+        item.client = client;
+        this.byPhone.set(client, now);   // the phone's wait starts now, also while the AI looks at it
         if (this.byPhone.size > 2000) for (const [k, v] of this.byPhone) if (now - v > 3600000) this.byPhone.delete(k);
+        // a visitor's own words (not one of the show's ready messages) can go to the AI first; it answers later
+        if (kind === 'text' && this.s.aiCheck && !presetsOf(this.s).includes(item.text)) {
+            this.check(client, item, targets.map((p) => p.id), via, this.logEntry(d, ''));
+            return CHECKING;
+        }
+        this.enqueue(item, open);
         return '';
+    }
+
+    /** a request that passed every check goes in line in each place given (counted once for the statistics) */
+    enqueue(item, open) {
+        item.n = ++this.n;
+        for (const p of open) p.queue.push({ ...item });
+        this.usesBy[WHAT[item.kind]] = (this.usesBy[WHAT[item.kind]] ?? 0) + 1;   // for the statistics: once, wherever it shows
+    }
+
+    /**
+     * the AI check of one message (ai.mjs): while it runs the phone sees "checking" (status().checking); then the message
+     * goes in line in the places still there with room, or the phone is told it cannot be shown. The host panel's log
+     * gets the line now, with the AI's reason (the phone only gets the plain answer).
+     */
+    check(client, item, placeIds, via, entry) {
+        const key = item.text.toLowerCase();
+        this.checking.set(client, { at: Date.now(), text: item.text });
+        const known = this.verdicts.get(key);
+        const ask = known ? Promise.resolve({ ...known, cached: true }) : aiVerdict(this.s, item.text).then((v) => {
+            this.verdicts.set(key, v);
+            if (this.verdicts.size > 500) this.verdicts.delete(this.verdicts.keys().next().value);
+            return v;
+        });
+        ask.then((v) => ({ ...v, failed: '' }), (e) => ({ ok: this.s.aiFail === 'allow', reason: '', failed: e.name === 'TimeoutError' ? 'no answer in time' : e.message }))
+            .then((v) => {
+                this.checking.delete(client);
+                let why = '', result;
+                const ai = v.failed ? `AI check failed (${v.failed})` : `AI${v.cached ? ' (as before)' : ''}: ${v.reason || (v.ok ? 'OK' : 'not OK')}`;
+                if (!v.ok) {
+                    why = v.failed ? this.s.aiBusyMsg : this.s.rejectMsg;
+                    result = v.failed ? `${ai}; refused` : ai;
+                } else {
+                    const open = placeIds.map((id) => this.place(id)).filter((p) => p && !p.whyNot() && p.queue.length < this.s.queueMax);
+                    if (!open.length) { why = 'The lights are busy. Try again in a moment.'; result = `${ai}; then ${why}`; }
+                    else { this.enqueue(item, open); result = `Queued for the lights · ${ai}${v.failed ? '; shown on the word filter alone' : ''}`; }
+                }
+                if (why) this.notify?.(client, why);
+                this.logTo?.(client, via, { ...entry, ok: !why, result });
+            })
+            .catch((e) => console.log(`AI check: ${e.message}`));
+    }
+
+    /**
+     * one line of the host panel's messages log (player.mjs sends it with the phone and how it came): what a phone asked
+     * for, where, and what happened to it (why: handle()'s answer, '' when it went in line). The words are the ones the
+     * visitor typed, before the filter, so the host sees what was blocked too.
+     */
+    logEntry(d, why) {
+        const kind = d?.type;
+        if (!KINDS.includes(kind) || why === CHECKING) return null;   // a message the AI is judging is logged when it answers
+        const place = d.place === 'all' ? 'Everywhere' : d.place == null ? '' : (this.place(d.place)?.cfg.name ?? String(d.place));
+        const text = kind === 'text' ? String(d.text ?? '').replace(/\s+/g, ' ').trim()
+            : kind === 'fx' ? (FX_NAMES[d.fx] ?? String(d.fx ?? ''))
+            : kind === 'gif' ? (PACK.find((g) => g.f === d.f)?.n ?? String(d.f ?? '')) : '';
+        const px = kind === 'draw' && typeof d.px === 'string' && /^[0-8]{1,4096}$/.test(d.px) && Number.isInteger(d.w) && Number.isInteger(d.h) && d.w * d.h === d.px.length ? d.px : '';
+        const result = !why ? 'Queued for the lights' : kind === 'text' && why === this.s.rejectMsg ? 'Blocked by the word filter' : why;
+        return { what: WHAT[kind], text, place, ok: !why, result,
+            ...(px ? { drawing: { w: d.w, h: d.h, px, pal: PAL } } : {}) };
     }
 
     next(p, now) {
@@ -281,7 +362,7 @@ export class Game {
     houseText(p, text, s, lt = {}) {   // lt: the visitor's letters { font, style }
         const rib = p.house.ribbonFor(s);
         if (!rib || !rib.W) return null;
-        const lay = layoutText(text, rib.rows, { font: lt.font, style: lt.style }), pass = rib.W + lay.cols.length;
+        const lay = layoutText(s.caps ? String(text).toUpperCase() : text, rib.rows, { font: lt.font, style: lt.style }), pass = rib.W + lay.cols.length;
         return { lay, top: Math.max(0, Math.floor((rib.rows - lay.h) / 2)), pass, secs: pass / s.houseSpeed * s.houseTimes };
     }
 
@@ -302,8 +383,11 @@ export class Game {
 
     drawText(s, h, t, color, now) {
         const pos = (t * s.houseSpeed) % h.pass;   // from the right end to the left end, again for each pass
+        const x0 = Math.round(h.pass - h.lay.cols.length - pos);   // the text's first column (as Scene.frame puts it)
         return { t: now / 1000, bg: s.houseBg, bgColor: hexRgb(s.bgColor), dim: s.bgDim / 100,
-            text: { lay: h.lay, top: h.top, pos, colour: letterColours(s.letters, hexRgb(s.col1), hexRgb(s.col2), hexRgb(color ?? s.col1)) } };
+            text: { lay: h.lay, top: h.top, pos, colour: letterColours(s.letters, hexRgb(s.col1), hexRgb(s.col2), hexRgb(color ?? s.col1)) },
+            // only the drops near the text: the rest of the house keeps the show (RGBA leases, house.mjs)
+            window: s.span === 'text' ? { from: x0, to: x0 + h.lay.cols.length - 1, fade: s.fadeDrops } : null };
     }
 
     /** the settings page's test: each model in its own colour with its number for 4 s (the order, and that all are there), then a sample text */
@@ -368,8 +452,8 @@ export class Game {
                 queue: p.queue.map((q) => ({ id: q.client, kind: q.kind })) };
         });
         const texts = places.filter((p) => p.allow.text && p.ready).length;
-        return { theme: s.theme, fx: FX_LIST[s.theme], free: s.free, presets: presetsOf(s), colors: PAL, waitSecs: s.waitSecs, fonts: FONTS, styles: STYLES,
-            places, everywhere: !!s.everywhere && texts > 1,
+        return { theme: s.theme, fx: FX_LIST[s.theme], free: s.free, presets: presetsOf(s), colors: PAL, waitSecs: s.waitSecs, fonts: FONTS.filter(([k]) => s.fonts.includes(k)), styles: STYLES.filter(([k]) => s.styles.includes(k)),
+            places, everywhere: !!s.everywhere && texts > 1, checking: [...this.checking.keys()],
             off: (s.places ?? []).filter((c) => c.problem).map((c) => ({ id: c.id, name: c.name, emoji: c.emoji, problem: c.problem })),   // not run
             gifs: places.some((p) => p.allow.gif) ? gifs.map((g) => [g.f, g.n]) : [], players: [],
             houseTest: T ? Math.max(0, Math.ceil((T.until - now) / 1000)) : 0, testPlace: T ? T.place.id : '', testInfo: T ? T.place.house.info : '' };

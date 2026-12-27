@@ -1,0 +1,36 @@
+  .hint { color: var(--dim); font-size: 14px; margin: 0; }
+  .seats { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+  .seats button, .seats span { padding: 6px 10px; border-radius: 10px; background: var(--raise); border: 2px solid transparent; font: 800 15px/1.2 system-ui, sans-serif; white-space: nowrap; cursor: pointer; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .seats .turn { border-color: var(--accent); box-shadow: 0 0 10px rgba(255,200,60,.5); }
+  .seats .view { text-decoration: underline; text-underline-offset: 3px; }
+  .dice { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .die { aspect-ratio: 1; border-radius: 16%; border: 3px solid transparent; background: var(--die, #f2f0e6); padding: 14%; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); cursor: pointer; position: relative; box-shadow: 0 3px 0 rgba(0,0,0,.5); }
+  .die i { border-radius: 50%; margin: 10%; }
+  .die i.on { background: var(--pip, #c00018); }
+  .die.held { border-color: var(--accent); background: var(--held, #ffd86a); transform: translateY(-4px); }
+  .die.held::after { content: 'KEPT'; position: absolute; left: 0; right: 0; bottom: -20px; text-align: center; font: 900 12px/1 system-ui, sans-serif; color: var(--accent); }
+  .die.off { opacity: .4; cursor: default; }
+  .die.spin { animation: wob .14s linear infinite; }
+  .dice { margin-bottom: 12px; }
+  @keyframes wob { 0% { transform: rotate(-14deg); } 50% { transform: rotate(14deg); } 100% { transform: rotate(-14deg); } }
+  .btn.roll { min-height: 84px; font-size: 30px; }
+  .shake { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--dim); font-size: 15px; }
+  .shake.hidden { display: none; }
+  .shake input { width: 22px; height: 22px; }
+  .news { text-align: center; color: var(--dim); min-height: 20px; font-size: 15px; }
+  .sheet { display: flex; flex-direction: column; gap: 4px; }
+  .sheet .t { text-align: center; font-weight: 800; }
+  .sheet button, .sheet .row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; min-height: 44px; padding: 6px 12px; border-radius: 10px; border: 2px solid var(--line); background: var(--raise); color: var(--text); font: 700 17px/1.2 system-ui, sans-serif; text-align: left; }
+  .sheet button { cursor: pointer; }
+  .sheet button:disabled { cursor: default; }
+  .sheet .v { font-weight: 900; min-width: 44px; text-align: right; }
+  .sheet .can .v { color: var(--accent); }
+  .sheet .zero .v { color: var(--dim); }
+  .sheet .done { background: #120e1c; }
+  .sheet .pick { border-color: var(--accent); background: #3a2f12; }
+  .sheet .sum { background: none; border-style: dashed; color: var(--dim); font-size: 15px; min-height: 36px; }
+  .sheet .tot { background: none; border: 0; font-size: 20px; }
+  .booktitle { font-weight: 800; text-align: center; }
+  .best { display: flex; flex-direction: column; gap: 4px; font-size: 16px; }
+  .best div { display: flex; justify-content: space-between; background: var(--raise); border-radius: 10px; padding: 6px 10px; }
+  .best .rec { color: var(--accent); background: none; }

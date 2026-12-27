@@ -20,15 +20,13 @@ export const minSize = { w: 8, h: 8 };
 // the phone sends the photo as many squares as the inside of the frame has, up to 192 a side and 14000 in all
 // (14000 squares are 56 KB of text: one event, under the player's 64 KB)
 const MAX_SIDE = 192, MAX_SQUARES = 14000;
-const DEFAULTS = { target: '', fps: 25, brightness: 100, frames: FRAMES.map(([k]) => k), noFrame: true, styles: STYLES.map(([k]) => k), showSecs: 12, countdown: true,
+const DEFAULTS = { target: '', frames: FRAMES.map(([k]) => k), noFrame: true, styles: STYLES.map(([k]) => k), showSecs: 12, countdown: true,
     waitSecs: 60, queueMax: 6 };
 
 export function cleanSettings(raw) {
     const s = { ...DEFAULTS, frames: [...DEFAULTS.frames], styles: [...DEFAULTS.styles] };
     if (!raw || typeof raw !== 'object') return s;
     if (typeof raw.target === 'string') s.target = raw.target.trim();
-    s.fps = num(raw.fps, 5, 30, s.fps);
-    s.brightness = num(raw.brightness, 10, 100, s.brightness);
     if (Array.isArray(raw.frames)) s.frames = FRAMES.map(([k]) => k).filter((k) => raw.frames.includes(k));
     if (Array.isArray(raw.styles)) { const st = STYLES.map(([k]) => k).filter((k) => raw.styles.includes(k)); if (st.length) s.styles = st; }
     for (const k of ['noFrame', 'countdown']) if (typeof raw[k] === 'boolean') s[k] = raw[k];

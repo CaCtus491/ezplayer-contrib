@@ -9,18 +9,19 @@
 
 import { num } from './multi-helpers.mjs';
 import { PROP_FX, PropFx, propsOf, geomsFor } from './models.mjs';
+import { Turns } from './turns.mjs';
 
 export const COLS = ['ff2a2a', 'ff8a1a', 'ffd23f', '39d353', '2ad4ff', '2a7bff', 'a35cff', 'ff5cc8', 'ffffff'];
 const MAX_KEYS = 48;
 const DEFAULTS = {
-    fps: 25, brightness: 100, props: '',
+    props: '',
     order: 'layout', turnSecs: 30, idleSecs: 10, queueMax: 20, pulse: 0.5, attack: 0, release: 0.8, fx: 'solid', rainbow: true,
 };
 
 export function cleanSettings(raw) {
     const s = { ...DEFAULTS };
     if (!raw || typeof raw !== 'object') return s;
-    for (const [k, lo, hi] of [['fps', 5, 30], ['brightness', 10, 100], ['turnSecs', 10, 300], ['idleSecs', 5, 120], ['queueMax', 1, 50],
+    for (const [k, lo, hi] of [['turnSecs', 10, 300], ['idleSecs', 5, 120], ['queueMax', 1, 50],
         ['pulse', 0.1, 3], ['attack', 0, 2], ['release', 0, 4]]) s[k] = num(raw[k], lo, hi, s[k]);
     if (typeof raw.props === 'string') s.props = raw.props.slice(0, 6000);
     if (['layout', 'list'].includes(raw.order)) s.order = raw.order;
@@ -37,7 +38,11 @@ export class App {
 
     constructor(s) {
         this.s = s; this.ready = false; this.keys = []; this.problems = [];
-        this.holder = null; this.until = 0; this.lastTap = 0; this.queue = [];
+        // the player and the line (turns.mjs): a turn of turnSecs, passed on after idleSecs without a tap; a phone whose
+        // page has closed leaves at once
+        this.turns = new Turns({ holdSecs: () => this.s.turnSecs, idleSecs: () => this.s.idleSecs, maxQueue: () => this.s.queueMax,
+            onTurn: () => { this.down.clear(); this.usesBy['turn'] = (this.usesBy['turn'] ?? 0) + 1; },
+            onEnd: () => this.down.clear() });   // the keys the last player held are let go
         this.env = new Map(); this.down = new Map(); this.eng = new Map(); this.colOf = new Map(); this.last = 0; this.t = 0; this.taps = 0;
         this.usesBy = {};   // turns given, for the statistics (multi.mjs sends it)
     }
@@ -59,30 +64,22 @@ export class App {
         this.notReady = !props.length ? 'Not set up yet: add the props to play in the app settings.' : 'None of the models is in the show: check the app settings.';
     }
 
-    next(now) {
-        this.holder = this.queue.shift() ?? null;
-        this.down.clear();   // the keys the last player held are let go
-        this.until = this.holder ? now + this.s.turnSecs * 1000 : 0;
-        if (this.holder) this.usesBy['turn'] = (this.usesBy['turn'] ?? 0) + 1;
-        this.lastTap = now;
-    }
+    get holder() { return this.turns.holder?.id ?? null; }
+    get until() { return this.turns.holder?.until ?? 0; }
+
+    /** the player's presence events (multi.mjs): a phone whose page has closed leaves the line or passes its turn on */
+    presence(client, state, now) { if (state === 'gone') this.turns.gone(client, now); }
 
     handle(client, d, now) {
         if (d.type !== 'play') return '';
         const mine = this.holder === client;
-        if (d.a === 'join') {
-            if (mine || this.queue.includes(client)) return '';
-            if (this.queue.length >= this.s.queueMax) return 'The line is full. Try again in a moment!';
-            this.queue.push(client);
-            if (!this.holder) this.next(now);
-            return '';
-        }
-        if (d.a === 'leave') { if (mine) this.next(now); else this.queue = this.queue.filter((q) => q !== client); return ''; }
+        if (d.a === 'join') return this.turns.join(client, {}, now) === 'full' ? 'The line is full. Try again in a moment!' : '';
+        if (d.a === 'leave') { this.turns.leave(client, now); return ''; }
         if (!['tap', 'down', 'up'].includes(d.a)) return '';
         if (!mine) return d.a === 'up' ? '' : 'It is not your turn yet.';
         const ks = Array.isArray(d.k) ? d.k.filter((k) => Number.isInteger(k) && k >= 0 && k < this.keys.length).slice(0, 10) : [];
         const col = Number.isInteger(d.c) && d.c >= 0 && d.c < COLS.length ? COLS[d.c] : null;
-        this.lastTap = now;
+        this.turns.touch(client, now);
         for (const k of ks) {
             if (d.a === 'up') { const x = this.down.get(k); if (x) x.off = Math.min(x.off, Math.max(now, x.at + this.s.pulse * 1000)); continue; }
             this.taps++;
@@ -94,9 +91,8 @@ export class App {
     }
 
     step(now) {
-        if (this.down.size) this.lastTap = now;   // a key held down is playing too
-        if (this.holder && (now > this.until || now - this.lastTap > this.s.idleSecs * 1000)) this.next(now);
-        if (!this.holder && this.queue.length) this.next(now);
+        if (this.down.size && this.holder) this.turns.touch(this.holder, now);   // a key held down is playing too
+        this.turns.step(now);   // the turn ends at turnSecs, or idleSecs without a tap; the next in line plays
     }
 
     frames(now) {
@@ -126,7 +122,7 @@ export class App {
     status() {
         const now = Date.now();
         return {
-            keys: this.keys.map((k) => ({ n: k.n, g: k.grp, e: k.e })), cols: COLS, holder: this.holder, queue: this.queue,
+            keys: this.keys.map((k) => ({ n: k.n, g: k.grp, e: k.e })), cols: COLS, holder: this.holder, queue: this.turns.queue.map((e) => e.id),
             left: this.holder ? Math.max(0, Math.ceil((this.until - now) / 1000)) : 0, until: this.until, turnSecs: this.s.turnSecs,
             lit: [...this.env.keys()],
         };

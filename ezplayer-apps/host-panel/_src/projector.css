@@ -1,0 +1,85 @@
+  /* ---- 📽️ the projector settings on the panel */
+  #projBox .grid { display: grid; grid-template-columns: minmax(150px, auto) 1fr; gap: 8px 12px; align-items: center; margin-top: 10px; }
+  #projBox input[type=text] { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; width: 100%; }
+  #projBox .grid > div { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
+  #projLink { overflow-wrap: anywhere; color: var(--text); }
+  @media (max-width: 560px) { #projBox .grid { grid-template-columns: 1fr; } }
+
+  /* ---- 📽️ the projector screen itself (config/#projector): big, high contrast, no interaction */
+  body.proj { max-width: none; margin: 0; padding: 0; overflow: hidden; cursor: none; background: #05030a; --u: min(1vw, 1.6vh); --pc: var(--accent); }
+  body.proj > :not(#proj):not(script):not(style) { display: none !important; }
+  #proj { position: fixed; inset: 0; display: flex; flex-direction: column; padding: calc(var(--u) * 2.2) calc(var(--u) * 2.8); gap: calc(var(--u) * 1.6); color: #fff; font-size: calc(var(--u) * 2.4); line-height: 1.2; }
+  #proj[hidden] { display: none; }
+  #pvBg { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: radial-gradient(ellipse at 50% -10%, color-mix(in srgb, var(--pc) 32%, transparent), transparent 62%), radial-gradient(ellipse at 50% 120%, color-mix(in srgb, var(--pc2, var(--pc)) 22%, transparent), transparent 55%), #05030a; }
+  #pvBg i { position: absolute; top: -8vh; font-style: normal; opacity: 0.32; animation: pvFall linear infinite; will-change: transform; }
+  #pvBg.up i { top: auto; bottom: -8vh; animation-name: pvRise; }
+  @keyframes pvFall { from { transform: translate(0, 0) rotate(0); } to { transform: translate(4vw, 118vh) rotate(300deg); } }
+  @keyframes pvRise { from { transform: translate(0, 0); } to { transform: translate(-3vw, -118vh); } }
+  #pvTop { display: flex; align-items: center; gap: calc(var(--u) * 1.5); font-size: calc(var(--u) * 2.6); font-weight: 700; color: var(--pc); }
+  #pvTop .grow { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #pvClock { color: #fff; font-variant-numeric: tabular-nums; }
+  #pvConn { font-size: calc(var(--u) * 1.8); color: #ffd0a0; background: #3a1a00; border: 2px solid #ff9a3c; border-radius: 999px; padding: 0.15em 0.7em; }
+  #pvConn[hidden] { display: none; }
+  #pvBody { flex: 1; min-height: 0; display: grid; gap: calc(var(--u) * 2.4); grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "main side"; }
+  #pvBody.mx { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: minmax(0, 0.8fr) minmax(0, 1fr); grid-template-areas: "mx side" "main side"; }
+  #pvBody.mx #pvMain { gap: calc(var(--u) * 0.8); font-size: calc(var(--u) * 2); }
+  #pvBody.mx .pvIcon { font-size: calc(var(--u) * 4); }
+  #pvBody.mx .pvName { font-size: calc(var(--u) * 3.4); }
+  #pvBody.mx .pvPill { font-size: calc(var(--u) * 1.8); margin-top: 0; }
+  #pvBody.mx .pvMsg { font-size: calc(var(--u) * 2.4); }
+  #pvBody.mx .pvSeats { font-size: calc(var(--u) * 1.8); gap: calc(var(--u) * 0.6); grid-template-columns: repeat(auto-fill, minmax(calc(var(--u) * 17), 1fr)); }
+  #pvBody.mx .pvSeat { padding: calc(var(--u) * 0.4) calc(var(--u) * 0.9); }
+  #pvBody.mx .pvChip, #pvBody.mx .pvTeam { font-size: calc(var(--u) * 1.9); }
+  #pvBody.mx .pvCard { font-size: calc(var(--u) * 2.4); }
+  #pvBody.mx .pvDie { font-size: calc(var(--u) * 4.5); }
+  #pvBody.attract { grid-template-columns: minmax(0, 1fr); grid-template-areas: "main"; }
+  #pvBody.attract #pvSide, #pvBody.attract #pvMx, #pvBody:not(.mx) #pvMx { display: none; }
+  #pvMain { grid-area: main; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: calc(var(--u) * 1.4); overflow: hidden; }
+  #pvSide { grid-area: side; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 0; }
+  #pvMx { grid-area: mx; min-width: 0; min-height: 0; border: 3px solid color-mix(in srgb, var(--pc) 60%, #000); border-radius: calc(var(--u) * 1.2); overflow: hidden; background: #000; }
+  #pvMx iframe { width: 100%; height: 100%; border: 0; display: block; background: #000; }
+  .pvHead { display: flex; align-items: center; gap: calc(var(--u) * 1.6); min-width: 0; }
+  .pvIcon { font-size: calc(var(--u) * 7.5); line-height: 1; }
+  .pvName { font-size: calc(var(--u) * 5); font-weight: 800; line-height: 1.05; overflow-wrap: anywhere; }
+  .pvPill { display: inline-block; margin-top: calc(var(--u) * 0.6); font-size: calc(var(--u) * 2.2); font-weight: 800; color: #120c1c; background: var(--pc); border-radius: 999px; padding: 0.12em 0.8em; }
+  .pvMsg { font-size: calc(var(--u) * 3); font-weight: 600; overflow-wrap: anywhere; }
+  .pvWin { font-size: calc(var(--u) * 4); font-weight: 900; color: #ffe066; text-shadow: 0 0 0.4em #ff9a3c; overflow-wrap: anywhere; }
+  .pvSoon { font-size: calc(var(--u) * 3); font-weight: 800; color: #7dffa0; }
+  .pvSeats { display: grid; gap: calc(var(--u) * 1); grid-template-columns: repeat(auto-fill, minmax(calc(var(--u) * 24), 1fr)); }
+  .pvSeats.many { grid-template-columns: repeat(auto-fill, minmax(calc(var(--u) * 19), 1fr)); font-size: calc(var(--u) * 2); }
+  .pvSeat { background: rgba(20, 14, 34, 0.82); border: 3px solid #3a2d52; border-radius: calc(var(--u) * 1.2); padding: calc(var(--u) * 0.8) calc(var(--u) * 1.2); min-width: 0; }
+  .pvSeat b { display: block; font-size: 1.25em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pvSeat .st { color: #e6defa; font-size: 0.92em; font-variant-numeric: tabular-nums; }
+  .pvSeat.turn { border-color: var(--pc); box-shadow: 0 0 calc(var(--u) * 1.6) var(--pc); background: color-mix(in srgb, var(--pc) 22%, #140e22); }
+  .pvSeat.win { border-color: #ffe066; box-shadow: 0 0 calc(var(--u) * 1.8) #ffb000; }
+  .pvSeat.away { opacity: 0.55; }
+  .pvTeams { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 1); }
+  .pvTeam { font-size: calc(var(--u) * 2.8); font-weight: 800; padding: 0.2em 0.7em; border-radius: calc(var(--u) * 1); background: rgba(20, 14, 34, 0.82); border: 3px solid var(--tc, #3a2d52); }
+  .pvRow { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--u) * 0.9); }
+  .pvLbl { color: #d8cdef; font-weight: 700; }
+  .pvCard { display: inline-flex; align-items: center; justify-content: center; min-width: 1.8em; height: 2.5em; padding: 0 0.25em; background: #fff; color: #111; border-radius: 0.25em; font-size: calc(var(--u) * 3.2); font-weight: 800; box-shadow: 0 0.1em 0.3em #000; }
+  .pvCard.red { color: #d0021b; }
+  .pvDie { font-size: calc(var(--u) * 7); line-height: 1; }
+  .pvChip { font-size: calc(var(--u) * 2.3); font-weight: 700; background: rgba(20, 14, 34, 0.82); border: 2px solid #3a2d52; border-radius: 999px; padding: 0.15em 0.8em; }
+  .pvBar { position: relative; height: calc(var(--u) * 4.5); border-radius: 999px; background: #241a38; border: 3px solid #3a2d52; overflow: hidden; }
+  .pvBar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, var(--pc), #fff); }
+  .pvBar span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: calc(var(--u) * 2.6); color: #fff; text-shadow: 0 0 0.3em #000, 0 0 0.3em #000; }
+  .pvQr { display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 0.8); background: #fff; color: #111; border-radius: calc(var(--u) * 1.4); padding: calc(var(--u) * 1.2); box-shadow: 0 0 calc(var(--u) * 3) color-mix(in srgb, var(--pc) 55%, transparent); }
+  .pvQr canvas { display: block; image-rendering: pixelated; }
+  .pvQr .say { font-size: calc(var(--u) * 2.8); font-weight: 900; }
+  .pvQr .link { font: 800 calc(var(--u) * 2) ui-monospace, Consolas, monospace; max-width: calc(var(--u) * 34); text-align: center; overflow-wrap: anywhere; }
+  .pvNoQr { max-width: calc(var(--u) * 34); font-size: calc(var(--u) * 2.2); color: #ffd0a0; background: #2a1a0a; border: 3px solid #ff9a3c; border-radius: calc(var(--u) * 1.2); padding: calc(var(--u) * 1.4); }
+  .pvTitle { font-size: calc(var(--u) * 5.2); font-weight: 900; text-align: center; color: #fff; text-shadow: 0 0 0.35em var(--pc); }
+  .pvSub { font-size: calc(var(--u) * 2.8); text-align: center; color: #e6defa; }
+  .pvTiles { flex: 1; min-height: 0; display: grid; gap: calc(var(--u) * 1.8); grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); }
+  .pvTile { min-height: 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 0.6); background: rgba(20, 14, 34, 0.82); border: 3px solid color-mix(in srgb, var(--pc) 55%, #3a2d52); border-radius: calc(var(--u) * 1.4); padding: calc(var(--u) * 1); overflow: hidden; }
+  .pvTile .nm { font-size: calc(var(--u) * 3); font-weight: 800; text-align: center; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pvTile .qrw { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; }
+  .pvTile canvas { display: block; image-rendering: pixelated; background: #fff; border-radius: calc(var(--u) * 0.6); }
+  .pvTile .link { font: 700 calc(var(--u) * 1.5) ui-monospace, Consolas, monospace; text-align: center; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #fff; }
+  .pvTile .now { font-size: calc(var(--u) * 1.9); color: #7dffa0; font-weight: 700; }
+  .pvDots { display: flex; justify-content: center; gap: calc(var(--u) * 0.8); }
+  .pvDots i { width: calc(var(--u) * 1.2); height: calc(var(--u) * 1.2); border-radius: 50%; background: #3a2d52; }
+  .pvDots i.on { background: var(--pc); }
+  .pvCenter { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 2); text-align: center; }
+  .pvHint { position: fixed; left: 50%; bottom: calc(var(--u) * 1.2); transform: translateX(-50%); font-size: calc(var(--u) * 1.6); color: #d8cdef; background: rgba(0, 0, 0, 0.6); border-radius: 999px; padding: 0.2em 0.9em; }

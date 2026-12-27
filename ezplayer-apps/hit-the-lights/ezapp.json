@@ -1,0 +1,13 @@
+{
+    "id": "hit-the-lights",
+    "name": "Hit the Lights",
+    "version": "3",
+    "description": "A reaction game on the show's props: tap the prop's button on your phone while it is lit, faster scores more",
+    "icon": "🎯",
+    "runtime": "node",
+    "start": ["main.mjs"],
+    "page": "page/",
+    "config": "config/",
+    "platforms": ["win32", "darwin", "linux"],
+    "events": { "perMinute": 1200, "perClientPerSecond": 10 }
+}

@@ -1,7 +1,6 @@
 {"title": "Photo wall",
  "icon": "🖼️",
  "min": [8, 8],
- "fps": 20,
  "intro": "Visitors read a QR code (print it below) and take a photo on their phone; it joins a wall of everyone's photos sliding across the matrix, looping through all of them and growing as more come in. A new photo is shown big for a few seconds first. The photos are kept until the day you set (e.g. the end of Christmas) or until you delete them, and you can approve each one first. Pick the matrix, then Save.",
  "afterBuild": "photo-wall/_src/host.mjs",
  "fields": [
@@ -9,17 +8,13 @@
   {"id": "approve", "type": "check", "text": "✅ Approve each photo before it goes on the wall (below, under The photos)", "default": false},
   {"id": "layout", "type": "select", "label": "🧩 Layout", "options": [["auto", "🪄 Automatic: on a wide matrix a big photo and the others beside it (sharpest), else a grid sliding"], ["slide", "⬅️ A grid of photos sliding"], ["rows", "↔️ Rows going opposite ways"], ["spotlight", "🔦 A big photo (changing) and the others beside it"], ["frame", "🖼️ Photos going round the edge, the season's picture in the middle"]], "default": "auto"},
   {"id": "spotSecs", "type": "number", "label": "Seconds each big photo stays", "min": 2, "max": 60, "default": 5, "when": {"layout": ["spotlight", "auto"]}},
-  {"id": "tile", "type": "number", "label": "Size of each photo on the wall, in pixels (0: automatic, the photos fill the matrix or screen; or 4 to 96)", "min": 0, "max": 96, "default": 0},
   {"id": "dir", "type": "select", "label": "The photos slide", "options": [["left", "⬅️ To the left"], ["right", "➡️ To the right"], ["up", "⬆️ Up"], ["down", "⬇️ Down"]], "default": "left"},
   {"id": "speed", "type": "number", "label": "Speed (pixels a second; 0: standing still)", "min": 0, "max": 60, "default": 6, "end": true},
-  {"id": "gap", "type": "number", "label": "Space between the photos (pixels)", "min": 0, "max": 6, "default": 1},
   {"id": "bg", "type": "color", "label": "Colour between the photos", "default": "000000"},
   {"id": "wallFrame", "type": "select", "label": "🎄 A frame round the whole wall", "options": [["lights", "💡 Christmas lights, twinkling"], ["candy", "🍬 Candy cane"], ["gold", "✨ Gold, shining"], ["holly", "🌿 Holly (green with red berries)"], ["snow", "❄️ Snow and sparkles"], ["plain", "One colour (below)"], ["none", "No frame"]], "default": "lights"},
-  {"id": "wallWidth", "type": "number", "label": "Its width in pixels (0: automatic, from the screen's size)", "min": 0, "max": 8, "default": 0, "when": {"wallFrame": ["lights", "candy", "gold", "holly", "snow", "plain"]}},
   {"id": "centre", "type": "select", "label": "⭐ A picture in the middle of the wall (in \"round the edge\": the season's own when none)", "options": [["none", "None: only the photos"], ["emblem", "🎄 The season's own picture (a Christmas tree)"], ["rosette", "🌟 A rosette with a star (turning colours)"], ["star", "⭐ A glowing star"], ["snowflake", "❄️ A snowflake"], ["tree", "🎄 A Christmas tree"], ["fireworks", "🎆 Fireworks"], ["heart", "❤️ A heart"], ["hearts", "💕 Two hearts"], ["dove", "🕊️ A dove"], ["egg", "🥚 A painted egg"], ["pumpkin", "🎃 A pumpkin"], ["turkey", "🦃 A turkey"], ["mask", "🎭 A carnival mask"], ["cake", "🎂 A birthday cake"], ["balloons", "🎈 Balloons"]], "default": "none"},
   {"id": "centreSize", "type": "number", "label": "Its size (% of the matrix's height)", "min": 20, "max": 100, "default": 60, "when": {"centre": ["emblem", "rosette", "star", "snowflake", "tree", "fireworks", "heart", "hearts", "dove", "egg", "pumpkin", "turkey", "mask", "cake", "balloons"]}, "end": true},
   {"id": "tileFrame", "type": "select", "label": "🎄 A frame round each photo", "options": [["lights", "💡 Christmas lights, twinkling"], ["candy", "🍬 Candy cane"], ["gold", "✨ Gold, shining"], ["holly", "🌿 Holly (green with red berries)"], ["snow", "❄️ Snow and sparkles"], ["plain", "One colour (below)"], ["none", "No frame"]], "default": "lights"},
-  {"id": "frameWidth", "type": "number", "label": "The frame's width in pixels (0: automatic, from the photos' size)", "min": 0, "max": 4, "default": 0, "when": {"tileFrame": ["lights", "candy", "gold", "holly", "snow", "plain"]}},
   {"id": "look", "type": "select", "label": "Look", "options": [["natural", "Natural colours (a little brighter: LEDs look pale)"], ["vivid", "Vivid colours"], ["bw", "Black and white"], ["warm", "Old photo (warm)"]], "default": "natural", "end": true},
   {"id": "newBig", "type": "check", "text": "🔍 Show each new photo big for a few seconds first", "default": true},
   {"id": "newSecs", "type": "number", "label": "Seconds a new photo is shown big", "min": 2, "max": 30, "default": 6, "when": {"newBig": true}},
@@ -32,8 +27,7 @@
   {"section": "🔳 The QR code"},
   {"id": "qrUrl", "type": "text", "label": "The address the QR code opens (empty: this player's visitors' page, for phones on the same network; for phones outside, the show's cloud page)", "default": "", "placeholder": "http://192.168.1.10:3000/apps/photo-wall/"},
   {"id": "qr", "type": "check", "text": "Show the QR code on the wall too (needs at least about 40 pixels of height; best on a screen)", "default": false},
-  {"id": "qrCorner", "type": "select", "label": "In the corner", "options": [["br", "Bottom right"], ["bl", "Bottom left"], ["tr", "Top right"], ["tl", "Top left"]], "default": "br", "when": {"qr": true}},
-  {"id": "qrScale", "type": "number", "label": "Pixels for each square of the code (0: automatic, about a third of the screen's height; or 1 to 6)", "min": 0, "max": 6, "default": 0, "when": {"qr": true}, "end": true},
+  {"id": "qrCorner", "type": "select", "label": "In the corner", "options": [["br", "Bottom right"], ["bl", "Bottom left"], ["tr", "Top right"], ["tl", "Top left"]], "default": "br", "when": {"qr": true}, "end": true},
   {"section": "📦 Keeping the photos"},
   {"id": "keepUntil", "type": "text", "label": "Keep the photos until (year-month-day; the day after, they are deleted and the wall closes; empty: until you delete them)", "default": "", "placeholder": "2027-01-06"},
   {"id": "photoSize", "type": "select", "label": "How much detail each photo keeps (photos already taken keep theirs). Bigger photos are sharper but fewer fit", "options": [["0", "Automatic: the matrix's own size (its height, up to 192 x 192): as sharp as the matrix can show"], ["48", "48 x 48 (up to 1500 photos)"], ["64", "64 x 64 (up to 900 photos)"], ["96", "96 x 96 (up to 400 photos)"], ["128", "128 x 128 (up to 225 photos)"], ["160", "160 x 160 (up to 144 photos)"], ["192", "192 x 192 (up to 100 photos)"]], "default": "0"},
@@ -42,8 +36,6 @@
   {"id": "waitSecs", "type": "number", "label": "Each phone waits before sending another photo (seconds)", "min": 0, "max": 3600, "default": 60},
   {"id": "perPhone", "type": "number", "label": "Most photos from one phone (0: no limit)", "min": 0, "max": 100, "default": 5, "end": true},
   {"section": "📸 The photos"},
-  {"id": "photos", "type": "host", "label": "The photos on the wall"},
-  {"section": "🌐 Access"},
-  {"id": "access", "type": "select", "label": "🌐 Where visitors can use it", "options": [["both", "Both: on the show's Wi-Fi and through the show's page on the internet"], ["lan", "🏠 Only on the show's Wi-Fi (phones on the same network as the player)"], ["cloud", "🌍 Only through the show's page on the internet (the cloud)"]], "default": "both", "hint": "Phones opening it from the other place see a note saying where to open it, and what they send is not taken. Taken within a few seconds."}
+  {"id": "photos", "type": "host", "label": "The photos on the wall"}
  ],
- "basic": ["approve", "layout", "tile", "wallFrame", "centre", "tileFrame", "dir", "speed", "keepUntil", "qrUrl", "photos", "display", "access"]}
+ "basic": ["approve", "layout", "wallFrame", "centre", "tileFrame", "dir", "speed", "keepUntil", "qrUrl", "photos", "display"]}

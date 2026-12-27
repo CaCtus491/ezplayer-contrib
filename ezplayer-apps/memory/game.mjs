@@ -20,7 +20,7 @@ export const minSize = { w: 16, h: 16 };
 export const COLOURS = ['ff3030', '2b8cff', '39d353', 'ffd23f', 'ff4fd8', '35e0e0', 'ff8a1a', '9b5cff'];
 export const TEAM_NAMES = ['Red', 'Blue', 'Green', 'Yellow'];
 const DEFAULTS = {
-    target: '', fps: 20, brightness: 100, pairs: 0, pictures: 'theme', teams: 0, maxPlayers: 20, turnSecs: 20, lobbySecs: 45,
+    target: '', pairs: 0, pictures: 'theme', teams: 0, maxPlayers: 20, turnSecs: 20, lobbySecs: 45,
     awayAfter: 2, showSecs: 2, partySecs: 10, level: 'normal', cpuSeat: true,
 };
 export const LEVELS = ['easy', 'normal', 'hard'];
@@ -38,8 +38,6 @@ function cleanGame(raw) {
     const s = { ...DEFAULTS };
     if (!raw || typeof raw !== 'object') return s;
     if (typeof raw.target === 'string') s.target = raw.target.trim();
-    s.fps = num(raw.fps, 5, 30, s.fps);
-    s.brightness = num(raw.brightness, 10, 100, s.brightness);
     s.pairs = raw.pairs === 0 ? 0 : num(raw.pairs, 3, MAX_PAIRS, s.pairs);   // 0: as many as the matrix shows as pictures
     if (raw.pictures === 'theme' || raw.pictures === 'season' || (typeof raw.pictures === 'string' && Object.hasOwn(SETS, raw.pictures))) s.pictures = raw.pictures;
     if ([0, 2, 3, 4].includes(Number(raw.teams)) && raw.teams !== '' && raw.teams !== null) s.teams = Number(raw.teams);   // the settings page saves '2'

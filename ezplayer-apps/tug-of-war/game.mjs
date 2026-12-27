@@ -6,26 +6,42 @@
  * harder. A team wins when the knot reaches its line, or by being ahead when the time is up. Each team's pull is the
  * taps of its players divided by how many they are, so a small team can beat a big one. With only one team, the
  * computer pulls the other side.
+ *
+ * Three ways to pull, picked on each phone (tapping is the default):
+ *  - 👆 tap the big button;
+ *  - 📱 shake: the phone turns how hard and how fast it is shaken into pulls (at most SHAKE_RATE a second, a bit
+ *    less than a quick tapper, so shaking is not an easy win) and sends them like taps, through the same per-second
+ *    limits, plus a shake limit of its own here;
+ *  - 🧍 the body sensor: the people moving in front of the lights pull. The radar's play area is split in two halves,
+ *    the left half (as the players see it) pulls for team 1 and the right half for team 2, like the rope on the lights;
+ *    when only one team plays with the body, the whole area pulls for it. Each person's movement (steps, running on
+ *    the spot, jumping about: the radar sees each person's spot wobble) counts as pulls, at most BODY_RATE a second
+ *    per person, and a half never pulls more than BODY_RATE a second for each body player of that team, so a crowd in
+ *    front of the lights is not stronger than the phones it stands for.
  */
 
 import { cleanEnd, colourName } from './ending.mjs';
 import { hexRgb, hex, painter, cleanName, num } from './player.mjs';
 import { bigGlyph } from './lights.mjs';
+import { sensor, cleanSensor, SENSOR_DEFAULTS } from './sensor.mjs';
 
 export const minSize = { w: 8, h: 4 };
-const DEFAULTS = { target: '', fps: 25, brightness: 100, color1: 'ff2a2a', color2: '2a7bff', name1: '', name2: '',
-    maxPlayers: 16, lobbySecs: 20, roundSecs: 30, strength: 'normal', cpu: 'normal' };
+const DEFAULTS = { target: '', color1: 'ff2a2a', color2: '2a7bff', name1: '', name2: '',
+    maxPlayers: 16, lobbySecs: 20, roundSecs: 30, strength: 'normal', cpu: 'normal', ...SENSOR_DEFAULTS };
 const STRENGTH = { easy: 0.6, normal: 1, hard: 1.6 };     // taps needed: hard asks for more
 const CPU = { off: 0, easy: 3.5, normal: 5, hard: 6.5 };    // the computer's taps a second
 const MAX_BATCH = 8, BATCH_MS = 250;                       // a phone sends its taps in batches
 const TAP_RATE = 30, TAP_BURST = 16;                       // each player's taps refill at ~30 a second, up to 16 saved; more do not count
+const SHAKE_RATE = 8, SHAKE_BURST = 4;                     // shaking: at most 8 pulls a second (a quick tapper does 7 to 10)
+const BODY_RATE = 8, BODY_PER_M = 6, BODY_JITTER = 0.03;   // the body: 6 pulls a metre moved, at most 8 a second a person; wobbles under 3 cm are the radar's noise
+const BODY_MATCH = 0.6;                                    // a person found again within 60 cm of where they were
+const ctlOf = (d) => (d && (d.control === 'shake' || d.control === 'body') ? d.control : 'tap');
+const NO_SENSOR = 'The body sensor is not answering: pull by tapping or shaking.';
 
 function cleanGame(raw) {
     const s = { ...DEFAULTS };
     if (!raw || typeof raw !== 'object') return s;
     if (typeof raw.target === 'string') s.target = raw.target.trim();
-    s.fps = num(raw.fps, 5, 30, s.fps);
-    s.brightness = num(raw.brightness, 10, 100, s.brightness);
     s.color1 = hex(raw.color1, s.color1);
     s.color2 = hex(raw.color2, s.color2);
     for (const k of ['name1', 'name2']) if (typeof raw[k] === 'string') s[k] = cleanName(raw[k], '');
@@ -34,6 +50,7 @@ function cleanGame(raw) {
     s.roundSecs = num(raw.roundSecs, 10, 120, s.roundSecs);
     if (typeof raw.strength === 'string' && Object.hasOwn(STRENGTH, raw.strength)) s.strength = raw.strength;
     if (typeof raw.cpu === 'string' && Object.hasOwn(CPU, raw.cpu)) s.cpu = raw.cpu;
+    cleanSensor(raw, s);
     return s;
 }
 
@@ -51,9 +68,10 @@ export class Game {
 
     reset() {
         this.phase = 'idle';
-        this.players = [];          // { id, name, team, taps, left, last }
+        this.players = [];          // { id, name, team, taps, left, last, ctl }
         this.pos = 0;               // the knot: -1 is team 1's line (left), +1 team 2's (right)
         this.t0 = 0; this.until = 0; this.reason = ''; this.winner = 0; this.cpuTeam = 0; this.lastStep = 0; this.pull = [0, 0];
+        this.seen = []; this.seenAt = 0; this.seenNow = 0; this.bodyAcc = [0, 0]; this.rr = 0;
     }
 
     /** a team's name: the one in the settings, or its colour ("Red team") */
@@ -74,9 +92,10 @@ export class Game {
         const want = d.team === 1 || d.team === 2 ? d.team : 0;
         if (d.type === 'new') {
             if (this.phase !== 'idle' && this.phase !== 'over') return 'A game is already on. Wait for it to end.';
+            if (ctlOf(d) === 'body' && !sensor.ok()) return NO_SENSOR;
             this.reset();
             this.id += 1;
-            this.players = [{ id: client, name: cleanName(d.name, 'Player 1'), team: want || 1, taps: 0, left: false, last: 0 }];
+            this.players = [{ id: client, name: cleanName(d.name, 'Player 1'), team: want || 1, taps: 0, left: false, last: 0, ctl: ctlOf(d) }];
             this.phase = 'lobby';
             this.until = now + this.s.lobbySecs * 1000;
             return '';
@@ -84,9 +103,10 @@ export class Game {
         if (d.type === 'join') {
             if (this.phase !== 'lobby') return 'The game has started; join the next one.';
             const active = this.players.filter((p) => !p.left).length;      // players who quit the lobby do not take a place
-            if (me) { if (me.left && active >= this.s.maxPlayers) return 'The game is full.'; me.left = false; if (want) me.team = want; return ''; }   // back in after a Quit in the lobby
+            if (ctlOf(d) === 'body' && !sensor.ok()) return NO_SENSOR;
+            if (me) { if (me.left && active >= this.s.maxPlayers) return 'The game is full.'; me.left = false; if (want) me.team = want; me.ctl = ctlOf(d); return ''; }   // back in after a Quit in the lobby
             if (active >= this.s.maxPlayers) return 'The game is full.';
-            this.players.push({ id: client, name: cleanName(d.name, 'Player ' + (this.players.length + 1)), team: want || this.smaller(), taps: 0, left: false, last: 0 });
+            this.players.push({ id: client, name: cleanName(d.name, 'Player ' + (this.players.length + 1)), team: want || this.smaller(), taps: 0, left: false, last: 0, ctl: ctlOf(d) });
             return '';
         }
         if (!me) return d.type === 'pull' ? 'You are watching this game.' : '';
@@ -99,9 +119,10 @@ export class Game {
             return '';
         }
         if (d.type === 'pull') {
-            if (this.phase !== 'pull' || d.game !== this.id || me.left) return '';     // a player who left does not pull
+            if (this.phase !== 'pull' || d.game !== this.id || me.left || me.ctl === 'body') return '';     // a player who left does not pull; the body pulls through the sensor
             const asked = Number.isInteger(d.n) ? Math.max(0, Math.min(MAX_BATCH, d.n)) : 0;
-            me.tokens = Math.min(TAP_BURST, (me.tokens ?? TAP_BURST) + (now - me.last) * TAP_RATE / 1000);
+            const [rate, burst] = me.ctl === 'shake' ? [SHAKE_RATE, SHAKE_BURST] : [TAP_RATE, TAP_BURST];
+            me.tokens = Math.min(burst, (me.tokens ?? burst) + Math.max(0, now - me.last) * rate / 1000);
             me.last = now;
             const n = Math.min(asked, Math.floor(me.tokens));     // taps beyond the bucket do not count
             me.tokens -= n; me.taps += n;
@@ -154,10 +175,51 @@ export class Game {
         return { players: ps.map((p) => ({ name: p.name, score: p.taps })), winner: this.winner && !cpuWon ? this.teamName(this.winner) : '', cpuWon, what: this.cpuTeam ? 'cpu' : 'teams' };
     }
 
+    /** the players of team t who pull with the body */
+    bodies(t) { return this.team(t).filter((p) => p.ctl === 'body'); }
+
+    /**
+     * the body sensor: read it (slowly when nobody plays with the body, so the phones know whether it answers) and,
+     * while the rope is pulled, turn the movement of the people it sees into pulls for the teams that play with the body
+     */
+    useSensor(now) {
+        sensor.configure(this.s);
+        const b1 = this.bodies(1), b2 = this.bodies(2), body = this.phase === 'pull' && (b1.length + b2.length) > 0;
+        sensor.tick(now, !(body || (this.phase === 'count' && b1.length + b2.length > 0)));
+        if (!body || !sensor.ok()) { this.seen = []; this.seenAt = 0; this.seenNow = 0; this.bodyAcc = [0, 0]; return; }
+        if (sensor.at === this.seenAt) return;          // nothing new from the radar since the last look
+        const dt = this.seenNow ? Math.min(0.5, Math.max(0, (now - this.seenNow) / 1000)) : 0;   // the time since the last reading, by the game's clock
+        this.seenAt = sensor.at; this.seenNow = now;
+        const ps = sensor.people(), moved = [0, 0];
+        for (const p of ps) {
+            // the same person a moment ago: the nearest spot seen last time, within BODY_MATCH
+            let best = null, bd = BODY_MATCH * 1000;
+            for (const q of this.seen) { const dd = Math.hypot(p.x - q.x, p.y - q.y); if (dd < bd) { bd = dd; best = q; } }
+            if (!best) continue;
+            this.seen.splice(this.seen.indexOf(best), 1);
+            const m = bd / 1000;
+            if (m < BODY_JITTER) continue;
+            const side = !b2.length ? 0 : !b1.length ? 1 : p.u < 0.5 ? 0 : 1;     // one team with the body: the whole area is theirs
+            moved[side] += Math.min(m * BODY_PER_M, BODY_RATE * dt);             // each person: at most BODY_RATE pulls a second
+        }
+        this.seen = ps.map((p) => ({ x: p.x, y: p.y }));
+        [b1, b2].forEach((b, t) => {
+            if (!b.length) return;
+            // a half pulls at most BODY_RATE a second for each body player of that team; whole pulls are shared out among them
+            this.bodyAcc[t] += Math.min(moved[t], BODY_RATE * dt * b.length);
+            const n = Math.floor(this.bodyAcc[t]);
+            if (!n) return;
+            this.bodyAcc[t] -= n;
+            this.pull[t] += n;
+            for (let i = 0; i < n; i++) b[this.rr++ % b.length].taps += 1;
+        });
+    }
+
     step(now) {
+        const dt = Math.min(0.2, Math.max(0, (now - (this.lastStep || now)) / 1000));
+        this.useSensor(now);
         if (this.phase === 'idle') return;
         if (this.phase === 'pull') {
-            const dt = Math.min(0.2, (now - (this.lastStep || now)) / 1000);
             this.lastStep = now;
             if (this.cpuTeam) this.pull[this.cpuTeam - 1] += CPU[this.s.cpu] * dt * (0.75 + 0.5 * Math.random());
             // each team's pull: its taps per player; the knot moves by the difference
@@ -184,7 +246,7 @@ export class Game {
         if (this.phase === 'idle') return 'Start a tug of war!';
         if (this.phase === 'lobby') return `${this.teamName(1)}: ${n1} · ${this.teamName(2)}: ${n2}. Join now!`;
         if (this.phase === 'count') return 'Get ready to pull…';
-        if (this.phase === 'pull') return 'PULL! Tap as fast as you can!';
+        if (this.phase === 'pull') return 'PULL! As fast as you can!';
         if (this.reason) return this.reason;
         if (this.winner === this.cpuTeam) return 'The computer wins! Try again?';
         return `${this.teamName(this.winner)} wins!`;
@@ -193,7 +255,8 @@ export class Game {
     status() {
         return { game: this.id, until: this.until, maxPlayers: this.s.maxPlayers, pos: Math.round(this.pos * 1000) / 1000, winner: this.winner, cpu: this.cpuTeam,
             teams: [[this.teamName(1), this.s.color1], [this.teamName(2), this.s.color2]], cpuOn: CPU[this.s.cpu] > 0, batchMs: BATCH_MS, maxBatch: MAX_BATCH,
-            players: this.players.map((p) => ({ id: p.id, name: p.name, team: p.team, taps: p.taps, left: p.left })) };
+            sensor: sensor.state(), shakeRate: SHAKE_RATE, oneBody: !this.bodies(1).length || !this.bodies(2).length,
+            players: this.players.map((p) => ({ id: p.id, name: p.name, team: p.team, taps: p.taps, left: p.left, ctl: p.ctl })) };
     }
 
     render(out, w, h, now) {

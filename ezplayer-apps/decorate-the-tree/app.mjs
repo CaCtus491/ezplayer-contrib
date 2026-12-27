@@ -113,7 +113,21 @@ export const TEST_BANDS = TEST_RAW.length + COLORS.length + 3;
 // near the top of a round tree a decoration must not go all the way round it: a spot's place must be at least this many
 // decoration radii from the trunk (above the highest such place: the star's place)
 export const TOP_FIT = 0.9;
-const DEFAULTS = { target: '', shape: 'tree', star: '', kinds: KINDS.map(([k]) => k), fx: DECO_FX.map(([k]) => k), starFx: 'twinkle', starFxs: STAR_FX.map(([k]) => k), starPick: true, maxFx: 3, maxDeco: 5, starColor: 'ffbe28', starEvery: 30, treeColor: THEME.treeColor ?? '1e9e3c', treePick: true, fps: 20, brightness: 100, spots: 30, every: 60, show: 30, always: false, bg: 'green', restart: true, size: 100, view: 'front', frontDeg: 0, mirror: false, lookGuide: false,
+
+// a decoration should light at least COARSE_PX pixels: on a coarse round tree (few pixels for the decorations wanted)
+// they are made bigger, from the tree's own pixels (no setting), at most COARSE_GROW times
+export const COARSE_PX = 12, COARSE_GROW = 1.5;
+/** how much bigger the decorations must be on this tree: 1 when one of radius r round the spots already covers COARSE_PX
+ *  pixels on average (d2: the squared distance between two pixels), else up to COARSE_GROW */
+export function coarseGrow(pts, spots, r, d2) {
+    if (!spots.length || !(r > 0)) return 1;
+    const some = spots.slice(0, 24), r2 = r * r;
+    let lit = 0;
+    for (const c of some) for (let i = 0; i < pts.length; i++) if (d2(i, c) <= r2) lit++;
+    const avg = lit / some.length;
+    return avg >= COARSE_PX ? 1 : Math.min(COARSE_GROW, Math.sqrt(COARSE_PX / Math.max(1, avg)));
+}
+const DEFAULTS = { target: '', shape: 'tree', star: '', kinds: KINDS.map(([k]) => k), fx: DECO_FX.map(([k]) => k), starFx: 'twinkle', starFxs: STAR_FX.map(([k]) => k), starPick: true, maxFx: 3, maxDeco: 5, starColor: 'ffbe28', starEvery: 30, treeColor: THEME.treeColor ?? '1e9e3c', treePick: true, spots: 30, every: 60, show: 30, always: false, bg: 'green', restart: true, view: 'front', frontDeg: 0, mirror: false, lookGuide: false,
     gamma: 2.2, balR: 100, balG: 100, balB: 100, dim: 6 };
 const PARTY_MS = 15000;
 const MAX_CANDIDATES = 3000;
@@ -125,7 +139,7 @@ export function cleanSettings(raw) {
         if (Array.isArray(raw[key])) { const k = list.map(([x]) => x).filter((x) => raw[key].includes(x)); if (k.length) s[key] = k; }
     if (STAR_FX.some(([k]) => k === raw.starFx)) s.starFx = raw.starFx;
     for (const k of ['target', 'star']) if (typeof raw[k] === 'string') s[k] = raw[k].trim().slice(0, 200);
-    for (const [k, lo, hi] of [['fps', 5, 30], ['brightness', 10, 100], ['maxFx', 1, MAX_FX], ['maxDeco', 1, 10], ['starEvery', 0, 600], ['spots', 8, 60], ['every', 0, 600], ['show', 10, 300], ['size', 50, 200],
+    for (const [k, lo, hi] of [['maxFx', 1, MAX_FX], ['maxDeco', 1, 10], ['starEvery', 0, 600], ['spots', 8, 60], ['every', 0, 600], ['show', 10, 300],
         ['gamma', 1, 3], ['balR', 0, 100], ['balG', 0, 100], ['balB', 0, 100], ['dim', 0, 40]]) s[k] = num(raw[k], lo, hi, s[k]);
     for (const k of ['always', 'restart', 'starPick', 'treePick']) if (typeof raw[k] === 'boolean') s[k] = raw[k];
     if (typeof raw.treeColor === 'string' && /^#?[0-9a-fA-F]{6}$/.test(raw.treeColor)) s.treeColor = raw.treeColor.replace('#', '').toLowerCase();
@@ -209,7 +223,7 @@ export function axisOf(pts, y0, H, bx, bz) {
     return Number.isFinite(ax) && Number.isFinite(az) ? [ax, az] : [bx, bz];
 }
 
-export function layout(pts, n, size = 100, shape = 'tree', orient = {}) {
+export function layout(pts, n, shape = 'tree', orient = {}) {
     pts = faceFront(pts);
     const N = pts.length;
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity;
@@ -278,9 +292,10 @@ export function layout(pts, n, size = 100, shape = 'tree', orient = {}) {
         }
         let gap = Infinity;
         for (let a = 0; a < spots.length; a++) for (let b = a + 1; b < spots.length; b++) gap = Math.min(gap, Math.sqrt(d2(spots[a], spots[b])));
-        return { spots, r: (isFinite(gap) ? gap : H / 10) * 0.42 * size / 100 };
+        return { spots, r: (isFinite(gap) ? gap : H / 10) * 0.42 };
     };
     let { spots, r } = spread(all);
+    if (round) r *= coarseGrow(pts, spots, r, d2);   // bigger on a coarse mega tree (a matrix: the spots are already fewer)
     // a round tree, second pass: no spot where a decoration of that radius would wrap round the trunk; spread again over
     // the rest (the radius never grows, so every spot still fits). topV: the highest place left (the phone shades above it)
     let topV = 0;
@@ -375,9 +390,9 @@ export class App {
             } catch (e) { this.problems.push(`star: ${e.message}`); }
         }
         if (s.star && !stars.length) this.problems.push(`star: "${s.star}" is not a model or a group of the show`);
-        const key = [s.target, tree.geom.n, s.spots, s.size, s.shape, s.view, s.frontDeg, s.mirror].join('|');
+        const key = [s.target, tree.geom.n, s.spots, s.shape, s.view, s.frontDeg, s.mirror].join('|');
         if (key !== this.key) {
-            this.lay = layout(tree.pts, s.spots, s.size, s.shape, { deg: s.frontDeg, mirror: s.mirror, half: s.view === 'front' });
+            this.lay = layout(tree.pts, s.spots, s.shape, { deg: s.frontDeg, mirror: s.mirror, half: s.view === 'front' });
             this.key = key;
             const n = this.lay.spots.length;
             if (this.saved && this.saved.orn.length === n && !this.orn.replace(/0/g, '')) { this.orn = this.saved.orn; this.kinds = this.saved.kinds; this.fxs = this.saved.fxs; }

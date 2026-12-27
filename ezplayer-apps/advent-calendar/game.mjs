@@ -10,6 +10,7 @@
 import { num } from './player.mjs';
 import { THEME } from './theme.mjs';
 import { Text, Fx, FX_LIST, FX_NAMES, plain, isBad, hexRgb } from './lights.mjs';
+import { Turns } from './turns.mjs';
 
 export const minSize = { w: 8, h: 5 };
 const ALL_FX = Object.keys(FX_NAMES);
@@ -19,14 +20,12 @@ const DEFAULT_DOORS = THEME.doors ?? (() => {
     for (let d = 1; d <= 24; d++) out.push(d === 24 ? 'text: MERRY CHRISTMAS!' : d % 2 ? `fx: ${fx[(d >> 1) % fx.length]}` : `text: ${texts[(d / 2 - 1) % texts.length]}`);
     return out.join('\n');
 })();
-const DEFAULTS = { target: '', fps: 25, brightness: 100, month: THEME.month ?? 12, first: THEME.first ?? 1, days: THEME.days ?? 24, testDay: 0, doors: DEFAULT_DOORS, secs: 15, waitSecs: 20 };
+const DEFAULTS = { target: '', month: THEME.month ?? 12, first: THEME.first ?? 1, days: THEME.days ?? 24, testDay: 0, doors: DEFAULT_DOORS, secs: 15, waitSecs: 20 };
 
 export function cleanSettings(raw) {
     const s = { ...DEFAULTS };
     if (!raw || typeof raw !== 'object') return s;
     if (typeof raw.target === 'string') s.target = raw.target.trim();
-    s.fps = num(raw.fps, 5, 30, s.fps);
-    s.brightness = num(raw.brightness, 10, 100, s.brightness);
     for (const [k, lo, hi] of [['month', 1, 12], ['first', 1, 28], ['days', 1, 24], ['testDay', 0, 24], ['secs', 5, 120], ['waitSecs', 0, 600]]) s[k] = num(raw[k], lo, hi, s[k]);
     if (typeof raw.doors === 'string') s.doors = raw.doors.slice(0, 4000);
     return s;
@@ -61,35 +60,42 @@ export function today(s, now = new Date()) {
 export class Game {
     static startTypes = ['open'];
 
-    constructor(s) { this.s = s; this.w = 32; this.h = 16; this.byPhone = new Map(); this.reset(); this.usesBy = {}; }
+    constructor(s) {
+        this.s = s; this.w = 32; this.h = 16; this.usesBy = {};
+        // the doors waiting for the lights (turns.mjs), one at a time; a phone opens another door waitSecs after its last
+        // one (any number in line, the wait allowing). A phone whose page has closed keeps its doors: people tap a door,
+        // then put the phone away to watch the house (so this game takes no presence events)
+        this.turns = new Turns({ maxQueue: 10, perPhone: Infinity, lockoutSecs: () => this.s.waitSecs, lockoutFrom: 'join',
+            onTurn: (it, now) => this.show(it, now), onEnd: () => { this.cur = null; this.phase = 'idle'; } });
+        this.reset();
+    }
     size(w, h) { this.w = w; this.h = h; }
-    reset() { this.phase = 'idle'; this.queue = []; this.cur = null; this.players = []; }
+    reset() { this.phase = 'idle'; this.turns.clear(); this.cur = null; this.players = []; }
+    get queue() { return this.turns.queue; }
+
 
     handle(client, d, now) {
         if (d.type !== 'open') return '';
         const day = today(this.s), n = d.door;
         if (!Number.isInteger(n) || n < 1 || n > this.s.days) return '';
         if (n > day) return `Door ${n} is still closed. Come back on that day!`;
-        const left = Math.ceil(((this.byPhone.get(client) ?? 0) + this.s.waitSecs * 1000 - now) / 1000);
+        const left = this.turns.lockLeft(client, now);
         if (left > 0) return `You can open another door in ${left} s.`;
-        if (this.queue.length >= 10) return 'The lights are busy. Try again in a moment.';
-        this.queue.push({ ...doorsOf(this.s)[n - 1], door: n, client });
+        if (this.turns.join(client, { ...doorsOf(this.s)[n - 1], door: n, client }, now) === 'full') return 'The lights are busy. Try again in a moment.';
         this.usesBy['door'] = (this.usesBy['door'] ?? 0) + 1;
-        this.byPhone.set(client, now);
-        if (this.byPhone.size > 2000) for (const [k, v] of this.byPhone) if (now - v > 3600000) this.byPhone.delete(k);
         return '';
     }
 
     make(it) { return it.kind === 'fx' ? new Fx(this.w, this.h, it.fx) : new Text(this.w, this.h, it.text, hexRgb('ffd23f')); }
 
-    step(now) {
-        if (this.cur && now < this.cur.until) return;
-        const it = this.queue.shift();
-        if (!it) { this.cur = null; this.phase = 'idle'; return; }
+    /** a door's turn on the lights: secs, or a message's full scroll */
+    show(it, now) {
         it.anim = this.make(it);
-        it.t0 = now; it.until = now + Math.max(this.s.secs, it.kind === 'text' ? it.anim.seconds() : 0) * 1000;
+        it.until = now + Math.max(this.s.secs, it.kind === 'text' ? it.anim.seconds() : 0) * 1000;
         this.cur = it; this.phase = 'showing';
     }
+
+    step(now) { this.turns.step(now); }
 
     render(out, w, h, now) {
         if (!this.cur) return;

@@ -1,0 +1,31 @@
+<div class="panel" id="setup">
+  <label id="modeLabel">Play</label>
+  <div class="seg" id="modes"></div>
+  <label id="ctlLabel" hidden>Play with</label>
+  <div class="seg" id="ctl" hidden></div>
+  <button class="btn" id="go" disabled>New game</button>
+  <button class="btn" id="join" hidden>Join the game</button>
+</div>
+<div class="panel" id="play" hidden>
+  <div class="scores" id="scores"></div>
+  <button class="btn" id="startNow" hidden>Start now</button>
+  <div class="mine" id="mine" hidden>
+    <canvas id="next" width="300" height="86"></canvas>
+    <div class="lv" id="lv"></div>
+  </div>
+  <div class="pad" id="pad" hidden>Swipe ◀ ▶ to move · tap to turn<br>swipe down to drop · up to hold</div>
+  <div class="keys" id="keys" hidden>
+    <button type="button" data-a="left" aria-label="Left">◀</button>
+    <button type="button" data-a="cw" aria-label="Turn">⟳</button>
+    <button type="button" data-a="right" aria-label="Right">▶</button>
+    <button type="button" data-a="hold" class="small" aria-label="Hold">Hold</button>
+    <button type="button" data-a="soft" aria-label="Down">▼</button>
+    <button type="button" data-a="drop" aria-label="Drop">⤓</button>
+  </div>
+  <div class="hint" id="howto" hidden></div>
+  <button class="btn ghost" id="quit" hidden>Leave the game</button>
+</div>
+<div class="panel" id="bestBox" hidden>
+  <label>🏆 Best of the day</label>
+  <ol class="best" id="best"></ol>
+</div>

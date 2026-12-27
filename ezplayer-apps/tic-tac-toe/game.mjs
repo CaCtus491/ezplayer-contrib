@@ -16,8 +16,6 @@ export const LINES = [
 export const LEVELS = ['easy', 'normal', 'hard'];
 export const DEFAULTS = {
     target: '',
-    fps: 15,
-    brightness: 100,
     colorX: 'ff2a2a',
     colorO: '2a7bff',
     colorGrid: 'ffffff',
@@ -40,8 +38,6 @@ function cleanGame(raw) {
         return /^[0-9a-f]{6}$/.test(c) ? c : d;
     };
     if (typeof raw.target === 'string') s.target = raw.target.trim();
-    s.fps = num(raw.fps, 5, 30, s.fps);
-    s.brightness = num(raw.brightness, 10, 100, s.brightness);
     s.colorX = hex(raw.colorX, s.colorX);
     s.colorO = hex(raw.colorO, s.colorO);
     s.colorGrid = hex(raw.colorGrid, s.colorGrid);
@@ -289,14 +285,13 @@ function hsv(h, s, v) {
  */
 export function render(out, w, h, game, s, now) {
     out.fill(0);
-    const bright = s.brightness / 100;
     const cX = hexRgb(s.colorX), cO = hexRgb(s.colorO), cG = hexRgb(s.colorGrid);
     const set = (x, y, c, k = 1) => {
         if (x < 0 || y < 0 || x >= w || y >= h) return;
         const o = (y * w + x) * 3;
-        out[o] = Math.min(255, c[0] * k * bright);
-        out[o + 1] = Math.min(255, c[1] * k * bright);
-        out[o + 2] = Math.min(255, c[2] * k * bright);
+        out[o] = Math.min(255, c[0] * k);
+        out[o + 1] = Math.min(255, c[1] * k);
+        out[o + 2] = Math.min(255, c[2] * k);
     };
     const finished = game.phase === 'finished';
     const tAfter = finished ? now - game.finishedAt : 0;

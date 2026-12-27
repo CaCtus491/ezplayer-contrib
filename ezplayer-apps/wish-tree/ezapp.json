@@ -1,0 +1,13 @@
+{
+    "id": "wish-tree",
+    "name": "Wish Tree",
+    "version": "1",
+    "description": "Visitors send a short wish and a colour from their phone and a light on a tree of the show (any model or a matrix) lights up for them and stays lit all evening; the tree fills up as the night goes on, with a wish moment rippling up it every few minutes",
+    "icon": "🌟",
+    "runtime": "node",
+    "start": ["main.mjs"],
+    "page": "page/",
+    "config": "config/",
+    "platforms": ["win32", "darwin", "linux"],
+    "events": { "perMinute": 240, "perClientPerSecond": 2 }
+}

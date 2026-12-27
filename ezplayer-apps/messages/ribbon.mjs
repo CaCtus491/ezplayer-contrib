@@ -193,8 +193,10 @@ export class Scene {
     /**
      * o = { t (s), bg: 'snow' | 'twinkle' | 'rainbow' | 'steady' | 'none', bgColor [r,g,b], dim (0..1, the background),
      *       text: { lay, pos (columns scrolled), colour(li) -> [r,g,b], top } | null, sweep: 0..1 a rainbow sweep or null,
-     *       flash: [[r,g,b] per map] the models' order test, digits: [{ lay, at (column), colour }] }
-     * -> [Uint8Array per map]
+     *       flash: [[r,g,b] per map] the models' order test, digits: [{ lay, at (column), colour }],
+     *       window: { from, to, fade } (columns) or null }
+     * -> [Uint8Array per map]: RGB per node, or with a window RGBA, the alpha 255 over the columns from..to and fading
+     *    to 0 over fade columns each side, so the rest of the house shows the show under it (letters always 255)
      */
     frame(o) {
         const rib = this.rib, W = rib.W, t = o.t, dt = Math.max(0, Math.min(0.2, t - this.last || 0));
@@ -213,15 +215,27 @@ export class Scene {
         let top = 0;
         if (o.text) { top = o.text.top; paint(o.text.lay, Math.round(W - o.text.pos), o.text.colour); }
         for (const d of o.digits ?? []) { top = d.top; paint(d.lay, d.at, () => d.colour); }
+        const win = o.window, ch = win ? 4 : 3;
+        let alpha = null;
+        if (win) {   // per column: 1 over the text, a smooth ramp to 0 over fade columns each side
+            alpha = new Uint8Array(W);
+            const f = Math.max(1, win.fade), lo = Math.max(0, Math.floor(win.from - f)), hi = Math.min(W - 1, Math.ceil(win.to + f));
+            for (let x = lo; x <= hi; x++) {
+                const d = x < win.from ? win.from - x : x > win.to ? x - win.to : 0, k = Math.max(0, 1 - d / (f + 1));
+                alpha[x] = Math.round(255 * k * k * (3 - 2 * k));
+            }
+        }
         return rib.maps.map((m, mi) => {
-            const out = new Uint8Array(m.n * 3);
+            const out = new Uint8Array(m.n * ch);
             const flash = o.flash?.[mi];
             for (let i = 0; i < m.n; i++) {
                 const c = m.col[i], r = m.row[i];
                 const bg = this.bgPx(o, mi, i, c, r, dt);
-                let px = flash ?? bg, k = flash ? 0.4 : o.dim;   // the order test: each model in its own colour
-                if (c >= 0 && tb[c] && (m.outline || (r >= top && r - top < 32 && (tb[c] >> (r - top)) & 1))) { px = tc[c]; k = 1; }
-                out[i * 3] = px[0] * k; out[i * 3 + 1] = px[1] * k; out[i * 3 + 2] = px[2] * k;
+                let px = flash ?? bg, k = flash ? 0.4 : o.dim, a = alpha ? (c >= 0 ? alpha[c] : 0) : 255;   // the order test: each model in its own colour
+                if (c >= 0 && tb[c] && (m.outline || (r >= top && r - top < 32 && (tb[c] >> (r - top)) & 1))) { px = tc[c]; k = 1; a = 255; }
+                const q = i * ch;
+                out[q] = px[0] * k; out[q + 1] = px[1] * k; out[q + 2] = px[2] * k;
+                if (alpha) out[q + 3] = a;
             }
             return out;
         });

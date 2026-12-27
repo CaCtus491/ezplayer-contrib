@@ -1,0 +1,667 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0d0a16">
+<title>Present Stack</title>
+<style>
+  :root { color-scheme: dark; --bg: #0d0a16; --panel: #1a1428; --raise: #261d3a; --line: #3a2d52; --text: #fff; --dim: #bfb3d4; --accent: #ffc83c; --c1: #ff2a2a; --c2: #2a7bff; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); font: 16px/1.4 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  body { display: flex; flex-direction: column; align-items: center; padding: 12px 14px 24px; gap: 12px; min-height: 100dvh; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+  h1 { margin: 4px 0 0; font-size: 24px; text-align: center; }
+  .panel { width: 100%; max-width: 420px; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  label { color: var(--dim); font-size: 14px; }
+  input[type=text] { width: 100%; font: inherit; font-size: 18px; color: var(--text); background: var(--raise); border: 1px solid var(--line); border-radius: 12px; padding: 12px; user-select: text; -webkit-user-select: text; }
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+  .seg button, .grid button { min-height: 48px; border-radius: 12px; border: 2px solid var(--line); background: var(--raise); color: var(--text); font: 700 15px/1.2 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; cursor: pointer; }
+  .seg button[aria-pressed="true"] { border-color: var(--accent); background: #3a2f12; }
+  .btn { min-height: 54px; border-radius: 14px; border: 0; background: var(--accent); color: #1a1200; font: 800 18px/1 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; cursor: pointer; width: 100%; }
+  .btn.ghost { background: var(--raise); color: var(--text); border: 1px solid var(--line); min-height: 44px; font-size: 15px; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  #msg { text-align: center; font-weight: 700; font-size: 18px; min-height: 26px; max-width: 420px; }
+  #note { text-align: center; color: #ff9a9a; min-height: 20px; font-size: 15px; max-width: 420px; }
+  #timer { text-align: center; color: var(--dim); font-size: 14px; min-height: 18px; }
+  .panel, #msg, #note, button { overflow-wrap: anywhere; }   /* a long word (a name, a note) wraps instead of widening the page */
+  .players { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; }
+  .players span { flex: 1; text-align: center; padding: 6px; border-radius: 10px; border: 2px solid transparent; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .players span.turn { border-color: var(--accent); }
+  .big { text-align: center; font: 900 34px/1.1 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  .hidden { display: none !important; }
+  [hidden] { display: none !important; }
+  .hint { color: var(--dim); font-size: 14px; text-align: center; max-width: 420px; }
+  .scores { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .scores.one { grid-template-columns: 1fr; }
+  .scores div { padding: 6px 10px; border-radius: 10px; background: var(--raise); border: 2px solid transparent; display: flex; justify-content: space-between; gap: 6px; font-weight: 700; overflow: hidden; }
+  .scores div.me { border-color: var(--accent); }
+  .scores div.out { opacity: .5; }
+  .scores div span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .scores small { color: var(--dim); font-weight: 600; }
+  .mine { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .mine canvas { width: 100%; max-width: 300px; height: 86px; border-radius: 12px; background: #120e1e; }
+  .mine .lv { color: var(--dim); font-size: 13px; text-align: right; min-width: 70px; line-height: 1.5; }
+  .mine .lv b { color: var(--text); font-size: 17px; }
+  .pad { height: 150px; border-radius: 16px; background: repeating-linear-gradient(135deg, #1f1830 0 14px, #241c38 14px 28px); border: 2px dashed var(--line); display: flex; align-items: center; justify-content: center; text-align: center; color: var(--dim); font-size: 14px; font-weight: 700; touch-action: none; }
+  .pad.on { border-color: var(--accent); }
+  .keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; touch-action: none; }
+  .keys button { min-height: 62px; border: 0; border-radius: 16px; background: var(--raise); color: var(--text); font: 900 28px/1 system-ui, sans-serif; cursor: pointer; touch-action: none; }
+  .keys button.small { font-size: 17px; }
+  .keys button.on, .keys button:active { background: #3a2f12; }
+  .best { margin: 0; padding-left: 24px; font-size: 17px; line-height: 1.6; }
+
+</style>
+</head>
+<body>
+<h1>🎁 Present Stack</h1>
+<div class="panel" id="namePanel">
+  <label for="name">Your name</label>
+  <input type="text" id="name" maxlength="16" placeholder="Your name" autocomplete="off">
+</div>
+<div class="panel" id="setup">
+  <label id="modeLabel">Play</label>
+  <div class="seg" id="modes"></div>
+  <label id="ctlLabel" hidden>Play with</label>
+  <div class="seg" id="ctl" hidden></div>
+  <button class="btn" id="go" disabled>New game</button>
+  <button class="btn" id="join" hidden>Join the game</button>
+</div>
+<div class="panel" id="play" hidden>
+  <div class="scores" id="scores"></div>
+  <button class="btn" id="startNow" hidden>Start now</button>
+  <div class="mine" id="mine" hidden>
+    <canvas id="next" width="300" height="86"></canvas>
+    <div class="lv" id="lv"></div>
+  </div>
+  <div class="pad" id="pad" hidden>Swipe ◀ ▶ to move · tap to turn<br>swipe down to drop · up to hold</div>
+  <div class="keys" id="keys" hidden>
+    <button type="button" data-a="left" aria-label="Left">◀</button>
+    <button type="button" data-a="cw" aria-label="Turn">⟳</button>
+    <button type="button" data-a="right" aria-label="Right">▶</button>
+    <button type="button" data-a="hold" class="small" aria-label="Hold">Hold</button>
+    <button type="button" data-a="soft" aria-label="Down">▼</button>
+    <button type="button" data-a="drop" aria-label="Drop">⤓</button>
+  </div>
+  <div class="hint" id="howto" hidden></div>
+  <button class="btn ghost" id="quit" hidden>Leave the game</button>
+</div>
+<div class="panel" id="bestBox" hidden>
+  <label>🏆 Best of the day</label>
+  <ol class="best" id="best"></ol>
+</div>
+
+<div id="timer"></div>
+<div id="msg">Connecting...</div>
+<div id="note"></div>
+<script>
+  const el = (id) => document.getElementById(id);
+  let app = null, status = { phase: 'idle', players: [] }, skew = 0, lastNoteText = '', lastNoteAt = 0;
+  try { el('name').value = localStorage.getItem('spName') || ''; } catch (e) {}
+  el('name').addEventListener('input', () => { try { localStorage.setItem('spName', el('name').value); } catch (e) {} });
+  const myName = () => el('name').value.trim();
+  const me = () => (app && (status.players || []).find((p) => p.id === app.clientId)) || null;
+  const meIndex = () => (app ? (status.players || []).findIndex((p) => p.id === app.clientId) : -1);
+  const nowMs = () => Date.now() + skew;
+  const say = (t) => { el('msg').textContent = t; };
+  const send = (o) => (app ? app.send(o).catch((e) => { el('note').textContent = 'Could not send: ' + e.message; lastNoteAt = Date.now(); }) : Promise.resolve());
+  function seg(box, list, cur, set) {
+    box.replaceChildren(...list.map(([v, t]) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.setAttribute('aria-pressed', String(v === cur));
+      b.addEventListener('click', () => { set(v); render(); }); return b;
+    }));
+  }
+  const secsLeft = (at) => Math.max(0, Math.ceil((at - nowMs()) / 1000));
+  let draw = () => {}, tickGame = () => '', onStatus = () => {};
+// This code is copyrighted.  The copyright holder is determined as documented in the Github repository history.
+// This code is licensed under the Affero General Public License, version 3.0 or later.  Other licenses may be available from the copyright holders.
+
+/**
+ * The rules of Present Stack, with nothing of the player in them (the phones' page takes this file too, for the shapes):
+ * a stack of `w` x `h` squares where presents of 4 squares fall, one at a time, from a fair shuffled bag of the 7 shapes.
+ * A present moves left and right, turns (with a small table of nudges when a wall or the stack is in the way), falls
+ * faster (soft) or at once (hard), and can be put aside (hold) once per present. A full row flashes and is delivered;
+ * the rows above drop. In a versus game, clearing 2 or more rows at once sends rows of coal to the other stack.
+ *
+ * Squares: 0 empty, 1..7 a present's colour (its shape + 1), 8 coal. A present: { k: shape 0..6, r: turn 0..3, x, y }
+ * (x to the right, y down; squares above the top, y < 0, are in the air and free).
+ */
+
+// the 7 shapes of 4 squares, each in a box of n x n, as first seen (turned 0)
+const SHAPE_NAMES = ['long', 'cube', 'peak', 'step', 'stair', 'hook', 'crook'];
+const BASE = [
+    { n: 4, c: [[0, 1], [1, 1], [2, 1], [3, 1]] },   // long
+    { n: 2, c: [[0, 0], [1, 0], [0, 1], [1, 1]] },   // cube
+    { n: 3, c: [[1, 0], [0, 1], [1, 1], [2, 1]] },   // peak
+    { n: 3, c: [[1, 0], [2, 0], [0, 1], [1, 1]] },   // step
+    { n: 3, c: [[0, 0], [1, 0], [1, 1], [2, 1]] },   // stair
+    { n: 3, c: [[2, 0], [0, 1], [1, 1], [2, 1]] },   // hook
+    { n: 3, c: [[0, 0], [0, 1], [1, 1], [2, 1]] },   // crook
+];
+/** SHAPES[k][r]: the squares of shape k turned r times clockwise, in its box */
+const SHAPES = BASE.map(({ n, c }) => {
+    const out = [c];
+    for (let r = 1; r < 4; r++) out.push(out[r - 1].map(([x, y]) => [n - 1 - y, x]));
+    return out;
+});
+const BOX = BASE.map((b) => b.n);
+const COAL = 8;
+
+// our own small table of nudges for a turn that does not fit where it is: in place, one to the side, one up, both, two
+// to the side (the long one needs that against a wall)
+const KICKS = [[0, 0], [1, 0], [-1, 0], [0, -1], [1, -1], [-1, -1], [2, 0], [-2, 0]];
+
+const CLEAR_MS = 450;            // a full row flashes gold, then sparkles away
+const LOCK_MS = 500;             // a present that touched down can still slide this long
+const LOCK_RESETS = 15;          // ...and a move or a turn gives it that time again, this many times
+const SOFT_MS = 40;              // a row this often while falling faster
+const SOFT_HOLD_MS = 650;        // "falling faster" lasts this long after the last softOn (the phone repeats it)
+const SPEEDS = { gentle: 1000, normal: 800, quick: 550 };   // ms a row at level 1
+const POINTS = [0, 100, 300, 500, 800];                     // 1 to 4 rows at once, times the level
+const SENDS = [0, 0, 1, 2, 4];                              // coal rows sent for 1 to 4 rows at once
+
+/** a small seeded random generator (both stacks of a versus game get the same presents) */
+function rng(seed) {
+    let a = seed >>> 0;
+    return () => {
+        a = (a + 0x6d2b79f5) >>> 0;
+        let t = a;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+}
+
+/** the fair bag: the 7 shapes shuffled, then the next 7 shuffled, and so on */
+class Bag {
+    constructor(seed) { this.r = rng(seed); this.left = []; }
+    next() {
+        if (!this.left.length) {
+            const b = [0, 1, 2, 3, 4, 5, 6];
+            for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(this.r() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; }
+            this.left = b;
+        }
+        return this.left.shift();
+    }
+}
+
+/** ms a row at this level: 20% quicker each level, never under 60 ms */
+function fallMs(speed, level) {
+    const base = SPEEDS[speed] ?? SPEEDS.normal;
+    return Math.max(60, Math.round(base * Math.pow(0.8, Math.max(0, level - 1))));
+}
+
+const cellsOf = (p) => SHAPES[p.k][p.r].map(([cx, cy]) => [p.x + cx, p.y + cy]);
+
+/** where a new present of shape k starts: in the middle, its top row on the top row of the stack */
+function spawnOf(k, w) {
+    const top = Math.min(...SHAPES[k][0].map(([, y]) => y));
+    return { k, r: 0, x: Math.floor((w - BOX[k]) / 2), y: -top || 0 };
+}
+
+/** one player's stack */
+class Stack {
+    constructor({ w = 10, h = 20, seed = 1, level = 1, rowsPerLevel = 10, speed = 'normal', preview = 3 } = {}) {
+        this.w = w; this.h = h; this.startLevel = level; this.rowsPerLevel = rowsPerLevel; this.speed = speed; this.preview = preview;
+        this.grid = Array.from({ length: h }, () => new Uint8Array(w));
+        this.bag = new Bag(seed);
+        this.gapRng = rng((seed ^ 0x5bd1e995) >>> 0);
+        this.queue = [];
+        this.cur = null; this.hold = -1; this.holdUsed = false;
+        this.score = 0; this.lines = 0; this.level = level; this.pieces = 0; this.best = 0;
+        this.pending = 0; this.sent = 0; this.over = false; this.overAt = 0;
+        this.clearing = null; this.lastClear = null;
+        this.fallAt = 0; this.lockAt = null; this.resets = 0; this.softUntil = 0;
+        this.fill();
+    }
+
+    fill() { while (this.queue.length < this.preview) this.queue.push(this.bag.next()); }
+
+    /** the present fits there: inside the walls and the floor, on no square of the stack (above the top is free) */
+    fits(p) {
+        for (const [x, y] of cellsOf(p)) {
+            if (x < 0 || x >= this.w || y >= this.h) return false;
+            if (y >= 0 && this.grid[y][x]) return false;
+        }
+        return true;
+    }
+
+    /** the next present (from the bag, or the one held) at the top; the stack is over when it does not fit */
+    spawn(now, k = null) {
+        if (k === null) { k = this.queue.shift(); this.fill(); }
+        const p = spawnOf(k, this.w);
+        this.cur = p; this.lockAt = null; this.resets = 0; this.fallAt = now + this.interval(now);
+        if (!this.fits(p)) { this.topOut(now); return false; }
+        return true;
+    }
+
+    topOut(now) { if (!this.over) { this.over = true; this.overAt = now; } }
+
+    interval(now) {
+        const f = fallMs(this.speed, this.level);
+        return now < this.softUntil ? Math.min(f, SOFT_MS) : f;
+    }
+
+    grounded() { return !!this.cur && !this.fits({ ...this.cur, y: this.cur.y + 1 }); }
+
+    /** after a move or a turn: touching down starts (or, a limited number of times, restarts) the time to slide */
+    afterShift(now) {
+        if (this.grounded()) {
+            if (this.lockAt === null) this.lockAt = now + LOCK_MS;
+            else if (this.resets < LOCK_RESETS) { this.resets++; this.lockAt = now + LOCK_MS; }
+        } else this.lockAt = null;
+    }
+
+    canAct() { return !this.over && !!this.cur && !this.clearing; }
+
+    move(dx, now) {
+        if (!this.canAct()) return false;
+        const p = { ...this.cur, x: this.cur.x + dx };
+        if (!this.fits(p)) return false;
+        this.cur = p; this.afterShift(now);
+        return true;
+    }
+
+    /** a turn (dir 1 clockwise, -1 the other way), nudged by the table when it does not fit where it is */
+    rotate(dir, now) {
+        if (!this.canAct()) return false;
+        if (this.cur.k === 1) return true;   // the cube looks the same every way
+        const r = (this.cur.r + (dir < 0 ? 3 : 1)) % 4;
+        for (const [dx, dy] of KICKS) {
+            const p = { ...this.cur, r, x: this.cur.x + dx, y: this.cur.y + dy };
+            if (this.fits(p)) { this.cur = p; this.afterShift(now); return true; }
+        }
+        return false;
+    }
+
+    /** falling faster for a while (the phone repeats it while the button is held) */
+    soft(on, now) {
+        if (this.over) return;
+        this.softUntil = on ? now + SOFT_HOLD_MS : 0;
+        if (on && this.cur && this.fallAt > now + SOFT_MS) this.fallAt = now + SOFT_MS;
+    }
+
+    /** the row the present would land on */
+    ghostY() {
+        if (!this.cur) return null;
+        let y = this.cur.y;
+        while (this.fits({ ...this.cur, y: y + 1 })) y++;
+        return y;
+    }
+
+    /** straight down and locked: 2 points a row */
+    drop(now) {
+        if (!this.canAct()) return 0;
+        const y = this.ghostY(), rows = y - this.cur.y;
+        this.cur = { ...this.cur, y };
+        this.score += 2 * rows;
+        return this.lock(now);
+    }
+
+    /** put the present aside (or swap with the one aside): once per present */
+    holdPiece(now) {
+        if (!this.canAct() || this.holdUsed) return false;
+        const k = this.cur.k, h = this.hold;
+        this.hold = k; this.holdUsed = true;
+        this.spawn(now, h >= 0 ? h : null);
+        return true;
+    }
+
+    /** the present becomes part of the stack; full rows start to flash. -> coal rows to send */
+    lock(now) {
+        const cells = cellsOf(this.cur), colour = this.cur.k + 1;
+        this.cur = null; this.lockAt = null; this.holdUsed = false; this.pieces++;
+        let above = true;
+        for (const [x, y] of cells) { if (y >= 0) { this.grid[y][x] = colour; above = false; } }
+        if (above) { this.topOut(now); return 0; }
+        const rows = [];
+        for (let y = 0; y < this.h; y++) if (this.grid[y].every((c) => c)) rows.push(y);
+        if (!rows.length) {
+            this.addPending(now);
+            if (!this.over) this.spawn(now);
+            return 0;
+        }
+        const n = Math.min(4, rows.length);
+        this.score += POINTS[n] * this.level;
+        this.lines += rows.length;
+        this.level = this.startLevel + Math.floor(this.lines / this.rowsPerLevel);
+        this.clearing = { rows, at: now };
+        this.lastClear = { n: rows.length, at: now };
+        // rows of coal on the way here are cancelled first; what is left goes to the other stack
+        let send = SENDS[n];
+        const cancel = Math.min(send, this.pending);
+        this.pending -= cancel; send -= cancel;
+        this.sent += send;
+        return send;
+    }
+
+    /** coal on its way here arrives when a present lands without clearing a row */
+    addPending(now) {
+        if (this.pending > 0) { const n = this.pending; this.pending = 0; this.garbage(n, now); }
+    }
+
+    /** n rows of coal pushed in at the bottom, each with one gap (the same gap for one lot) */
+    garbage(n, now) {
+        n = Math.min(n, this.h);
+        const gap = Math.floor(this.gapRng() * this.w);
+        for (let i = 0; i < n; i++) {
+            const top = this.grid.shift();
+            if (top.some((c) => c)) this.topOut(now);   // pushed over the top
+            const row = new Uint8Array(this.w).fill(COAL);
+            row[gap] = 0;
+            this.grid.push(row);
+        }
+        if (this.cur && !this.fits(this.cur)) {         // the falling present is pushed up with the stack, if it can be
+            let p = this.cur;
+            for (let i = 0; i < n && !this.fits(p); i++) p = { ...p, y: p.y - 1 };
+            if (this.fits(p)) this.cur = p; else this.topOut(now);
+        }
+    }
+
+    /** the clock: gravity, the time to slide, the flashing rows. -> coal rows to send */
+    tick(now) {
+        if (this.over) return 0;
+        if (this.clearing) {
+            if (now - this.clearing.at < CLEAR_MS) return 0;
+            const keep = this.grid.filter((_, y) => !this.clearing.rows.includes(y));
+            while (keep.length < this.h) keep.unshift(new Uint8Array(this.w));
+            this.grid = keep;
+            this.clearing = null;
+            this.addPending(now);
+            if (!this.over) this.spawn(now);
+            return 0;
+        }
+        if (!this.cur) return 0;
+        let guard = 0;
+        while (now >= this.fallAt && this.cur && guard++ < 40) {
+            const p = { ...this.cur, y: this.cur.y + 1 };
+            if (this.fits(p)) {
+                this.cur = p;
+                if (now < this.softUntil) this.score += 1;
+                this.fallAt += this.interval(now);
+                if (this.grounded()) { if (this.lockAt === null) this.lockAt = now + LOCK_MS; }
+            } else {
+                if (this.lockAt === null) this.lockAt = now + LOCK_MS;
+                this.fallAt = now + this.interval(now);
+                break;
+            }
+        }
+        if (now - this.fallAt > 1000) this.fallAt = now + this.interval(now);
+        if (this.cur && this.lockAt !== null && now >= this.lockAt) {
+            if (this.grounded()) return this.lock(now);
+            this.lockAt = null;
+        }
+        return 0;
+    }
+
+    /** how tall the stack is (rows from the floor up to its highest square) */
+    height() { for (let y = 0; y < this.h; y++) if (this.grid[y].some((c) => c)) return this.h - y; return 0; }
+}
+
+  // ---- Present Stack on the phone: it sends what to do (act), the app decides; the next presents and the one held are
+  // drawn here from the status. Ways to play: 👆 finger (buttons, swipes on the pad, keys), 📱 tilt (tilt to move, shake
+  // to drop; https only, an iPhone asks once) and 🧍 body (the sensor moves the present, the buttons turn and drop it).
+  const choice = { mode: 'alone' };
+  const CTL_NAMES = { finger: '👆 Finger', tilt: '📱 Tilt', body: '🧍 Body' };
+  const DEF_COLS = ['e8302e', '2fbf5a', 'f2c12e', '3a7bff', 'a35cff', 'ff6fb5', 'd8dde6'];
+  let ctl = 'finger';
+  try { ctl = localStorage.getItem('ezCtl') || 'finger'; } catch (e) { /* private mode */ }
+  const tiltOk = () => typeof window.DeviceOrientationEvent !== 'undefined' && window.isSecureContext !== false;
+  const ctlList = (s) => ['finger', s && s.tilt !== false && tiltOk() && 'tilt', s && s.sensor && s.sensor.ok && 'body'].filter(Boolean);
+  const playersOf = (s) => (Array.isArray(s.players) ? s.players.filter((p) => p && typeof p === 'object') : []);
+  const colsOf = (s) => (Array.isArray(s.colors) && s.colors.length === 7 && s.colors.every((c) => /^[0-9a-f]{6}$/i.test(String(c))) ? s.colors : DEF_COLS);
+  const wordsOf = (s) => ({ look: 'presents', one: 'present', junk: 'coal', place: 'sleigh', ...(s.words && typeof s.words === 'object' ? s.words : {}) });
+  function ctlDraw(box, s) {
+    const l = ctlList(s);
+    if (!l.includes(ctl)) ctl = 'finger';
+    box.hidden = l.length < 2;
+    seg(box, l.map((k) => [k, CTL_NAMES[k]]), ctl, (v) => { ctl = v; try { localStorage.setItem('ezCtl', v); } catch (e) { /* */ } if (v === 'tilt') tiltAsk(); });
+  }
+  const myCtl = () => { const m = me(); return m && typeof m.ctl === 'string' ? m.ctl : ctl; };
+  const playing = () => { const m = me(); return !!m && !m.left && status.phase === 'playing'; };
+
+  // what to do: sent at once (the app answers with the new status); a short buzz and a flash of the button
+  function act(a, b) {
+    if (!playing()) return;
+    if (a !== 'softOn' && a !== 'softOff') { try { navigator.vibrate && navigator.vibrate(12); } catch (e) { /* */ } }
+    if (b) { b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 120); }
+    send({ type: 'act', a });
+  }
+
+  // ---- the buttons: ◀ ▶ repeat while held, ▼ falls faster while held, ⟳ ⤓ Hold once
+  let repeat = null, softTimer = null;
+  const stopRepeat = () => { clearTimeout(repeat); clearInterval(repeat); repeat = null; };
+  const softStop = () => { if (softTimer) { clearInterval(softTimer); softTimer = null; act('softOff'); } };
+  for (const b of el('keys').querySelectorAll('button')) {
+    b.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      const a = b.dataset.a;
+      if (a === 'left' || a === 'right') {
+        act(a, b); stopRepeat();
+        repeat = setTimeout(() => { repeat = setInterval(() => act(a, b), 90); }, 200);
+      } else if (a === 'soft') {
+        act('softOn', b); clearInterval(softTimer);
+        softTimer = setInterval(() => act('softOn'), 300);
+      } else act(a, b);
+    });
+    for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => { if (b.dataset.a === 'soft') softStop(); else stopRepeat(); });
+  }
+
+  // ---- the pad: drag left and right to move (a column every 28 px), tap to turn, swipe down to drop, up to hold
+  const STEP = 28;
+  let sw = null;
+  el('pad').addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    try { el('pad').setPointerCapture(e.pointerId); } catch (x) { /* */ }
+    sw = { x: e.clientX, y: e.clientY, lx: e.clientX, t: Date.now(), moved: false };
+    el('pad').classList.add('on');
+  });
+  el('pad').addEventListener('pointermove', (e) => {
+    if (!sw) return;
+    while (e.clientX - sw.lx >= STEP) { sw.lx += STEP; sw.moved = true; act('right'); }
+    while (sw.lx - e.clientX >= STEP) { sw.lx -= STEP; sw.moved = true; act('left'); }
+  });
+  const padEnd = (e) => {
+    if (!sw) return;
+    const dx = e.clientX - sw.x, dy = e.clientY - sw.y, quick = Date.now() - sw.t < 600;
+    if (!sw.moved && Math.abs(dx) < 14 && Math.abs(dy) < 14) act('cw');
+    else if (quick && dy > 45 && dy > Math.abs(dx)) act('drop');
+    else if (quick && dy < -45 && -dy > Math.abs(dx)) act('hold');
+    sw = null;
+    el('pad').classList.remove('on');
+  };
+  el('pad').addEventListener('pointerup', padEnd);
+  el('pad').addEventListener('pointercancel', () => { sw = null; el('pad').classList.remove('on'); });
+
+  // ---- the keyboard: ← → move, ↑ or X turns, Z turns back, ↓ falls faster, space drops, C holds
+  let keyAt = 0, softKey = false;
+  document.addEventListener('keydown', (e) => {
+    if (document.activeElement === el('name') || !playing()) return;
+    const k = e.key, now = Date.now();
+    let a = null;
+    if (k === 'ArrowLeft') a = 'left'; else if (k === 'ArrowRight') a = 'right';
+    else if (k === 'ArrowUp' || k === 'x' || k === 'X') a = 'cw'; else if (k === 'z' || k === 'Z') a = 'ccw';
+    else if (k === ' ' || k === 'Spacebar') a = 'drop'; else if (k === 'c' || k === 'C' || k === 'Shift') a = 'hold';
+    else if (k === 'ArrowDown') a = 'softOn';
+    if (!a) return;
+    e.preventDefault();
+    if (e.repeat && (a === 'drop' || a === 'hold' || a === 'cw' || a === 'ccw')) return;
+    if (e.repeat && now - keyAt < (a === 'softOn' ? 300 : 70)) return;
+    keyAt = now;
+    if (a === 'softOn') softKey = true;
+    act(a);
+  });
+  document.addEventListener('keyup', (e) => { if (e.key === 'ArrowDown' && softKey) { softKey = false; act('softOff'); } });
+
+  // ---- 📱 tilt to move, shake to drop
+  const tilt = { on: false, got: false, raw: 0, cx: null, armed: true, at: 0 };
+  async function tiltAsk() {
+    try {
+      if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') {
+        const r = await DeviceOrientationEvent.requestPermission();
+        if (r === 'denied') { el('note').textContent = 'The motion sensor was not allowed: play with the finger.'; ctl = 'finger'; render(); return false; }
+      }
+      if (window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission === 'function') await DeviceMotionEvent.requestPermission();
+    } catch (e) { /* asked outside a tap, or not needed */ }
+    if (!tilt.on) { addEventListener('deviceorientation', onTilt); addEventListener('devicemotion', onShake); tilt.on = true; }
+    return true;
+  }
+  function onTilt(e) {
+    if (e.gamma == null || e.beta == null) return;
+    const a = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+    let lr = e.gamma;
+    if (a === 90) lr = e.beta; else if (a === -90 || a === 270) lr = -e.beta;
+    tilt.raw = lr; tilt.got = true;
+    if (tilt.cx === null) tilt.cx = lr;
+    if (myCtl() !== 'tilt' || !playing()) return;
+    const d = lr - tilt.cx, now = Date.now();
+    if (Math.abs(d) < 7) { tilt.armed = true; return; }
+    if (Math.abs(d) < 14) return;
+    if (tilt.armed || now - tilt.at > (Math.abs(d) > 26 ? 140 : 260)) {   // tilted further: it moves faster
+      tilt.armed = false; tilt.at = now;
+      act(d > 0 ? 'right' : 'left', el('keys').querySelector(d > 0 ? '[data-a="right"]' : '[data-a="left"]'));
+    }
+  }
+  /** the way the phone is held now becomes the middle (at the start of each game) */
+  function tiltCentre() { if (tilt.got) tilt.cx = tilt.raw; tilt.armed = true; }
+  let grav = [0, 0, 0], joltAt = 0, joltArmed = true;
+  function onShake(ev) {
+    let a = ev.acceleration && ev.acceleration.x != null ? [ev.acceleration.x, ev.acceleration.y, ev.acceleration.z] : null;
+    if (!a) {   // no linear acceleration on this phone: take gravity out with a slow low-pass
+      const ag = ev.accelerationIncludingGravity || {}, v = [ag.x || 0, ag.y || 0, ag.z || 0];
+      grav = grav.map((x, k) => x * 0.9 + v[k] * 0.1); a = v.map((x, k) => x - grav[k]);
+    }
+    const m = Math.hypot(a[0], a[1], a[2]), t = Date.now();
+    if (m < 6) joltArmed = true;
+    if (myCtl() !== 'tilt' || !joltArmed || m < 15 || t - joltAt < 400) return;
+    joltArmed = false; joltAt = t; act('drop', el('keys').querySelector('[data-a="drop"]'));
+  }
+  if (ctl === 'tilt' && tiltOk()) tiltAsk();
+
+  // ---- the next presents and the one held
+  function piece(g, k, x, y, sz, alpha, cols) {
+    if (!(Number.isInteger(k) && k >= 0 && k < 7)) return;
+    const cells = SHAPES[k][0], mx = Math.min(...cells.map((c) => c[0])), my = Math.min(...cells.map((c) => c[1]));
+    g.globalAlpha = alpha;
+    for (const [a, b] of cells) {
+      const px = x + (a - mx) * sz, py = y + (b - my) * sz;
+      g.fillStyle = '#' + cols[k]; g.fillRect(px, py, sz - 1, sz - 1);
+      g.fillStyle = 'rgba(255,255,255,.55)';
+      g.fillRect(px + Math.floor(sz / 2) - 1, py, 2, sz - 1); g.fillRect(px, py + Math.floor(sz / 2) - 1, sz - 1, 2);
+    }
+    g.globalAlpha = 1;
+  }
+  function drawMine(p, s) {
+    const cv = el('next'), g = cv.getContext('2d'), cols = colsOf(s);
+    g.clearRect(0, 0, cv.width, cv.height);
+    g.fillStyle = '#bfb3d4'; g.font = '600 13px system-ui, sans-serif';
+    g.fillText('Hold', 10, 16); g.fillText('Next', 104, 16);
+    g.strokeStyle = '#3a2d52'; g.beginPath(); g.moveTo(92, 8); g.lineTo(92, 78); g.stroke();
+    piece(g, p.hold, 10, 28, 16, p.holdUsed ? 0.35 : 1, cols);
+    (Array.isArray(p.next) ? p.next : []).slice(0, 3).forEach((k, i) => piece(g, k, i === 0 ? 104 : 178 + (i - 1) * 60, i === 0 ? 28 : 34, i === 0 ? 16 : 11, i === 0 ? 1 : 0.6, cols));
+    const w = wordsOf(s);
+    el('lv').innerHTML = '';
+    const line = (t, v) => { const d = document.createElement('div'); d.append(t + ' '); const b = document.createElement('b'); b.textContent = v; d.append(b); el('lv').append(d); };
+    line('Level', p.level || 1); line('Rows', p.lines || 0);
+    if (p.pending > 0) { const d = document.createElement('div'); d.textContent = '⚠️ ' + p.pending + ' ' + w.junk; el('lv').append(d); }
+  }
+
+  draw = () => {
+    const s = status, m = me(), i = meIndex(), ps = playersOf(s), w = wordsOf(s);
+    const busy = s.phase === 'lobby' || s.phase === 'ready' || s.phase === 'playing';
+    const modes = [['alone', '🎁 Alone'], s.versus !== false && ['versus', '👥 Versus']].filter(Boolean);
+    if (!modes.some(([v]) => v === choice.mode)) choice.mode = 'alone';
+    seg(el('modes'), modes, choice.mode, (v) => { choice.mode = v; });
+    const joining = s.phase === 'lobby' && !m;
+    el('modes').hidden = modes.length < 2 || joining; el('modeLabel').hidden = el('modes').hidden;
+    ctlDraw(el('ctl'), s); el('ctlLabel').hidden = el('ctl').hidden;
+    // pre-game: the setup; in a lobby someone else opened: Join; while a game is on: watching (nothing to press)
+    el('setup').hidden = busy && !(joining && ps.length < 2);
+    el('join').hidden = !(joining && ps.length < 2);
+    el('go').hidden = joining;
+    el('go').disabled = !app || busy || s.phase === 'unconfigured';
+    el('go').textContent = s.phase === 'over' ? 'Play again' : 'New game';
+    el('play').hidden = !(busy || s.phase === 'over') || !ps.length;
+    el('scores').className = 'scores' + (ps.length < 2 ? ' one' : '');
+    el('scores').replaceChildren(...ps.map((p, k) => {
+      const d = document.createElement('div'); if (k === i) d.className = 'me'; if (p.left || (s.phase === 'playing' && p.alive === false)) d.classList.add('out');
+      const n = document.createElement('span'); n.textContent = (s.winner === k + 1 ? '🏆 ' : '') + String(p.name || 'Player') + (k === i ? ' (you)' : '') + (p.left ? ' (left)' : '');
+      const sc = document.createElement('span'); sc.textContent = s.phase === 'lobby' ? '' : String(Number(p.score) || 0);
+      d.append(n, sc); return d;
+    }));
+    if (s.phase === 'lobby' && ps.length < 2) { const d = document.createElement('div'); d.textContent = 'waiting…'; d.className = 'out'; el('scores').append(d); el('scores').className = 'scores'; }
+    el('startNow').hidden = !(m && s.phase === 'lobby');
+    const inGame = !!m && !m.left && (s.phase === 'ready' || s.phase === 'playing');
+    const c = myCtl();
+    el('mine').hidden = !inGame;
+    if (inGame) drawMine(m, s);
+    el('pad').hidden = !playing() || c !== 'finger';
+    el('keys').hidden = !playing();
+    for (const b of el('keys').querySelectorAll('[data-a="left"], [data-a="right"]')) b.hidden = c === 'body';
+    const how = c === 'tilt' ? 'Tilt the phone to move, shake it to drop; ⟳ turns.' : c === 'body' ? 'Step left or right: the ' + w.one + ' follows you. ⟳ turns it, ⤓ drops it.'
+      : 'Keys: ← → move, ↑ turns, ↓ faster, space drops, C holds.';
+    el('howto').textContent = how;
+    el('howto').hidden = !playing();
+    el('quit').hidden = !(m && busy && !m.left);
+    const best = Array.isArray(s.best) ? s.best.filter((b) => b && typeof b === 'object') : [];
+    el('bestBox').hidden = !(s.phase === 'over' && best.length);
+    el('best').replaceChildren(...best.map((b) => { const li = document.createElement('li'); li.textContent = String(b.name || '') + ': ' + (Number(b.score) || 0); return li; }));
+    let t = s.message || '';
+    if (s.phase === 'idle') t = 'Stack the ' + w.look + '! Fill whole rows to deliver them.';
+    if (s.phase === 'lobby') t = m ? 'Waiting for a friend: ask them to open this page and tap Join the game. Start now plays alone.' : (ps[0] ? ps[0].name : 'Someone') + ' wants a versus game: tap Join the game!';
+    if (s.phase === 'ready' && m) t = 'Get ready! Watch the lights.';
+    if (s.phase === 'playing' && m && !m.left) t = ps.length > 1 ? 'Fill rows: 2 or more at once send ' + w.junk + ' to the other ' + w.place + '!' : 'Fill whole rows to deliver the ' + w.look + '!';
+    if (m && m.left && busy) t = 'You left the game.';
+    if (s.phase === 'over' && m && s.counted) t = (s.winner === i + 1 ? '🎉 You win! ' : s.winner ? '😅 ' : s.newBest ? '🏆 New best of the day! ' : '') + (s.message || '');
+    say(t);
+  };
+  tickGame = () => status.phase === 'lobby' && status.lobbyEndsAt ? 'The game is open for ' + secsLeft(status.lobbyEndsAt) + ' s'
+    : status.phase === 'ready' && status.startsAt ? 'Starts in ' + secsLeft(status.startsAt) + ' s' : '';
+  el('go').addEventListener('click', () => {
+    el('go').disabled = true; if (ctl === 'tilt') tiltAsk(); tiltCentre();
+    send({ type: 'new', mode: choice.mode, name: myName(), control: ctl }); say('Starting…'); setTimeout(render, 1500);
+  });
+  el('join').addEventListener('click', () => { if (ctl === 'tilt') tiltAsk(); tiltCentre(); send({ type: 'join', name: myName(), control: ctl }); say('Joining…'); });
+  el('startNow').addEventListener('click', () => send({ type: 'start' }));
+  el('quit').addEventListener('click', () => { softStop(); stopRepeat(); send({ type: 'quit' }); });
+
+  function render() {
+    draw();
+    el('timer').textContent = tickGame() || '';
+    const n = app && status.notices && status.notices[app.clientId];
+    if (n && n !== lastNoteText) { lastNoteText = n; lastNoteAt = Date.now(); el('note').textContent = n; }
+    if (!n) lastNoteText = '';
+    if (Date.now() - lastNoteAt > 5000) el('note').textContent = '';
+  }
+  function init() {
+    app = EZApp.connect();
+    app.onStatus((s, snap) => {
+      if (!s) return;
+      if (snap && typeof snap.at === 'number') skew = snap.at - Date.now();
+      const old = status; status = s; onStatus(old, s);
+      render();
+    });
+    app.ready.then(render).catch((e) => say('Could not reach the player: ' + e.message));
+    setInterval(() => { el('timer').textContent = tickGame() || ''; }, 250);
+    // An EZPlayer from before the apps framework (no _picker.js next to the page) does not tell the app which pages are
+    // open: this page says "here" every few seconds while it takes part (its phone is in the status, or a game waits
+    // for players), so a phone that was closed is taken out instead of keeping the others waiting.
+    fetch('_picker.js', { method: 'HEAD', cache: 'no-store' }).then((r) => {
+      if (r.ok) return;
+      const hereNow = () => {
+        if (document.visibilityState === 'hidden') return;
+        if (['waiting', 'lobby'].includes(status.phase) || JSON.stringify(status).includes(app.clientId)) app.send({ type: 'here' }).catch(() => {});
+      };
+      setInterval(hereNow, 8000);
+      document.addEventListener('visibilitychange', hereNow);
+    }).catch(() => {});
+    render();
+  }
+  // The player serves the SDK next to every app page, on the LAN and through the cloud.
+  const sdk = document.createElement('script');
+  sdk.src = '_sdk.js';
+  sdk.onload = init;
+  sdk.onerror = () => say('Could not load the app SDK.');
+  document.head.appendChild(sdk);
+</script>
+</body>
+</html>

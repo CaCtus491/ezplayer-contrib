@@ -1,7 +1,7 @@
 {"title": "Decorate the tree 2.0",
  "icon": "🎄",
  "min": [4, 4],
- "fps": 20,
+ "anyModel": 30,
  "targetLabel": "The tree: a mega tree, a matrix or any model with a grid",
  "intro": "Visitors decorate a tree of the show anywhere they like: on the phone they pick a decoration (bauble, candy cane, star, bell, present, snowflake, heart), its colour, effects and size, and drag it onto a drawing of the tree; while they drag, it blinks on the real tree where they hold it. Then one button hangs it (or several at once). The decorations are placed by where the tree's pixels really are in the layout, so on a 360° mega tree they go all the way round. The colours are corrected for LEDs (gamma, balance; see the colour test). When the tree is full: a party, then it starts again. Pick the tree, then Save.",
  "afterBuild": "decorate-the-tree-2/_src/config.mjs",
@@ -9,14 +9,13 @@
   {"id": "display", "type": "select", "label": "📽️ How the matrix is seen", "options": [["auto", "Auto: a projector or screen when EZPlayer's Virtual Matrix shows it, else LED lights"], ["lights", "LED lights"], ["screen", "A projector or a screen (TV, monitor, LED panel software)"]], "default": "auto", "end": true, "hint": "To show it on a projector or a TV: in EZPlayer open Settings, Virtual Matrix, Add output, pick this matrix, Show: Full screen on the projector's display (HDMI), and Smooth for a wall. On a projector or a screen the app draws with more pixels and smooth letters instead of the square blocks that suit LEDs. Taken at the next game."},
   {"id": "shape", "type": "select", "label": "On a matrix", "options": [["tree", "Draw a tree (triangle, trunk and star) and decorate it"], ["fill", "Decorate the whole matrix"]], "default": "tree", "end": true},
   {"id": "star", "type": "text", "label": "The star on top (optional): a model or a group (several separated by commas)", "default": "", "placeholder": "e.g. Mega Tree Star, or All Stars", "end": true},
-  {"id": "picker", "type": "models", "for": "star", "single": true, "label": "The show's models and groups (👥) (tap one to put it in the star's box)"},
+  {"id": "picker", "type": "models", "for": "star", "single": true, "label": "The show's models (tap one to put it in the star's box; a group can be typed in it)"},
   {"id": "starEvery", "type": "number", "label": "Each phone waits (seconds) between star or tree colours", "min": 0, "max": 600, "default": 30, "end": true},
   {"id": "starPick", "type": "check", "text": "Visitors may change the star's colour and effect (tap the star on the phone)", "default": true},
   {"section": "Decorations"},
   {"id": "maxOn", "type": "number", "label": "Decorations on the tree (then, or when there is no room left: the party)", "min": 8, "max": 80, "default": 30},
   {"id": "spacing", "type": "number", "label": "Space between decorations (%; 100 = they just do not overlap)", "min": 50, "max": 150, "default": 100, "end": true},
-  {"id": "maxDeco", "type": "number", "label": "Decorations a visitor can place before hanging them (1 = one at a time)", "min": 1, "max": 10, "default": 5},
-  {"id": "size", "type": "number", "label": "Size of the decorations (%; bigger on a coarse tree)", "min": 50, "max": 200, "default": 100, "hint": "A decoration that covers fewer than about 12 pixels is lit as one solid patch of its colour (no white shine), so it keeps its colour on a coarse mega tree. Bigger decorations: fewer fit on the tree.", "end": true},
+  {"id": "maxDeco", "type": "number", "label": "Decorations a visitor can place before hanging them (1 = one at a time)", "min": 1, "max": 10, "default": 5, "end": true},
   {"id": "ghosts", "type": "number", "label": "Visitors placing at the same time (each one blinks on the tree while dragging)", "min": 1, "max": 10, "default": 3},
   {"id": "every", "type": "number", "label": "Each phone waits (seconds) between decorations", "min": 0, "max": 600, "default": 60},
   {"id": "show", "type": "number", "label": "Show the tree for (seconds) after each new decoration", "min": 10, "max": 300, "default": 30, "end": true},
@@ -34,8 +33,6 @@
   {"section": "A round mega tree (360°)"},
   {"id": "view", "type": "select", "label": "What the phones show of a round tree", "options": [["front", "Only the front (180°): the half the visitors see"], ["all", "All the way round (360°): visitors turn the tree with ◀ ▶"]], "default": "front", "end": true},
   {"id": "frontDeg", "type": "front", "label": "The front of the tree (where the visitors stand)", "default": 0},
-  {"id": "lookGuide", "type": "check", "text": "360°: while a visitor turns the tree on the phone, a thin gold stripe shows for 2 s where the middle of their drawing is", "default": false},
-  {"section": "🌐 Access"},
-  {"id": "access", "type": "select", "label": "🌐 Where visitors can use it", "options": [["both", "Both: on the show's Wi-Fi and through the show's page on the internet"], ["lan", "🏠 Only on the show's Wi-Fi (phones on the same network as the player)"], ["cloud", "🌍 Only through the show's page on the internet (the cloud)"]], "default": "both", "hint": "Phones opening it from the other place see a note saying where to open it, and what they send is not taken. Taken within a few seconds."}
+  {"id": "lookGuide", "type": "check", "text": "360°: while a visitor turns the tree on the phone, a thin gold stripe shows for 2 s where the middle of their drawing is", "default": false}
  ],
- "basic": ["shape", "star", "maxOn", "maxDeco", "every", "show", "always", "picker", "display", "access"]}
+ "basic": ["shape", "star", "maxOn", "maxDeco", "every", "show", "always", "picker", "display"]}

@@ -13,9 +13,9 @@
 export const MAX_PLACES = 8;
 export const KINDS = ['text', 'gif', 'fx', 'draw'];
 /** how the house looks: the defaults of a new house place (a theme pack gives its own two colours) */
-export const HOUSE_DEFAULTS = { house: '', outlines: '', houseOrder: 'pos', sides: 'along', reverse: false, letterRows: 'common', letters: 'alt',
-    col1: 'ff2a2a', col2: '39d353', houseBg: 'snow', bgColor: 'ffd9a0', bgDim: 35, between: 'show', houseSpeed: 8, houseTimes: 1 };
-const ONE_OF = { houseOrder: ['list', 'pos'], sides: ['along', 'street'], letters: ['alt', 'one', 'rainbow'], houseBg: ['snow', 'twinkle', 'rainbow', 'steady', 'none'], between: ['show', 'bg', 'rainbow'] };
+export const HOUSE_DEFAULTS = { house: '', outlines: '', houseOrder: 'pos', sides: 'along', reverse: false, letterRows: 'common', letters: 'alt', caps: false,
+    col1: 'ff2a2a', col2: '39d353', houseBg: 'snow', bgColor: 'ffd9a0', bgDim: 35, between: 'show', houseSpeed: 8, houseTimes: 1, span: 'house', fadeDrops: 10 };
+const ONE_OF = { houseOrder: ['list', 'pos'], sides: ['along', 'street'], letters: ['alt', 'one', 'rainbow'], houseBg: ['snow', 'twinkle', 'rainbow', 'steady', 'none'], between: ['show', 'bg', 'rainbow'], span: ['house', 'text'] };
 const int = (v, lo, hi, d) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(Math.min(hi, Math.max(lo, v))) : d);
 const colour = (v, d) => { const c = String(v ?? '').replace(/^#/, '').toLowerCase(); return /^[0-9a-f]{6}$/.test(c) ? c : d; };
 
@@ -35,13 +35,14 @@ export function cleanHouse(raw, d = HOUSE_DEFAULTS) {
     if (!raw || typeof raw !== 'object') return s;
     for (const [k, list] of Object.entries(ONE_OF)) if (list.includes(raw[k])) s[k] = raw[k];
     for (const k of ['house', 'outlines']) if (typeof raw[k] === 'string') s[k] = namesOf(raw[k]).join(', ');
-    if (typeof raw.reverse === 'boolean') s.reverse = raw.reverse;
+    for (const k of ['reverse', 'caps']) if (typeof raw[k] === 'boolean') s[k] = raw[k];
     const lr = String(raw.letterRows ?? '');
     if (lr === 'common' || lr === 'shortest') s.letterRows = lr; else if (/^\d+$/.test(lr) && +lr >= 3 && +lr <= 12) s.letterRows = +lr;
     for (const k of ['col1', 'col2', 'bgColor']) s[k] = colour(raw[k], s[k]);
     s.bgDim = int(raw.bgDim, 0, 100, s.bgDim);
     s.houseSpeed = int(raw.houseSpeed, 2, 30, s.houseSpeed);
     s.houseTimes = int(raw.houseTimes, 1, 5, s.houseTimes);
+    s.fadeDrops = int(raw.fadeDrops, 1, 40, s.fadeDrops);
     return s;
 }
 
@@ -58,7 +59,8 @@ export function cleanPlace(raw, i = 0, house = HOUSE_DEFAULTS) {
     else Object.assign(p, { model: typeof r.model === 'string' ? r.model.trim().slice(0, 200) : '', accepts: KINDS.filter((k) => accepts.includes(k)) });
     const e = [...String(r.emoji ?? '').replace(/[\s<>&"'\w]/g, '')].slice(0, 4).join('');
     p.emoji = e || (kind === 'house' ? '🏠' : '🟦');
-    p.name = String(r.name ?? '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24) || (kind === 'house' ? 'The house' : niceName(p.model) || 'Matrix ' + (i + 1));
+    const nm = (x) => String(x ?? '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24);   // v26: a name made from the model is cleaned the same way
+    p.name = nm(r.name) || nm(kind === 'house' ? 'The house' : niceName(p.model)) || 'Matrix ' + (i + 1);
     return p;
 }
 

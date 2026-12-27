@@ -1,0 +1,19 @@
+<div class="panel wtCount" id="countPanel">
+  <div class="wtBig" id="count" aria-live="polite">🌟</div>
+  <div class="wtSub" id="countSub"></div>
+</div>
+<div class="panel hidden" id="wishPanel">
+  <label for="text" id="textLabel">Your wish</label>
+  <input type="text" id="text" maxlength="60" autocomplete="off" placeholder="A white Christmas">
+  <div class="chips" id="suggestions"></div>
+  <label>Its colour</label>
+  <div class="sw" id="colours"></div>
+</div>
+<button class="btn wtSend hidden" id="send" type="button" disabled>🌟 Hang my wish</button>
+<button class="btn ghost hidden" id="shakeBtn" type="button" aria-pressed="false">📱 Shake to send: off</button>
+<button class="btn wtFind hidden" id="find" type="button">✨ Find my light</button>
+<div class="hint hidden" id="mine"></div>
+<div class="panel hidden" id="latestPanel">
+  <div class="wtTitle">The newest wishes</div>
+  <div class="wishes" id="latest"></div>
+</div>

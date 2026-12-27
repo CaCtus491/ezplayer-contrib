@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0d0a16">
+<title>Sea Battle</title>
+<style>
+  :root { color-scheme: dark; --bg: #0d0a16; --panel: #1a1428; --raise: #261d3a; --line: #3a2d52; --text: #fff; --dim: #bfb3d4; --accent: #ffc83c; --c1: #ff2a2a; --c2: #2a7bff; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); font: 16px/1.4 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  body { display: flex; flex-direction: column; align-items: center; padding: 12px 14px 24px; gap: 12px; min-height: 100dvh; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+  h1 { margin: 4px 0 0; font-size: 24px; text-align: center; }
+  .panel { width: 100%; max-width: 420px; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  label { color: var(--dim); font-size: 14px; }
+  input[type=text] { width: 100%; font: inherit; font-size: 18px; color: var(--text); background: var(--raise); border: 1px solid var(--line); border-radius: 12px; padding: 12px; user-select: text; -webkit-user-select: text; }
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+  .seg button, .grid button { min-height: 48px; border-radius: 12px; border: 2px solid var(--line); background: var(--raise); color: var(--text); font: 700 15px/1.2 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; cursor: pointer; }
+  .seg button[aria-pressed="true"] { border-color: var(--accent); background: #3a2f12; }
+  .btn { min-height: 54px; border-radius: 14px; border: 0; background: var(--accent); color: #1a1200; font: 800 18px/1 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; cursor: pointer; width: 100%; }
+  .btn.ghost { background: var(--raise); color: var(--text); border: 1px solid var(--line); min-height: 44px; font-size: 15px; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  #msg { text-align: center; font-weight: 700; font-size: 18px; min-height: 26px; max-width: 420px; }
+  #note { text-align: center; color: #ff9a9a; min-height: 20px; font-size: 15px; max-width: 420px; }
+  #timer { text-align: center; color: var(--dim); font-size: 14px; min-height: 18px; }
+  .panel, #msg, #note, button { overflow-wrap: anywhere; }   /* a long word (a name, a note) wraps instead of widening the page */
+  .players { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; }
+  .players span { flex: 1; text-align: center; padding: 6px; border-radius: 10px; border: 2px solid transparent; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .players span.turn { border-color: var(--accent); }
+  .big { text-align: center; font: 900 34px/1.1 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  .hidden { display: none !important; }
+  .sea { --n: 10; display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 2px; background: var(--frame, #06142e); padding: 4px; border-radius: 12px; width: 100%; border: 2px solid transparent; }
+  .sea.small { width: 72%; align-self: center; }
+  .sea.can { border-color: var(--accent); cursor: pointer; }
+  .sea div { aspect-ratio: 1; border-radius: 3px; background: color-mix(in srgb, var(--sea) 45%, #000); position: relative; }
+  .sea div.ship { background: var(--ship, #9aa6b8); }
+  .sea div.sel { background: var(--accent); }
+  .sea div.clear { background: color-mix(in srgb, var(--sea) 15%, #000); }
+  .sea div.miss::after { content: ''; position: absolute; inset: 32%; border-radius: 50%; background: var(--miss); }
+  .sea div.hit { background: var(--hit); }
+  .sea div.hit::after { content: '✕'; position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font: 900 11px/1 system-ui, sans-serif; }
+  .sea div.sunk { background: var(--sunk); }
+  .sea div.last { animation: boom .9s ease-out 1; }
+  @keyframes boom { 0% { transform: scale(1.6); filter: brightness(2.2); } 100% { transform: scale(1); filter: none; } }
+  .info { text-align: center; color: var(--dim); font-size: 14px; min-height: 18px; }
+
+</style>
+</head>
+<body>
+<h1>🚢 Sea Battle</h1>
+<div class="panel" id="namePanel">
+  <label for="name">Your name</label>
+  <input type="text" id="name" maxlength="16" placeholder="Your name" autocomplete="off">
+</div>
+<div class="panel" id="setup">
+  <label>Play against</label>
+  <div class="seg" id="modes"></div>
+  <div id="levelBox"><label>How hard</label><div class="seg" id="levels"></div></div>
+  <label id="fleetLabel">🎅 Santa's fleet: tap a ship to pick it, tap it again to turn it, tap the sea to move it there</label>
+  <div class="sea" id="fleetSea"></div>
+  <div class="info" id="fleetInfo"></div>
+  <button class="btn ghost" id="shuffle">🎲 Random</button>
+  <button class="btn" id="go" disabled>New game</button>
+  <button class="btn hidden" id="join">Join the game</button>
+</div>
+<div class="panel hidden" id="play">
+  <div class="players" id="players"></div>
+  <label id="targetLabel">Enemy sea</label>
+  <div class="sea" id="targetSea"></div>
+  <div class="info" id="afloat"></div>
+  <label id="ownLabel">Your sea</label>
+  <div class="sea small" id="ownSea"></div>
+  <button class="btn ghost hidden" id="quit">Leave the game</button>
+</div>
+
+<div id="timer"></div>
+<div id="msg">Connecting...</div>
+<div id="note"></div>
+<script>
+  const el = (id) => document.getElementById(id);
+  let app = null, status = { phase: 'idle', players: [] }, skew = 0, lastNoteText = '', lastNoteAt = 0;
+  try { el('name').value = localStorage.getItem('spName') || ''; } catch (e) {}
+  el('name').addEventListener('input', () => { try { localStorage.setItem('spName', el('name').value); } catch (e) {} });
+  const myName = () => el('name').value.trim();
+  const me = () => (app && (status.players || []).find((p) => p.id === app.clientId)) || null;
+  const meIndex = () => (app ? (status.players || []).findIndex((p) => p.id === app.clientId) : -1);
+  const nowMs = () => Date.now() + skew;
+  const say = (t) => { el('msg').textContent = t; };
+  const send = (o) => (app ? app.send(o).catch((e) => { el('note').textContent = 'Could not send: ' + e.message; lastNoteAt = Date.now(); }) : Promise.resolve());
+  function seg(box, list, cur, set) {
+    box.replaceChildren(...list.map(([v, t]) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.setAttribute('aria-pressed', String(v === cur));
+      b.addEventListener('click', () => { set(v); render(); }); return b;
+    }));
+  }
+  const secsLeft = (at) => Math.max(0, Math.ceil((at - nowMs()) / 1000));
+  let draw = () => {}, tickGame = () => '', onStatus = () => {};
+// This code is copyrighted.  The copyright holder is determined as documented in the Github repository history.
+// This code is licensed under the Affero General Public License, version 3.0 or later.  Other licenses may be available from the copyright holders.
+
+// The theme of this app: empty for Christmas (its own words and colours, written in game.mjs, fleet.mjs and the page).
+// A theme pack puts its own here (read by the app and by the phones' page, which includes this file):
+//   ships: { classic: [5 names], small: [4 names] }   the ships of each fleet, biggest first;
+//   colors: { color1, color2, colorSea, colorMiss, colorHit, colorSunk }   the colour settings' defaults;
+//   splash: the ring of a miss, blast: [core, middle] of a hit (hex); back: what falls in the party at the end
+//   (snow, confetti, petals, bubbles, bats, leaves, stars or none); frame, ship: the phone's sea box and its ships (hex);
+//   fleetLabel: the words over the fleet on the phone; flag: the sign before each player's name; sail: "Setting sail…";
+//   endWinText, endLoseText: the words of an ending; greeting: said in the phone's win line.
+const THEME = {};
+
+// This code is copyrighted.  The copyright holder is determined as documented in the Github repository history.
+// This code is licensed under the Affero General Public License, version 3.0 or later.  Other licenses may be available from the copyright holders.
+
+/**
+ * Sea Battle: the fleets and how ships sit on an n x n sea, shared by the app (game.mjs) and the phones' page (page.js
+ * includes this file), so both check a fleet by the same rules. No imports here: the page takes the file as it is.
+ * A fleet is a list of [row, col, vertical 0/1], one per ship, in the order of the fleet's lengths.
+ * Only theme.mjs is imported (the page includes it before this file): a theme pack names the ships its own way.
+ */
+
+
+
+const FLEETS = { classic: [5, 4, 3, 3, 2], small: [4, 3, 2, 2] };
+const SHIP_NAMES = THEME.ships ?? {
+    classic: ['Sleigh carrier', 'Reindeer cruiser', 'Gingerbread destroyer', 'Snowman submarine', 'Elf patrol boat'],
+    small: ['Reindeer cruiser', 'Gingerbread destroyer', 'Elf patrol boat', 'Elf skiff'],
+};
+
+/** the cells (row * n + col) a ship of len covers from (r, c), or null when it leaves the sea */
+function shipCells(n, len, r, c, v) {
+    const out = [];
+    for (let k = 0; k < len; k++) {
+        const rr = v ? r + k : r, cc = v ? c : c + k;
+        if (rr < 0 || cc < 0 || rr >= n || cc >= n) return null;
+        out.push(rr * n + cc);
+    }
+    return out;
+}
+
+/** can a ship's cells go on this sea (owner: the ship number of each cell, -1 for water)? */
+function fits(n, owner, cells, touch) {
+    if (!cells) return false;
+    for (const i of cells) {
+        if (owner[i] >= 0) return false;
+        if (touch) continue;
+        const r = Math.floor(i / n), c = i % n;
+        for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+            const rr = r + dr, cc = c + dc;
+            if (rr >= 0 && cc >= 0 && rr < n && cc < n && owner[rr * n + cc] >= 0) return false;
+        }
+    }
+    return true;
+}
+
+/** a fleet sent by a phone, checked: the cells of each ship, or null when it breaks the rules (never throws) */
+function checkFleet(n, lens, fleet, touch) {
+    if (!Array.isArray(fleet) || fleet.length !== lens.length) return null;
+    const owner = new Array(n * n).fill(-1), ships = [];
+    for (let s = 0; s < lens.length; s++) {
+        const f = fleet[s];
+        if (!Array.isArray(f) || f.length !== 3) return null;
+        const [r, c, v] = f;
+        if (!Number.isInteger(r) || !Number.isInteger(c) || (v !== 0 && v !== 1)) return null;
+        const cells = shipCells(n, lens[s], r, c, v);
+        if (!fits(n, owner, cells, touch)) return null;
+        for (const i of cells) owner[i] = s;
+        ships.push(cells);
+    }
+    return ships;
+}
+
+/** a fleet placed at random by the rules */
+function randomFleet(n, lens, touch) {
+    for (let tries = 0; tries < 500; tries++) {
+        const owner = new Array(n * n).fill(-1), fleet = [];
+        let ok = true;
+        for (let s = 0; s < lens.length && ok; s++) {
+            ok = false;
+            for (let k = 0; k < 300; k++) {
+                const v = Math.random() < 0.5 ? 1 : 0;
+                const r = Math.floor(Math.random() * (v ? n - lens[s] + 1 : n)), c = Math.floor(Math.random() * (v ? n : n - lens[s] + 1));
+                const cells = shipCells(n, lens[s], r, c, v);
+                if (fits(n, owner, cells, touch)) { for (const i of cells) owner[i] = s; fleet.push([r, c, v]); ok = true; break; }
+            }
+        }
+        if (ok) return fleet;
+    }
+    // never reached with the fleets above; the ships in rows, touching or not
+    return lens.map((_, s) => [s * (touch ? 1 : 2) % n, 0, 0]);
+}
+
+  const choice = { mode: 'cpu', level: 'normal' };
+  const cssVar = (k, v) => document.documentElement.style.setProperty(k, v);
+  // a theme pack's words and colours (empty for Christmas: the page's own)
+  if (THEME.frame) cssVar('--frame', '#' + THEME.frame);
+  if (THEME.ship) cssVar('--ship', '#' + THEME.ship);
+  if (THEME.fleetLabel) el('fleetLabel').textContent = THEME.fleetLabel;
+  const FLAG = THEME.flag ?? '⚓';
+  // a sea of n x n squares in a box, rebuilt when the size changes; tap(i) on a square
+  function makeSea(box, tap) {
+    let cells = [];
+    return (n) => {
+      if (cells.length !== n * n) {
+        box.style.setProperty('--n', n);
+        cells = [...Array(n * n)].map((_, i) => { const d = document.createElement('div'); d.addEventListener('click', () => tap(i)); return d; });
+        box.replaceChildren(...cells);
+      }
+      return cells;
+    };
+  }
+  const buzz = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+  const owners = (n, lens, fleet) => { const o = Array(n * n).fill(-1); (fleet || []).forEach(([r, c, v], k) => (shipCells(n, lens[k], r, c, v) || []).forEach((i) => { o[i] = k; })); return o; };
+
+  // ---- placing the fleet on this phone (it never leaves the phone except with "new" or "join", and the app keeps it secret)
+  let placed = null, sel = -1;   // { n, key, touch, fleet }
+  const rulesNow = () => ({ n: status.size || 10, lens: status.fleet || [5, 4, 3, 3, 2], touch: !!status.touch });
+  function ensureFleet() {
+    const R = rulesNow(), key = R.lens.join(',');
+    if (!placed || placed.n !== R.n || placed.key !== key || !checkFleet(R.n, R.lens, placed.fleet, R.touch)) {
+      placed = { n: R.n, key, fleet: randomFleet(R.n, R.lens, R.touch) }; sel = -1;
+    }
+    return R;
+  }
+  function tryFleet(f) { const R = rulesNow(); if (checkFleet(R.n, R.lens, f, R.touch)) { placed.fleet = f; return true; } return false; }
+  function tapPlace(i) {
+    const R = ensureFleet(), r = Math.floor(i / R.n), c = i % R.n, k = owners(R.n, R.lens, placed.fleet)[i];
+    let bad = '';
+    if (k >= 0 && k === sel) {   // turn the picked ship around its first square, or around the square tapped
+      const [r0, c0, v] = placed.fleet[k], f = placed.fleet.map((x) => x.slice());
+      f[k] = [r0, c0, 1 - v];
+      if (!tryFleet(f)) { f[k] = [r, c, 1 - v]; if (!tryFleet(f)) bad = 'No room to turn it here.'; }
+    } else if (k >= 0) sel = k;
+    else if (sel >= 0) {
+      const f = placed.fleet.map((x) => x.slice()), v = f[sel][2];
+      f[sel] = [r, c, v];
+      if (!tryFleet(f)) { f[sel] = [r, c, 1 - v]; if (!tryFleet(f)) bad = R.touch ? 'It does not fit there.' : 'It does not fit there (ships need water between them).'; }
+    } else bad = 'Tap a ship first.';
+    if (bad) { el('note').textContent = bad; lastNoteAt = Date.now(); buzz(60); } else buzz(15);
+    render();
+  }
+  el('shuffle').addEventListener('click', () => { const R = rulesNow(); placed = { n: R.n, key: R.lens.join(','), fleet: randomFleet(R.n, R.lens, R.touch) }; sel = -1; buzz(20); render(); });
+
+  // the fleet of the game this phone is in: kept on the phone (so a reload still shows it), tied to the game's number
+  let sent = null, mine = null;
+  try { mine = JSON.parse(localStorage.getItem('sbFleet') || 'null'); } catch (e) { mine = null; }
+  function myFleet() {
+    const s = status;
+    if (meIndex() < 0) return null;
+    if (sent && Date.now() - sent.at < 20000 && (!mine || mine.game !== s.game || mine.client !== app.clientId)) {
+      mine = { game: s.game, client: app.clientId, n: sent.n, fleet: sent.fleet };
+      try { localStorage.setItem('sbFleet', JSON.stringify(mine)); } catch (e) {}
+    }
+    return mine && mine.game === s.game && mine.client === app.clientId && mine.n === s.size ? mine.fleet : null;
+  }
+
+  const fleetSea = makeSea(el('fleetSea'), tapPlace), targetSea = makeSea(el('targetSea'), (i) => shoot(i)), ownSea = makeSea(el('ownSea'), () => {});
+  let pend = null;   // a shot sent and not yet answered: { game, n, at }; the sea stays locked until the app answers
+  function myTurn() { const i = meIndex(); return !pend && i >= 0 && status.phase === 'playing' && status.turn === i; }
+  function shoot(i) {
+    const m = meIndex();
+    if (!myTurn() || ((status.shots || [])[1 - m] || '')[i] !== '0') return;
+    pend = { game: status.game, n: status.n, at: Date.now() };
+    buzz(25);
+    send({ type: 'shoot', i, game: status.game, n: status.n }).then(() => { if (pend && Date.now() - pend.at > 3000) pend = null; });
+    render();
+  }
+  const settle = (s) => { if (!pend) return; const refused = app && s.notices && s.notices[app.clientId];
+    if (refused || s.game !== pend.game || s.n !== pend.n || s.phase !== 'playing' || Date.now() - pend.at > 4000) pend = null; };
+  const CLS = { 1: 'miss', 2: 'hit', 3: 'sunk', 4: 'clear' };
+  function paintShots(cells, shots, last, seaNo, ships) {
+    cells.forEach((d, i) => {
+      const v = shots[i] || '0';
+      d.className = (CLS[v] || (ships && ships[i] >= 0 ? 'ship' : '')) + (last && last.sea === seaNo && last.i === i ? ' last' : '');
+    });
+  }
+  function afloat(lens, sunk) { const left = lens.slice(); (sunk || []).forEach((l) => { const k = left.indexOf(l); if (k >= 0) left.splice(k, 1); }); return left; }
+  const dots = (lens) => lens.map((l) => '▮'.repeat(l)).join(' ');
+
+  draw = () => {
+    const s = status, m = me(), i = meIndex();
+    const c = s.colors || (THEME.colors ? ['color1', 'color2', 'colorSea', 'colorMiss', 'colorHit', 'colorSunk'].map((k) => THEME.colors[k]) : ['ff2a2a', '2bd36b', '0050c8', 'ffffff', 'ff3000', 'ffaa00']);
+    ['--c1', '--c2', '--sea', '--miss', '--hit', '--sunk'].forEach((k, j) => cssVar(k, '#' + (c[j] || '888888')));
+    const modes = [s.cpu !== false && ['cpu', '🤖 The computer'], s.friend !== false && ['friend', '🧑‍🤝‍🧑 A friend']].filter(Boolean);
+    if (!modes.some(([v]) => v === choice.mode) && modes.length) choice.mode = modes[0][0];
+    seg(el('modes'), modes, choice.mode, (v) => { choice.mode = v; });
+    const levels = (s.levels || ['easy', 'normal', 'hard']).map((l) => [l, { easy: '😊 Easy', normal: '🙂 Normal', hard: '😈 Hard' }[l] || l]);
+    if (!levels.some(([v]) => v === choice.level) && levels.length) choice.level = levels[Math.min(1, levels.length - 1)][0];
+    seg(el('levels'), levels, choice.level, (v) => { choice.level = v; });
+    el('levelBox').classList.toggle('hidden', choice.mode !== 'cpu');
+    const busy = s.phase === 'waiting' || s.phase === 'playing';
+    el('go').disabled = !app || busy || s.phase === 'unconfigured';
+    el('go').textContent = s.phase === 'finished' ? 'Play again' : 'New game';
+    el('join').classList.toggle('hidden', !(s.phase === 'waiting' && !m));
+    el('go').classList.toggle('hidden', s.phase === 'waiting' && !m);
+    el('setup').classList.toggle('hidden', !!m && busy);
+    el('quit').classList.toggle('hidden', !(m && busy));
+    el('play').classList.toggle('hidden', s.phase === 'idle' || s.phase === 'unconfigured');
+    // the fleet being placed
+    const R = ensureFleet(), fo = owners(R.n, R.lens, placed.fleet);
+    fleetSea(R.n).forEach((d, k) => { d.className = fo[k] === sel && sel >= 0 ? 'sel' : fo[k] >= 0 ? 'ship' : ''; });
+    el('fleetInfo').textContent = 'Ships of ' + R.lens.join(', ') + ' squares on a ' + R.n + ' x ' + R.n + ' sea' + (R.touch ? ' (they may touch)' : '') + (s.extra ? ' · another shot after a hit' : '');
+    // the game
+    const ps = s.players || [];
+    el('players').replaceChildren(...[0, 1].map((k) => {
+      const p = ps[k], sp = document.createElement('span');
+      sp.textContent = FLAG + ' ' + (p ? p.name + (app && p.id === app.clientId ? ' (you)' : '') : k === 1 && s.phase === 'waiting' ? 'waiting…' : '—');
+      sp.style.color = 'var(--c' + (k + 1) + ')'; if (s.phase === 'playing' && s.turn === k) sp.className = 'turn'; return sp;
+    }));
+    const n = s.size || 10, shots = s.shots || [], lens = s.fleet || [];
+    const empty = '0'.repeat(n * n), mineT = myTurn();
+    if (i >= 0) {   // a player: the enemy sea to shoot at, and their own sea with its ships and the shots on it
+      const f = myFleet();
+      paintShots(targetSea(n), shots[1 - i] || empty, s.last, 1 - i, null);
+      paintShots(ownSea(n), shots[i] || empty, s.last, i, f ? owners(n, lens, f) : null);
+      el('targetLabel').textContent = mineT ? '🎯 Enemy sea: tap a square to fire!' : 'Enemy sea';
+      el('ownLabel').textContent = f ? 'Your sea' : 'Your sea (your ships are kept on the phone that started the game)';
+      el('afloat').textContent = lens.length ? 'Enemy ships afloat: ' + (dots(afloat(lens, (s.sunk || [])[1 - i])) || 'none') : '';
+    } else {        // watching: what each player has found on the other's sea, no ships
+      paintShots(targetSea(n), shots[1] || empty, s.last, 1, null);
+      paintShots(ownSea(n), shots[0] || empty, s.last, 0, null);
+      el('targetLabel').textContent = ((ps[0] || {}).name || 'Player 1') + "'s shots";
+      el('ownLabel').textContent = ((ps[1] || {}).name || 'Player 2') + "'s shots";
+      el('afloat').textContent = '';
+    }
+    el('targetSea').classList.toggle('can', mineT);
+    let t = s.message || '';
+    if (s.phase === 'playing' && m) t = mineT ? 'Your turn! Tap a square of the enemy sea.' : (ps[s.turn] || {}).id === 'cpu' ? 'The computer is aiming…' : pend ? 'Firing…' : 'Waiting for ' + ((ps[s.turn] || {}).name || 'the other player') + '…';
+    if (s.phase === 'finished' && m) t = !s.winner ? s.message : s.winner === i + 1 ? '🎉 You sank the whole fleet!' + (THEME.greeting ? ' ' + THEME.greeting : '') + ' Watch the lights!' : '😅 ' + s.message;
+    if (s.phase === 'waiting' && m) t = 'Waiting for a friend: ask them to open this page, place their fleet and tap Join.';
+    say(t);
+  };
+  tickGame = () => status.phase === 'playing' && status.turnEndsAt ? secsLeft(status.turnEndsAt) + ' s left for this shot'
+    : status.phase === 'waiting' && status.waitEndsAt ? 'The game is open for ' + secsLeft(status.waitEndsAt) + ' s' : '';
+  let cheered = 0, lastSeen = '';
+  onStatus = (o, s) => {
+    settle(s);
+    const i = meIndex(), k = s.last ? s.game + ':' + s.n : '';
+    if (k && k !== lastSeen && i >= 0 && s.last.r !== 'miss') buzz(s.last.sea === i ? [200, 60, 200] : [40, 40, 90]);   // hit (or being hit)
+    lastSeen = k;
+    if (s.phase === 'finished' && i >= 0 && s.winner === i + 1 && cheered !== s.game) { cheered = s.game; buzz([120, 80, 120, 80, 300]); }
+  };
+  el('go').addEventListener('click', () => {
+    const R = ensureFleet(); el('go').disabled = true; sent = { fleet: placed.fleet, n: R.n, at: Date.now() };
+    send({ type: 'new', mode: choice.mode, level: choice.level, name: myName(), fleet: placed.fleet }); say(THEME.sail ?? 'Setting sail…'); setTimeout(render, 1500);
+  });
+  el('join').addEventListener('click', () => {
+    const R = ensureFleet(); sent = { fleet: placed.fleet, n: R.n, at: Date.now() };
+    send({ type: 'join', name: myName(), fleet: placed.fleet }); say('Joining…');
+  });
+  el('quit').addEventListener('click', () => send({ type: 'quit' }));
+
+  function render() {
+    draw();
+    el('timer').textContent = tickGame() || '';
+    const n = app && status.notices && status.notices[app.clientId];
+    if (n && n !== lastNoteText) { lastNoteText = n; lastNoteAt = Date.now(); el('note').textContent = n; }
+    if (!n) lastNoteText = '';
+    if (Date.now() - lastNoteAt > 5000) el('note').textContent = '';
+  }
+  function init() {
+    app = EZApp.connect();
+    app.onStatus((s, snap) => {
+      if (!s) return;
+      if (snap && typeof snap.at === 'number') skew = snap.at - Date.now();
+      const old = status; status = s; onStatus(old, s);
+      render();
+    });
+    app.ready.then(render).catch((e) => say('Could not reach the player: ' + e.message));
+    setInterval(() => { el('timer').textContent = tickGame() || ''; }, 250);
+    // An EZPlayer from before the apps framework (no _picker.js next to the page) does not tell the app which pages are
+    // open: this page says "here" every few seconds while it takes part (its phone is in the status, or a game waits
+    // for players), so a phone that was closed is taken out instead of keeping the others waiting.
+    fetch('_picker.js', { method: 'HEAD', cache: 'no-store' }).then((r) => {
+      if (r.ok) return;
+      const hereNow = () => {
+        if (document.visibilityState === 'hidden') return;
+        if (['waiting', 'lobby'].includes(status.phase) || JSON.stringify(status).includes(app.clientId)) app.send({ type: 'here' }).catch(() => {});
+      };
+      setInterval(hereNow, 8000);
+      document.addEventListener('visibilitychange', hereNow);
+    }).catch(() => {});
+    render();
+  }
+  // The player serves the SDK next to every app page, on the LAN and through the cloud.
+  const sdk = document.createElement('script');
+  sdk.src = '_sdk.js';
+  sdk.onload = init;
+  sdk.onerror = () => say('Could not load the app SDK.');
+  document.head.appendChild(sdk);
+</script>
+</body>
+</html>

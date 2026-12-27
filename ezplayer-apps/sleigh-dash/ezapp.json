@@ -1,0 +1,13 @@
+{
+    "id": "sleigh-dash",
+    "name": "Sleigh Dash",
+    "version": "3",
+    "description": "Race a sleigh down a snowy road on a matrix of the show from your phone; dodge trees, snowmen and rocks, grab the presents, alone or against a friend's phone",
+    "icon": "🛷",
+    "runtime": "node",
+    "start": ["main.mjs"],
+    "page": "page/",
+    "config": "config/",
+    "platforms": ["win32", "darwin", "linux"],
+    "events": { "perMinute": 1500, "perClientPerSecond": 12 }
+}

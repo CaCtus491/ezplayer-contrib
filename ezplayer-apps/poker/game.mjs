@@ -27,15 +27,13 @@ export const LOOK = {
     win: THEME.win ?? 'ffd23f',
 };
 export const LEVELS = ['easy', 'normal', 'hard'];
-const DEFAULTS = { target: '', fps: 15, brightness: 100, seats: 4, maxSeats: 8, chips: 1000, bigBlind: 20, blindsUp: 10, maxHands: 30, showSecs: 6,
+const DEFAULTS = { target: '', seats: 4, maxSeats: 8, chips: 1000, bigBlind: 20, blindsUp: 10, maxHands: 30, showSecs: 6,
     level: 'normal', suits: 'two', turnSecs: 40, waitSecs: 45, partySecs: 10, feltColour: '' };
 
 function cleanGame(raw) {
     const s = { ...DEFAULTS };
     if (!raw || typeof raw !== 'object') return s;
     if (typeof raw.target === 'string') s.target = raw.target.trim();
-    s.fps = num(raw.fps, 5, 30, s.fps);
-    s.brightness = num(raw.brightness, 10, 100, s.brightness);
     for (const [k, lo, hi] of [['seats', 2, 8], ['maxSeats', 2, 8], ['chips', 100, 100000], ['bigBlind', 2, 10000], ['blindsUp', 0, 50], ['maxHands', 0, 200],
         ['showSecs', 3, 30], ['turnSecs', 15, 180], ['waitSecs', 10, 300], ['partySecs', 3, 30]]) s[k] = num(raw[k], lo, hi, s[k]);
     if (s.bigBlind % 2) s.bigBlind += 1;

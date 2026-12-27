@@ -1,0 +1,13 @@
+{
+    "id": "present-stack",
+    "name": "Present Stack",
+    "version": "1",
+    "description": "A falling-block puzzle on a matrix of the show: wrapped presents fall into the sleigh, and visitors turn and slide them from their phones to fill whole rows; alone or two phones in a versus game",
+    "icon": "🎁",
+    "runtime": "node",
+    "start": ["main.mjs"],
+    "page": "page/",
+    "config": "config/",
+    "platforms": ["win32", "darwin", "linux"],
+    "events": { "perMinute": 3000, "perClientPerSecond": 15 }
+}

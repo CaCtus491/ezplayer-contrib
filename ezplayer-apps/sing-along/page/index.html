@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0d0a16">
+<title>Sing-Along Lyrics</title>
+<style>
+  :root { color-scheme: dark; --bg: #0d0a16; --panel: #1a1428; --raise: #261d3a; --line: #3a2d52; --text: #fff; --dim: #bfb3d4; --accent: #ffc83c; --c1: #ff2a2a; --c2: #2a7bff; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); font: 16px/1.4 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  body { display: flex; flex-direction: column; align-items: center; padding: 12px 14px 24px; gap: 12px; min-height: 100dvh; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+  h1 { margin: 4px 0 0; font-size: 24px; text-align: center; }
+  .panel { width: 100%; max-width: 420px; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  label { color: var(--dim); font-size: 14px; }
+  input[type=text] { width: 100%; font: inherit; font-size: 18px; color: var(--text); background: var(--raise); border: 1px solid var(--line); border-radius: 12px; padding: 12px; user-select: text; -webkit-user-select: text; }
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+  .seg button, .grid button { min-height: 48px; border-radius: 12px; border: 2px solid var(--line); background: var(--raise); color: var(--text); font: 700 15px/1.2 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; cursor: pointer; }
+  .seg button[aria-pressed="true"] { border-color: var(--accent); background: #3a2f12; }
+  .btn { min-height: 54px; border-radius: 14px; border: 0; background: var(--accent); color: #1a1200; font: 800 18px/1 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; cursor: pointer; width: 100%; }
+  .btn.ghost { background: var(--raise); color: var(--text); border: 1px solid var(--line); min-height: 44px; font-size: 15px; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  #msg { text-align: center; font-weight: 700; font-size: 18px; min-height: 26px; max-width: 420px; }
+  #note { text-align: center; color: #ff9a9a; min-height: 20px; font-size: 15px; max-width: 420px; }
+  #timer { text-align: center; color: var(--dim); font-size: 14px; min-height: 18px; }
+  .panel, #msg, #note, button { overflow-wrap: anywhere; }   /* a long word (a name, a note) wraps instead of widening the page */
+  .players { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; }
+  .players span { flex: 1; text-align: center; padding: 6px; border-radius: 10px; border: 2px solid transparent; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .players span.turn { border-color: var(--accent); }
+  .big { text-align: center; font: 900 34px/1.1 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  .hidden { display: none !important; }
+  [hidden] { display: none !important; }
+  .hint { color: var(--dim); font-size: 13px; text-align: center; }
+  .saWait { align-items: center; text-align: center; }
+  .saWaitT { font-weight: 800; font-size: 20px; }
+  .saNotes { display: flex; gap: 14px; font-size: 30px; color: var(--accent); }
+  .saNotes span { animation: saBob 2.4s ease-in-out infinite; }
+  .saNotes span:nth-child(2) { animation-delay: .4s; } .saNotes span:nth-child(3) { animation-delay: .8s; }
+  @keyframes saBob { 0%, 100% { transform: translateY(0); opacity: .55; } 50% { transform: translateY(-8px); opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .saNotes span { animation: none; } }
+  .saNow { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; justify-content: center; text-align: center; }
+  .saLbl { color: var(--dim); font-size: 13px; text-transform: uppercase; letter-spacing: .06em; }
+  .saTitle { font-weight: 800; font-size: 18px; }
+  .saPause { color: var(--accent); font-weight: 700; font-size: 14px; }
+  .saBox { --fs: 1; display: flex; flex-direction: column; gap: calc(10px * var(--fs)); text-align: center; min-height: calc(190px * var(--fs)); justify-content: center; padding: 6px 0; }
+  .saPrev { color: var(--dim); opacity: .45; font-size: calc(16px * var(--fs)); min-height: 1.3em; }
+  .saCur { font: 800 calc(28px * var(--fs))/1.25 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #fff; min-height: 2.5em; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 0 .3em; }
+  .saCur span { transition: color .15s; }
+  .saCur span.sung { color: var(--accent); }
+  .saCur span.now { --p: 0%; background: linear-gradient(90deg, var(--accent) var(--p), #fff var(--p)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .saCur.soon { color: var(--dim); }
+  .saCur.music { color: var(--accent); letter-spacing: .3em; }
+  .saNext { color: var(--dim); font-size: calc(19px * var(--fs)); font-weight: 600; min-height: 1.3em; }
+  .saNext2 { color: var(--dim); opacity: .5; font-size: calc(16px * var(--fs)); min-height: 1.3em; }
+  .saAll { --fs: 1; display: flex; flex-direction: column; gap: 4px; text-align: center; font-size: calc(19px * var(--fs)); font-weight: 600; max-height: 60vh; overflow-y: auto; user-select: text; -webkit-user-select: text; }
+  .saAll p { margin: 0; } .saAll p.gap { height: .6em; }
+  .saNone { text-align: center; color: var(--dim); font-weight: 700; padding: 18px 0; }
+  .saCount { text-align: center; color: var(--dim); font-size: 14px; min-height: 18px; }
+
+</style>
+</head>
+<body>
+<h1>🎤 Sing-Along Lyrics</h1>
+<div class="panel" id="namePanel">
+  <label for="name">Your name</label>
+  <input type="text" id="name" maxlength="16" placeholder="Your name" autocomplete="off">
+</div>
+<div class="panel saWait" id="waitPanel">
+  <div class="saNotes" aria-hidden="true"><span>♪</span><span>♫</span><span>♪</span></div>
+  <div class="saWaitT" id="waitText">Waiting for the next song…</div>
+  <div class="hint">Keep this page open: the words of the next song come up here by themselves.</div>
+</div>
+<div class="panel saSong" id="songPanel" hidden>
+  <div class="saNow"><span class="saLbl">Now playing</span><span class="saTitle" id="song"></span><span class="saPause" id="paused" hidden>⏸ paused</span></div>
+  <div class="saBox" id="box" aria-live="off">
+    <div class="saPrev" id="prev"></div>
+    <div class="saCur" id="cur"></div>
+    <div class="saNext" id="next"></div>
+    <div class="saNext2" id="next2"></div>
+  </div>
+  <div class="saAll" id="all" hidden></div>
+  <div class="saNone" id="none" hidden>♪ No lyrics for this song: enjoy the show! ♪</div>
+  <div class="saCount" id="count"></div>
+</div>
+<button class="btn ghost" id="size" type="button" style="max-width:420px">🔠 Text size: M</button>
+
+<div id="timer"></div>
+<div id="msg">Connecting...</div>
+<div id="note"></div>
+<script>
+  const el = (id) => document.getElementById(id);
+  let app = null, status = { phase: 'idle', players: [] }, skew = 0, lastNoteText = '', lastNoteAt = 0;
+  try { el('name').value = localStorage.getItem('spName') || ''; } catch (e) {}
+  el('name').addEventListener('input', () => { try { localStorage.setItem('spName', el('name').value); } catch (e) {} });
+  const myName = () => el('name').value.trim();
+  const me = () => (app && (status.players || []).find((p) => p.id === app.clientId)) || null;
+  const meIndex = () => (app ? (status.players || []).findIndex((p) => p.id === app.clientId) : -1);
+  const nowMs = () => Date.now() + skew;
+  const say = (t) => { el('msg').textContent = t; };
+  const send = (o) => (app ? app.send(o).catch((e) => { el('note').textContent = 'Could not send: ' + e.message; lastNoteAt = Date.now(); }) : Promise.resolve());
+  function seg(box, list, cur, set) {
+    box.replaceChildren(...list.map(([v, t]) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.setAttribute('aria-pressed', String(v === cur));
+      b.addEventListener('click', () => { set(v); render(); }); return b;
+    }));
+  }
+  const secsLeft = (at) => Math.max(0, Math.ceil((at - nowMs()) / 1000));
+  let draw = () => {}, tickGame = () => '', onStatus = () => {};
+  // ---- Sing-Along Lyrics: the song playing and its lyrics, in time ----
+  // The lyrics come once per song (the public "lyrics" document; if this phone cannot read it, it asks and they come in
+  // the status for a few seconds); then the status only says where the song is (pos at the app's time t), about once a
+  // second, and the words move on here between them. Nothing is typed and no name is asked: the page only sends
+  // { type: 'with', play } once per song (counted, to say how many sing along) and { type: 'need' } when it has no lyrics.
+  el('namePanel').classList.add('hidden');
+// This code is copyrighted.  The copyright holder is determined as documented in the Github repository history.
+// This code is licensed under the Affero General Public License, version 3.0 or later.  Other licenses may be available from the copyright holders.
+
+/**
+ * Where the song is in its lyrics: the same code on the app (the matrix) and on the phones (the page takes this file in
+ * with //@include), so both show the same line and word at the same time. Nothing here talks to the player.
+ *
+ * Lyrics: { kind: 'timed', lines: [{ s, e, t, w: [{ s, e, t }] }] } (times in ms from the start of the song, lines and
+ * words in order) or { kind: 'plain', lines: [{ t }] } (shown whole, without timing).
+ */
+
+/** a line still shown, all sung, this long after it ends (then the next line, or the music) */
+const HOLD_MS = 1500;
+/** the next line is shown, not sung yet, this long before it starts */
+const LEAD_MS = 4000;
+
+/** the last line that starts at or before t (-1: none) */
+function lineAt(lines, t) {
+    let lo = 0, hi = lines.length - 1, r = -1;
+    while (lo <= hi) {
+        const m = (lo + hi) >> 1;
+        if (lines[m].s <= t) { r = m; lo = m + 1; } else hi = m - 1;
+    }
+    return r;
+}
+
+/**
+ * view(lyrics, t) -> { li, state, wi, wp, next }
+ *   li     the line to show big (-1: none)
+ *   state  'sing' (being sung), 'done' (just sung), 'soon' (coming next), 'music' (nothing to sing now), 'end'
+ *   wi     the word being sung in it (-1: none); the words before it are sung
+ *   wp     how far into that word, 0..1
+ *   next   the line after it (-1: none)
+ */
+function view(lyr, t) {
+    const lines = lyr && Array.isArray(lyr.lines) ? lyr.lines : [];
+    const none = { li: -1, state: 'music', wi: -1, wp: 0, next: lines.length ? 0 : -1 };
+    if (!lines.length || lyr.kind !== 'timed') return none;
+    const i = lineAt(lines, t);
+    if (i >= 0 && t < lines[i].e) {
+        const L = lines[i], w = L.w || [];
+        let wi = -1, wp = 0, sung = 0;
+        for (let k = 0; k < w.length; k++) {
+            if (w[k].s > t) break;
+            sung = k + 1;
+            if (t < w[k].e) { wi = k; wp = Math.min(1, Math.max(0, (t - w[k].s) / Math.max(1, w[k].e - w[k].s))); }
+        }
+        return { li: i, state: 'sing', wi, wp, sung, next: i + 1 < lines.length ? i + 1 : -1 };
+    }
+    const next = i + 1 < lines.length ? i + 1 : -1;
+    if (i >= 0 && t - lines[i].e < HOLD_MS && !(next >= 0 && lines[next].s - t < 300)) {
+        return { li: i, state: 'done', wi: -1, wp: 0, sung: (lines[i].w || []).length, next };
+    }
+    if (next >= 0 && lines[next].s - t <= LEAD_MS) return { li: next, state: 'soon', wi: -1, wp: 0, sung: 0, next: next + 1 < lines.length ? next + 1 : -1 };
+    if (next < 0) return { li: -1, state: 'end', wi: -1, wp: 0, sung: 0, next: -1 };
+    return { li: -1, state: 'music', wi: -1, wp: 0, sung: 0, next };
+}
+
+/** the time the lyrics start and end (null for plain lyrics or none) */
+function span(lyr) {
+    const lines = lyr && lyr.kind === 'timed' && Array.isArray(lyr.lines) ? lyr.lines : [];
+    if (!lines.length) return null;
+    return { s: lines[0].s, e: lines[lines.length - 1].e };
+}
+
+  const SIZES = [['S', 0.82], ['M', 1], ['L', 1.25], ['XL', 1.55]];
+  let sizeI = 1;
+  try { const v = localStorage.getItem('saSize'); if (v !== null && Number(v) >= 0 && Number(v) < SIZES.length) sizeI = Number(v); } catch (e) { /* no storage */ }
+  function applySize() {
+    el('size').textContent = '🔠 Text size: ' + SIZES[sizeI][0];
+    el('box').style.setProperty('--fs', SIZES[sizeI][1]); el('all').style.setProperty('--fs', SIZES[sizeI][1]);
+  }
+  el('size').addEventListener('click', () => { sizeI = (sizeI + 1) % SIZES.length; try { localStorage.setItem('saSize', String(sizeI)); } catch (e) { /* */ } applySize(); });
+  applySize();
+
+  // the app's clock: each status carries its time t; the smallest delay seen lately is the truest (a status read late by
+  // a poll only looks older), so the offset is the largest (t - arrival) of the last 30 seconds
+  const samples = [];
+  let offset = 0;
+  let lyr = null, lyrKey = '', fetchKey = '', fetchAt = 0, fails = 0, needAt = 0, sentWith = -1;
+  const okLyr = (d, key) => d && typeof d === 'object' && d.key === key && Array.isArray(d.lines) && (d.kind === 'timed' || d.kind === 'plain');
+  function sample(t) {
+    const now = Date.now();
+    samples.push([now, t - now]);
+    while (samples.length > 60 || (samples.length && now - samples[0][0] > 30000)) samples.shift();
+    offset = Math.max(...samples.map((x) => x[1]));
+  }
+  // at the start of each song a few more looks at the status, a moment apart: a phone that reads the status by polling
+  // (no live socket) finds a fresh one among them sooner, so its clock is right from the first lines
+  let burstPlay = -1;
+  function burst(n) {
+    if (n <= 0 || !app) return;
+    setTimeout(() => {
+      app.status().then((snap) => { if (snap && snap.state && typeof snap.state.t === 'number') sample(snap.state.t); }).catch(() => {}).then(() => burst(n - 1));
+    }, 300 + Math.random() * 300);
+  }
+  onStatus = (old, s) => {
+    if (typeof s.t === 'number') sample(s.t);
+    if (s.phase === 'song' && s.run && s.play !== burstPlay) { burstPlay = s.play; burst(8); }
+    if (s.key && s.key !== lyrKey && okLyr(s.lyr, s.key)) { lyr = s.lyr; lyrKey = s.key; drawn = ''; }
+    getLyrics();
+  };
+  function getLyrics() {
+    const key = status.key;
+    if (!app || !key || key === lyrKey || fetchKey || Date.now() - fetchAt < 1000) return;
+    fetchKey = key; fetchAt = Date.now();
+    app.get('public', 'lyrics').then((d) => {
+      if (okLyr(d, key)) { lyr = d; lyrKey = key; fails = 0; drawn = ''; render(); } else fails++;   // not saved yet: again in a second
+    }).catch(() => { fails++; }).then(() => {
+      fetchKey = '';
+      if (fails >= 3 && key !== lyrKey && Date.now() - needAt > 8000) { needAt = Date.now(); send({ type: 'need' }); }
+    });
+  }
+  const songPos = () => {
+    const s = status;
+    if (typeof s.pos !== 'number' || typeof s.t !== 'number') return 0;
+    return s.pos + (s.run ? Date.now() + offset - s.t : 0);
+  };
+  const mine = () => (lyr && lyrKey === status.key ? lyr : null);
+
+  function words(L) {
+    const w = Array.isArray(L.w) && L.w.length ? L.w : String(L.t || '').split(' ').map((t) => ({ t }));
+    return w.map((x, i) => { const sp = document.createElement('span'); sp.textContent = x.t; sp.dataset.i = i; return sp; });
+  }
+  const lineText = (L) => (L ? (Array.isArray(L.w) && L.w.length ? L.w.map((x) => x.t).join(' ') : String(L.t || '')) : '');
+
+  // the lines: rebuilt when the line changes, only the classes of the words when a word changes, the wipe every frame
+  let drawn = '';
+  function frame() {
+    requestAnimationFrame(frame);
+    const L = mine();
+    if (!L || L.kind !== 'timed' || status.phase !== 'song') return;
+    const v = view(L, songPos());
+    const key = lyrKey + '|' + v.li + '|' + v.state;
+    const cur = el('cur');
+    if (key !== drawn) {
+      drawn = key;
+      const line = v.li >= 0 ? L.lines[v.li] : null;
+      el('prev').textContent = v.li > 0 ? lineText(L.lines[v.li - 1]) : '';
+      cur.className = 'saCur' + (v.state === 'soon' ? ' soon' : '') + (!line ? ' music' : '');
+      if (line) cur.replaceChildren(...words(line)); else cur.textContent = v.state === 'end' ? '♪' : '♪ ♪ ♪';
+      el('next').textContent = v.next >= 0 ? lineText(L.lines[v.next]) : '';
+      el('next2').textContent = v.next >= 0 && v.next + 1 < L.lines.length ? lineText(L.lines[v.next + 1]) : '';
+    }
+    if (v.li < 0) return;
+    for (const sp of cur.children) {
+      const i = Number(sp.dataset.i);
+      const now = v.state === 'sing' && i === v.wi, sung = v.state === 'done' || (v.state === 'sing' && i < v.sung && !now);
+      sp.className = now ? 'now' : sung ? 'sung' : '';
+      if (now) sp.style.setProperty('--p', Math.round(v.wp * 100) + '%');
+    }
+  }
+  requestAnimationFrame(frame);
+
+  let allKey = '';
+  draw = () => {
+    const s = status, song = s.phase === 'song', L = mine();
+    el('waitPanel').hidden = song;
+    el('songPanel').hidden = !song;
+    el('waitText').textContent = s.phase === 'unconfigured' ? 'No lyrics yet' : 'Waiting for the next song…';
+    el('song').textContent = s.song || '…';
+    el('paused').hidden = !s.paused;
+    const timed = song && L && L.kind === 'timed', plain = song && L && L.kind === 'plain';
+    el('box').hidden = !timed;
+    el('all').hidden = !plain;
+    el('none').hidden = !(song && !s.key && !s.looking);
+    if (plain && allKey !== lyrKey) {
+      allKey = lyrKey;
+      el('all').replaceChildren(...L.lines.map((x) => { const p = document.createElement('p'); if (x.t) p.textContent = x.t; else p.className = 'gap'; return p; }));
+      el('all').scrollTop = 0;
+    }
+    if (song && s.key && !L) say('Getting the lyrics…');
+    else say(s.message || '');
+    el('count').textContent = song && s.key && s.n > 1 ? '🎤 ' + s.n + ' phones singing along' : '';
+    // counted once per song, while the page is seen with the lyrics on it
+    if (app && song && L && s.play !== sentWith && document.visibilityState !== 'hidden') { sentWith = s.play; send({ type: 'with', play: s.play }); }
+  };
+  setInterval(() => { if (status.key && status.key !== lyrKey) { getLyrics(); render(); } }, 1000);
+
+  function render() {
+    draw();
+    el('timer').textContent = tickGame() || '';
+    const n = app && status.notices && status.notices[app.clientId];
+    if (n && n !== lastNoteText) { lastNoteText = n; lastNoteAt = Date.now(); el('note').textContent = n; }
+    if (!n) lastNoteText = '';
+    if (Date.now() - lastNoteAt > 5000) el('note').textContent = '';
+  }
+  function init() {
+    app = EZApp.connect();
+    app.onStatus((s, snap) => {
+      if (!s) return;
+      if (snap && typeof snap.at === 'number') skew = snap.at - Date.now();
+      const old = status; status = s; onStatus(old, s);
+      render();
+    });
+    app.ready.then(render).catch((e) => say('Could not reach the player: ' + e.message));
+    setInterval(() => { el('timer').textContent = tickGame() || ''; }, 250);
+    // An EZPlayer from before the apps framework (no _picker.js next to the page) does not tell the app which pages are
+    // open: this page says "here" every few seconds while it takes part (its phone is in the status, or a game waits
+    // for players), so a phone that was closed is taken out instead of keeping the others waiting.
+    fetch('_picker.js', { method: 'HEAD', cache: 'no-store' }).then((r) => {
+      if (r.ok) return;
+      const hereNow = () => {
+        if (document.visibilityState === 'hidden') return;
+        if (['waiting', 'lobby'].includes(status.phase) || JSON.stringify(status).includes(app.clientId)) app.send({ type: 'here' }).catch(() => {});
+      };
+      setInterval(hereNow, 8000);
+      document.addEventListener('visibilitychange', hereNow);
+    }).catch(() => {});
+    render();
+  }
+  // The player serves the SDK next to every app page, on the LAN and through the cloud.
+  const sdk = document.createElement('script');
+  sdk.src = '_sdk.js';
+  sdk.onload = init;
+  sdk.onerror = () => say('Could not load the app SDK.');
+  document.head.appendChild(sdk);
+</script>
+</body>
+</html>

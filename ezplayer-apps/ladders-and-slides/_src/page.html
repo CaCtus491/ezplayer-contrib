@@ -1,0 +1,18 @@
+<div class="panel" id="setup">
+  <label>Board</label>
+  <div class="seg" id="boards"></div>
+  <label>Players</label>
+  <div class="seg" id="seats"></div>
+  <button class="btn" id="go" disabled>New game</button>
+  <button class="btn hidden" id="join">Join the game</button>
+</div>
+<div class="panel hidden" id="play">
+  <div class="plist" id="players"></div>
+  <canvas id="board" width="300" height="300"></canvas>
+  <div class="dice" id="dice">🎲</div>
+  <div class="news" id="news"></div>
+  <button class="btn roll hidden" id="roll">🎲 Roll</button>
+  <label class="shake hidden" id="shakeRow"><input type="checkbox" id="shake"> 📱 Shake to roll</label>
+  <button class="btn hidden" id="start">Start now</button>
+  <button class="btn ghost hidden" id="quit">Leave the game</button>
+</div>

@@ -1,7 +1,6 @@
 {"title": "Props of the show",
  "icon": "✨",
  "min": [1, 1],
- "fps": 20,
  "target": "none",
  "intro": "Visitors light up real models of the show from their phone: a pair of wings, the bats, a row of arches. They pick a prop, one of 12 effects, colours and a speed; the effect plays on top of the sequence, and when it ends the models go back to the show.",
  "fields": [
@@ -18,8 +17,6 @@
   {"id": "secs", "type": "number", "label": "Seconds of each request", "min": 5, "max": 120, "default": 20},
   {"id": "waitSecs", "type": "number", "label": "Each phone waits (seconds)", "min": 0, "max": 600, "default": 20, "end": true},
   {"id": "queue", "type": "check", "text": "A request for a busy prop waits its turn (off: it replaces the one showing)", "default": true},
-  {"id": "queueMax", "type": "number", "label": "Most waiting for one prop", "min": 1, "max": 20, "default": 5},
-  {"section": "🌐 Access"},
-  {"id": "access", "type": "select", "label": "🌐 Where visitors can use it", "options": [["both", "Both: on the show's Wi-Fi and through the show's page on the internet"], ["lan", "🏠 Only on the show's Wi-Fi (phones on the same network as the player)"], ["cloud", "🌍 Only through the show's page on the internet (the cloud)"]], "default": "both", "hint": "Phones opening it from the other place see a note saying where to open it, and what they send is not taken. Taken within a few seconds."}
+  {"id": "queueMax", "type": "number", "label": "Most waiting for one prop", "min": 1, "max": 20, "default": 5}
  ],
- "basic": ["props", "picker", "photo", "photoSecs", "secs", "waitSecs", "queue", "queueMax", "display", "access"]}
+ "basic": ["props", "picker", "photo", "photoSecs", "secs", "waitSecs", "queue", "queueMax", "display"]}

@@ -1,0 +1,6 @@
+  .pad { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; max-width: 420px; margin: 0 auto; touch-action: none; }
+  .pad button { border: 0; border-radius: 22px; background: var(--raise); color: var(--text); font: 900 64px/1 system-ui, sans-serif; min-height: 190px; cursor: pointer; user-select: none; -webkit-user-select: none; }
+  .pad button:active, .pad button.on { background: #3a2f12; }
+  .hint2 { text-align: center; color: var(--dim); font-size: 13px; }
+  .racers { display: flex; justify-content: space-around; gap: 8px; font-weight: 700; color: var(--dim); flex-wrap: wrap; }
+  .racers span { display: flex; flex-direction: column; align-items: center; } .racers b { font-size: 22px; color: var(--text); } .racers .out { opacity: .45; }

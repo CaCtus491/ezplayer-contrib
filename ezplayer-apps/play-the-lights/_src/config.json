@@ -1,7 +1,6 @@
 {"title": "Play the lights",
  "icon": "🎹",
  "min": [1, 1],
- "fps": 25,
  "target": "none",
  "intro": "Every model of the props below becomes a key on the visitors' phones, like a keyboard. One visitor plays at a time, for a turn; the others wait in line. A tapped key flashes its model, a held key keeps it lit, then it fades back to the show.",
  "fields": [
@@ -18,8 +17,6 @@
   {"section": "Keys"},
   {"id": "pulse", "type": "number", "label": "A tap lights for (seconds)", "min": 0.1, "max": 3, "step": 0.1, "default": 0.5},
   {"id": "attack", "type": "number", "label": "Attack: time to full light (seconds)", "min": 0, "max": 2, "step": 0.1, "default": 0},
-  {"id": "release", "type": "number", "label": "Release: fade out after letting go (seconds)", "min": 0, "max": 4, "step": 0.1, "default": 0.8},
-  {"section": "🌐 Access"},
-  {"id": "access", "type": "select", "label": "🌐 Where visitors can use it", "options": [["both", "Both: on the show's Wi-Fi and through the show's page on the internet"], ["lan", "🏠 Only on the show's Wi-Fi (phones on the same network as the player)"], ["cloud", "🌍 Only through the show's page on the internet (the cloud)"]], "default": "both", "hint": "Phones opening it from the other place see a note saying where to open it, and what they send is not taken. Taken within a few seconds."}
+  {"id": "release", "type": "number", "label": "Release: fade out after letting go (seconds)", "min": 0, "max": 4, "step": 0.1, "default": 0.8}
  ],
- "basic": ["props", "picker", "fx", "turnSecs", "idleSecs", "queueMax", "display", "access"]}
+ "basic": ["props", "picker", "fx", "turnSecs", "idleSecs", "queueMax", "display"]}

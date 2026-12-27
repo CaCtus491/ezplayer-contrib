@@ -36,7 +36,7 @@ export class VoiceCount {
         if (left <= PREPARE_MS && left > 10_500 && !this.busy && this.lang !== s.endVoiceLang) void this.prepare(s.endVoiceLang);
         if (left <= 10_000 + LEAD_MS && left > 9_000 && this.played !== target && this.clip && this.lang === s.endVoiceLang) {
             this.played = target;
-            Promise.resolve(this.play(this.clip.samples, this.clip.rate, s.endVolume / 100, busFor(s.endBus, s.endPi, s.endPiKey)))
+            Promise.resolve(this.play(this.clip.samples, this.clip.rate, s.endVolume / 100, busFor(s.endBus)))
                 .catch((e) => this.log(e.message));
         }
     }

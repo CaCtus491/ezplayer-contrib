@@ -1,0 +1,13 @@
+{
+    "id": "break-the-ice",
+    "name": "Break the Ice",
+    "version": "3",
+    "description": "Bounce a snowball off your sled to break the rows of ice blocks on a matrix of the show; your phone steers the sled",
+    "icon": "🧊",
+    "runtime": "node",
+    "start": ["main.mjs"],
+    "page": "page/",
+    "config": "config/",
+    "platforms": ["win32", "darwin", "linux"],
+    "events": { "perMinute": 1500, "perClientPerSecond": 20 }
+}

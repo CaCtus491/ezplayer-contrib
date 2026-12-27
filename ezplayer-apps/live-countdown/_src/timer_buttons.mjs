@@ -4,9 +4,9 @@
 /**
  * Adds the Start / Stop / Reset buttons to the built settings page (config/index.html): the shared settings page has
  * no buttons, so the field { "type": "timer" } of _src/config.json is drawn here. Run it after every build of this
- * app or of its pack versions (build.mjs and make_pack.mjs write config/index.html again without the buttons):
+ * app or of its pack versions (the build writes config/index.html again without the buttons):
  *
- *   node _tools/build.mjs live-countdown && node live-countdown/_src/timer_buttons.mjs
+ *   node live-countdown/_src/timer_buttons.mjs
  *   node <pack folder>/_src/timer_buttons.mjs            (each pack version patches its own page)
  *
  * The buttons write the private "timer" document { cmd, mins, n }; the app reads it twice a second (game.onLive).

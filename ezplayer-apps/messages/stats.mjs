@@ -11,6 +11,7 @@
  *   const stats = statsReporter();
  *   stats.game({ players: [{ name: 'Ana', score: 12 }], winner: 'Ana', cpuWon: false });
  *   stats.use(1, 'message');
+ *   stats.log({ phone, via: 'lan', what: 'message', text: 'Hi!', place: 'Garage', ok: true, result: 'Queued' });
  */
 
 const BASE = (process.env.EZP_API_URL ?? 'http://127.0.0.1:3000').replace(/\/$/, '');
@@ -60,10 +61,13 @@ export function statsReporter() {
         } finally { flushing = false; }
         if (waiting.length && !timer) { timer = setTimeout(() => { timer = null; void flush(); }, 20_000); timer.unref?.(); }
     };
+    // each kind keeps its own share of the waiting list, so a busy log never pushes out the games and uses
+    const CAP = { game: 50, use: 50, log: 200 };
     const send = (data) => {
         if (!APP || isPanel(APP)) return;
         waiting.push({ type: 'stat', app: APP, inst: INSTANCE, at: Date.now(), ...data });
-        if (waiting.length > 50) waiting.splice(0, waiting.length - 50);
+        const same = waiting.filter((w) => w.kind === data.kind);
+        if (same.length > (CAP[data.kind] ?? 50)) waiting.splice(waiting.indexOf(same[0]), 1);
         void flush();
     };
     return {
@@ -76,5 +80,16 @@ export function statsReporter() {
         },
         /** visitors used an app n times (a message, a decoration, a photo…); what: which part of it, optional */
         use(n = 1, what = '') { if (n > 0) send({ kind: 'use', n: Math.min(1000, Math.round(n)), ...(what ? { what: clip(what, 24) } : {}) }); },
+        /**
+         * one request from a visitor, for the host panel's log: phone (the page's client id), via ('lan' or 'cloud'),
+         * what (message, picture, effect, drawing), text (what they sent: the words, the picture's or effect's name),
+         * place (where they asked for it), ok, result (shown, or why not, as the phone was told), drawing ({ w, h, px, pal })
+         */
+        log(e) {
+            if (!e || typeof e !== 'object') return;
+            const d = e.drawing && typeof e.drawing.px === 'string' && e.drawing.px.length <= 4096 ? { w: e.drawing.w | 0, h: e.drawing.h | 0, px: e.drawing.px, pal: (e.drawing.pal ?? []).slice(0, 16).map((c) => clip(c, 9)) } : null;
+            send({ kind: 'log', phone: clip(e.phone, 64), via: e.via === 'cloud' ? 'cloud' : 'lan', what: clip(e.what, 24), text: clip(e.text, 120),
+                place: clip(e.place, 40), ok: !!e.ok, result: clip(e.result, 160), ...(d ? { drawing: d } : {}) });
+        },
     };
 }

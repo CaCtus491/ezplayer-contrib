@@ -18,14 +18,12 @@ const LEVELS = {      // ship speed, shot speed, bomb speed, invaders' first ste
     normal: { ship: 10, shot: 20, bomb: 5, step: 1.0, minStep: 0.25, bombs: 2, gap: [1.6, 3.2], ufo: 4 },
     hard: { ship: 14, shot: 22, bomb: 8, step: 0.55, minStep: 0.08, bombs: 2, gap: [1.0, 2.2], ufo: 5 },
 };
-const DEFAULTS = { ...SENSOR_DEFAULTS, target: '', fps: 20, brightness: 100, level: 'normal', fire: 'auto', maxMinutes: 7, partySecs: 8 };
+const DEFAULTS = { ...SENSOR_DEFAULTS, target: '', level: 'normal', fire: 'auto', maxMinutes: 7, partySecs: 8 };
 
 function cleanGame(raw) {
     const s = { ...DEFAULTS };
     if (!raw || typeof raw !== 'object') return s;
     if (typeof raw.target === 'string') s.target = raw.target.trim();
-    s.fps = num(raw.fps, 5, 30, s.fps);
-    s.brightness = num(raw.brightness, 10, 100, s.brightness);
     if (typeof raw.level === 'string' && Object.hasOwn(LEVELS, raw.level)) s.level = raw.level;
     if (raw.fire === 'auto' || raw.fire === 'button') s.fire = raw.fire;
     s.maxMinutes = num(raw.maxMinutes, 1, 20, s.maxMinutes);

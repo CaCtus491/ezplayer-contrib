@@ -1,0 +1,17 @@
+  .plist { display: flex; flex-direction: column; gap: 6px; }
+  .plist .p { display: grid; grid-template-columns: 18px 1fr auto; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 10px; border: 2px solid transparent; background: var(--raise); font-weight: 700; }
+  .plist .p.turn { border-color: var(--accent); }
+  .plist .dot { width: 16px; height: 16px; border-radius: 50%; }
+  .plist .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .plist .sq { color: var(--dim); font-size: 14px; }
+  .plist .bar { grid-column: 1 / -1; height: 5px; border-radius: 3px; background: #0d0a16; overflow: hidden; }
+  .plist .bar i { display: block; height: 100%; }
+  #board { width: 100%; max-width: 300px; aspect-ratio: 1; align-self: center; border-radius: 10px; background: #000; }
+  .dice { text-align: center; font: 900 72px/1 system-ui, sans-serif; min-height: 80px; }
+  .dice.spin { animation: wob .15s linear infinite; }
+  @keyframes wob { 0% { transform: rotate(-12deg); } 50% { transform: rotate(12deg); } 100% { transform: rotate(-12deg); } }
+  .news { text-align: center; color: var(--dim); min-height: 22px; }
+  .btn.roll { min-height: 96px; font-size: 32px; }
+  .shake { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--dim); font-size: 15px; }
+  .shake.hidden { display: none; }
+  .shake input { width: 20px; height: 20px; }

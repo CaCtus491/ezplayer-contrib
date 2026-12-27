@@ -7,6 +7,7 @@
 // kept night by night in the private document "stats" (stats-store.mjs). No lease: it never lights anything.
 import { THEME } from './theme.mjs';
 import { emptyStats, cleanStats, addEvent, nightOf } from './stats-store.mjs';
+import { cleanLog, addLog } from './msglog-store.mjs';
 
 const base = (process.env.EZP_API_URL ?? 'http://127.0.0.1:3000').replace(/\/$/, '');
 const instance = process.env.EZP_APP_INSTANCE;
@@ -36,11 +37,24 @@ process.on('SIGINT', stop);
 // ---- the statistics: read once (nothing is written before that, so a player not ready at start cannot wipe them)
 let stats = null, dirty = false, savedAt = 0, counted = 0;
 let opts = { nightEnds: 6, keepNames: true }, cmdN = null;
+// the messages log (msglog-store.mjs): what visitors sent to the apps that keep one, in the private document "msglog"
+let msglog = null, logDirty = false, logSavedAt = 0, logged = 0;
 async function load() {
     while (!quit && !stats) {
         try { stats = cleanStats(await getDoc('stats')); }
         catch (e) { console.log(`stats: ${e.message}; trying again`); await sleep(10_000); }
     }
+    while (!quit && !msglog) {
+        try { msglog = cleanLog(await getDoc('msglog')); }
+        catch (e) { console.log(`messages log: ${e.message}; trying again`); await sleep(10_000); }
+    }
+}
+// saved within a few seconds, so the page shows a request soon after it was sent
+async function saveLog(force = false) {
+    if (!msglog || !logDirty || (!force && Date.now() - logSavedAt < 3000)) return;
+    logSavedAt = Date.now();
+    const r = await putDoc('msglog', msglog).catch((e) => ({ ok: false, status: e.message }));
+    if (r.ok) logDirty = false; else console.log(`messages log: could not save (${r.status})`);
 }
 async function save(force = false) {
     if (!stats || !dirty || (!force && Date.now() - savedAt < 15_000)) return;
@@ -76,7 +90,9 @@ async function events() {
                 since = Math.max(since, ev.id);
                 if (!stats || ev.ts < startedAt - 2000) continue;   // the feed starts empty for a new process; older ones are not ours
                 // only apps report (their client is "app:<instance>"); a phone has nothing to tell the panel
-                if (typeof ev.client === 'string' && ev.client.startsWith('app:') && addEvent(stats, ev.data, opts, ev.ts)) { dirty = true; counted++; }
+                if (typeof ev.client !== 'string' || !ev.client.startsWith('app:')) continue;
+                if (ev.data?.kind === 'log') { if (msglog && addLog(msglog, ev.data, ev.ts)) { logDirty = true; logged++; } }
+                else if (addEvent(stats, ev.data, opts, ev.ts)) { dirty = true; counted++; }
             }
         } catch (e) {
             if (quit) return;
@@ -105,8 +121,10 @@ while (!quit) {
     if (now - lastPage > 5000) { lastPage = now; await readPage(); }
     if (now - lastPublish > 30_000) { lastPublish = now; publish(); }
     await save();
+    await saveLog();
     await sleep(1000);
 }
 await save(true);
-console.log(`host panel stopped (${counted} reports counted this run)`);
+await saveLog(true);
+console.log(`host panel stopped (${counted} reports counted, ${logged} requests logged this run)`);
 process.exit(0);
