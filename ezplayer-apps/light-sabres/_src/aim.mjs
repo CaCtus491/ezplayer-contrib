@@ -2,39 +2,16 @@
 // This code is licensed under the Affero General Public License, version 3.0 or later.  Other licenses may be available from the copyright holders.
 
 /**
- * Builds Light sabres' page/index.html and config/index.html from the built pages of Props of the show (the frame every
- * ShowPlay page shares) and this folder's page.html, page.css, page.js, config.json and aim.js, for a checkout without
- * the shared build tools (_tools/build.mjs). Running it twice gives the same pages.
- *
- *   node ezplayer-apps/light-sabres/_src/local-build.mjs
+ * Adds the aim tool (aim.js) to Light sabres' built settings page: the build runs it after the pages are made (afterBuild
+ * in config.json), with the app folder.
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
-const src = path.dirname(fileURLToPath(import.meta.url)), app = path.dirname(src), props = path.join(app, '..', 'props');
+const app = process.argv[2], src = path.join(app, '_src'), file = path.join(app, 'config', 'index.html');
 const read = (p) => fs.readFileSync(p, 'utf8');
-const cut = (s, a, b) => { const i = s.indexOf(a), j = s.indexOf(b, i); if (i < 0 || j < 0) throw new Error(`not found: ${i < 0 ? a : b}`); return [s.slice(0, i), s.slice(i, j), s.slice(j)]; };
 const once = (s, a, b) => { if (s.split(a).length !== 2) throw new Error(`not once: ${a.slice(0, 60)}`); return s.replace(a, () => b); };
-const cfg = JSON.parse(read(path.join(src, 'config.json')));
-
-// ---- the visitors' page
-let p = read(path.join(props, 'page', 'index.html'));
-p = once(p, '<title>Props of the show</title>', `<title>${cfg.title}</title>`);
-p = once(p, '<h1>✨ Props of the show</h1>', `<h1>${cfg.icon} ${cfg.title}</h1>`);
-{ const [a, , c] = cut(p, '  .choose {', '</style>'); p = a + read(path.join(src, 'page.css')).replace(/\s*$/, '\n') + c; }
-{ const [a, , c] = cut(p, '<div class="panel">\n  <label>1. The prop</label>', '<div id="timer"></div>'); p = a + read(path.join(src, 'page.html')).replace(/\s*$/, '\n\n') + c; }
-{ const mark = "  let draw = () => {}, tickGame = () => '', onStatus = () => {};\n"; const [a, , c] = cut(p, mark, '  function render() {'); p = a + mark + read(path.join(src, 'page.js')).replace(/\s*$/, '\n\n') + c; }
-fs.writeFileSync(path.join(app, 'page', 'index.html'), p);
-
-// ---- the settings page
-let c = read(path.join(props, 'config', 'index.html'));
-c = once(c, '<title>Props of the show settings</title>', `<title>${cfg.title} settings</title>`);
-c = once(c, '<h1>✨ Props of the show settings</h1>', `<h1>${cfg.icon} ${cfg.title} settings</h1>`);
-c = c.replace(/<p class="hint">Visitors light up real models[^\n]*<\/p>/, () => `<p class="hint">${cfg.intro}</p>`);
-c = c.replace(/  const FIELDS = .*;\n/, () => `  const FIELDS = ${JSON.stringify(cfg.fields, null, 0)};\n`);
-c = c.replace(/  const BASIC = .*;\n/, () => `  const BASIC = ${JSON.stringify(cfg.basic)};\n`);
-c = once(c, '<div><label for="brightness">', '<div class="off"><label for="brightness">');   // DMX values: no brightness
+let c = read(file);
 c = once(c, '</style>', `  #aimPad { width: 100%; max-width: 420px; aspect-ratio: 1; display: block; margin: 8px auto; border-radius: 12px; border: 1px solid var(--line); touch-action: none; }
   .aimBtns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .aimBtns button { margin: 0; padding: 8px 12px; }
@@ -63,5 +40,4 @@ c = once(c, '<div id="fields"></div>', `<div id="aimBlock" class="off">
 c = once(c, '  async function init() {', read(path.join(src, 'aim.js')).replace(/\s*$/, '\n') + '  async function init() {');
 c = once(c, '    fillPickers();\n', '    fillPickers();\n    aimInit();\n');
 c = c.replaceAll('➕ New prop', '➕ New light').replace('a whole prop line is made, with an icon and a name you can change. Tap more to add them to that prop.', 'a whole line is made, with an icon and a name you can change.');
-fs.writeFileSync(path.join(app, 'config', 'index.html'), c);
-console.log('built page/index.html and config/index.html');
+fs.writeFileSync(file, c);

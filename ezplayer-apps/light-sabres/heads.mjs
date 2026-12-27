@@ -90,7 +90,7 @@ export async function readHeads(base, xml = '') {
             name: h.name, n: h.numChannels ?? d.numChannels ?? 0,
             pan: { c: d.panMotor?.channelCoarse || 0, f: d.panMotor?.channelFine || 0, rom: d.panMotor?.rangeOfMotion || 540 },
             tilt: { c: d.tiltMotor?.channelCoarse || 0, f: d.tiltMotor?.channelFine || 0, rom: d.tiltMotor?.rangeOfMotion || 270 },
-            wheel, rgb, dimmer: d.dimmer?.channel || 0, shutter: d.shutter?.channel ? { ch: d.shutter.channel, open: d.shutter.onValue || 255 } : null,
+            wheel, rgb, dimmer: d.dimmer?.channel || 0, shutter: d.shutter?.channel ? { ch: d.shutter.channel } : null,
             gobo: find(/^gobo$|^gobo ?wheel$|^gobo ?1$/i), prism: find(/^prism( ?1)?$/i), names: nn,
         };
     }).filter((h) => h.n > 0 && h.pan.c && h.tilt.c);
@@ -108,7 +108,7 @@ export function channelsOf(h, o, s) {
     put16(h.pan, o.pan); put16(h.tilt, o.tilt);
     const dim = Math.max(0, Math.min(1, o.dim));
     if (h.dimmer) v[h.dimmer] = Math.round(255 * dim);
-    if (h.shutter) v[h.shutter.ch] = dim <= 0 ? 0 : o.strobe ? s.strobeVal : h.shutter.open;
+    if (h.shutter) v[h.shutter.ch] = dim <= 0 ? 0 : o.strobe ? s.strobeVal : s.shutterOpen;   // not the layout's "on" value: it can be a strobe speed (125 flashed; the show's sequences hold 255)
     if (h.wheel && o.colour) v[h.wheel.ch] = o.colour.v;
     if (h.rgb && o.colour) {
         const hx = o.colour.hex, k = h.dimmer ? 1 : dim;

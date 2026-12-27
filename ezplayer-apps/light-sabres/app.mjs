@@ -14,7 +14,7 @@ import { showXml } from './models.mjs';
 import { readHeads, overlaps, channelsOf, rgbaOf, fixedOf, gobosOf, colourName } from './heads.mjs';
 
 const DEFAULTS = {
-    fps: 30, brightness: 100, heads: '', turnSecs: 60, idleSecs: 20, waitSecs: 10, queueMax: 5, dim: 100, follow: 6,
+    heads: '', turnSecs: 60, idleSecs: 20, waitSecs: 10, queueMax: 5, dim: 100, follow: 6, shutterOpen: 255,
     strobeOn: false, strobeVal: 200, goboOn: false, gobos: 'Open = 0', prismOn: false, prismVal: 128, fixed: '', showChannels: 'Lamp',
     limits: {},
 };
@@ -37,11 +37,10 @@ export function cleanLimits(raw) {
 export function cleanSettings(raw) {
     const s = { ...DEFAULTS, limits: {} };
     if (!raw || typeof raw !== 'object') return s;
-    for (const [k, lo, hi] of [['turnSecs', 10, 600], ['idleSecs', 5, 120], ['waitSecs', 0, 600], ['queueMax', 0, 20], ['dim', 10, 100], ['follow', 1, 20], ['strobeVal', 0, 255], ['prismVal', 0, 255]]) s[k] = Math.round(num(raw[k], lo, hi, s[k]));
+    for (const [k, lo, hi] of [['turnSecs', 10, 600], ['idleSecs', 5, 120], ['waitSecs', 0, 600], ['queueMax', 0, 20], ['dim', 10, 100], ['follow', 1, 20], ['shutterOpen', 0, 255], ['strobeVal', 0, 255], ['prismVal', 0, 255]]) s[k] = Math.round(num(raw[k], lo, hi, s[k]));
     for (const k of ['heads', 'gobos', 'fixed', 'showChannels']) if (typeof raw[k] === 'string') s[k] = raw[k].slice(0, 3000);
     for (const k of ['strobeOn', 'goboOn', 'prismOn']) if (typeof raw[k] === 'boolean') s[k] = raw[k];
     s.limits = cleanLimits(raw.limits);
-    s.brightness = 100;   // the bytes are DMX values: never scaled (the dimmer setting is the brightness)
     return s;
 }
 
@@ -164,6 +163,14 @@ export class App {
         this.by.set(t.client, now);
         if (why) this.note(t.client, why);
         if (this.by.size > 500) for (const [c, at] of this.by) if (now - at > this.s.waitSecs * 1000) this.by.delete(c);
+    }
+
+    /** a visitor's page closed: their light goes to the next in line, and they leave the line */
+    presence(client, state, now) {
+        if (state !== 'gone') return;
+        for (const q of this.queues.values()) { const i = q.findIndex((x) => x.client === client); if (i >= 0) q.splice(i, 1); }
+        const mine = this.holding(client);
+        if (mine) this.endTurn(mine, now);
     }
 
     /** the settings page's aim tool: { n, head, heads?, pan, tilt, c } (n changes each second while the page is aiming);

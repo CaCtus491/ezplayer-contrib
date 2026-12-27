@@ -8,17 +8,17 @@ Between turns the heads go back to the show.
 ## Install
 
 Install the folder (or the contrib archive) from EZPlayer's Apps card, add an instance, and open its settings.
-Moving heads need an EZPlayer with alpha (RGBA) overlays.
+Made for EZPlayer with the apps framework (0.7.0-dev.6 or newer): moving heads need alpha (RGBA) overlays.
 
 ## How it is built
 
 - `app.mjs`: the turns, the lines, the beam following the phone inside its box, the aim tool's head.
 - `heads.mjs`: the heads from the player (`GET /api/ezp/moving-heads`: pan and tilt channels, colour wheel, dimmer,
   shutter) and from the layout (the channels' names, for the gobo and the prism; models that sit on a head's channels).
-- `multi.mjs`: the player (settings, events, leases, status), as in Props of the show, plus RGBA leases and the
-  `limits` document.
-- `_src/`: the pages' parts; `node ezplayer-apps/light-sabres/_src/local-build.mjs` builds `page/` and `config/` from
-  them and the frame of Props of the show's pages.
+- `multi.mjs`: the player (settings, events, leases, status), on the player's app library. The app's own copy of
+  `_shared/multi.mjs`, plus RGBA leases and the `limits` document (its header lists the differences).
+- `_src/`: the pages' parts, built by `node build.mjs light-sabres` (see `../BUILDING.md`); `_src/aim.mjs` then adds the
+  aim tool (`_src/aim.js`) to the settings page.
 
 **How a head is written.** EZPlayer gives an xLights DMX moving head as a model of one node per channel (16 channels:
 16 nodes; a node's first byte is the channel's value). The app holds an RGBA lease on the head while a visitor has it,
@@ -46,12 +46,12 @@ one would win.
 - **Lights visitors can take**: one a line, `name | moving head`; empty: every moving head, named Beam 1, Beam 2...
 - **Turns**: seconds of a turn (60), a turn ends when the light stands still (20 s), each phone waits before taking
   a light again (10 s), most waiting for one light (5; 0: no line).
-- **The beam**: brightness (the dimmer channel), how quickly it follows the phone, **channels held at a value**
+- **The beam**: brightness (the dimmer channel), how quickly it follows the phone, the **shutter value for a steady
+  beam** (255; if the beam flashes, the value is in the fixture's strobe range), **channels held at a value**
   while a visitor has a light (`5=0, 13=128`: the speed at its fastest, the focus; every other channel the app does not
   steer is held at 0), and **channels left to the show** (`Lamp`: names as in xLights, or numbers).
 - **Extras for visitors**, each off until switched on: ⚡ **flash** (the shutter channel at a value while a button is
   held), **patterns** (gobos: `name = value` lines), 🔷 **prism** (a value on the prism channel).
-- 🌐 **Access**.
 
 ## Events
 
@@ -65,6 +65,10 @@ and `notes` (a note for a phone: the turn ended, the host took the light).
 
 ## Changes
 
+- **Version 5:** on EZPlayer's apps framework (the player's app library, the shared build; the frame rate and where
+  visitors can use the app are the player's settings now). The beam stays on instead of flashing: the shutter is held at
+  its own setting (255), not at the layout's "on" value, which was a strobe speed on the show's heads. A visitor whose
+  page closes gives the light to the next in line at once.
 - **Version 4:** the app holds every channel of a head during a turn (0 unless steered or fixed), so the sequence no
   longer changes the focus, frost or gobo under a visitor; only the channels left to the show (the lamp) follow it.
 - **Version 3:** aim several heads together (one box for them all), and copy a head's box to others.

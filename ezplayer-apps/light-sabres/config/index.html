@@ -46,12 +46,8 @@
 <div id="matrixBlock">
 <h2>The matrix</h2>
 <label for="target">The matrix</label>
-<select id="target"><option value="">Loading models...</option></select>
+<div id="target"></div>
 <p class="hint" id="targetsNote"></p>
-</div>
-<div class="row">
-  <div class="off"><label for="fps">Frames per second (5 to 30)</label><input id="fps" type="number" min="5" max="30" step="1" value="20"></div>
-  <div class="off"><label for="brightness">Brightness (%)</label><input id="brightness" type="number" min="10" max="100" step="5" value="100"></div>
 </div>
 <div id="aimBlock" class="off">
 <h2>🎯 Aim and limits</h2>
@@ -79,19 +75,42 @@
 <script>
   const el = (id) => document.getElementById(id);
   const MIN = { w: 1, h: 1 };
-  const FIELDS = [{"section":"The lights"},{"id":"heads","type":"textarea","label":"Lights visitors can take, one a line: name | moving head (empty: every moving head of the show, named Beam 1, Beam 2…)","default":"","placeholder":"🔦 Garage left | MH1"},{"id":"picker","type":"models","for":"heads","lines":true,"label":"The show's models"},{"section":"Turns"},{"id":"turnSecs","type":"number","label":"Seconds of a turn","min":10,"max":600,"default":60},{"id":"idleSecs","type":"number","label":"A turn ends when the light stands still this long (seconds)","min":5,"max":120,"default":20,"end":true},{"id":"waitSecs","type":"number","label":"Each phone waits before taking a light again (seconds)","min":0,"max":600,"default":10},{"id":"queueMax","type":"number","label":"Most waiting in line for one light (0: no line)","min":0,"max":20,"default":5,"end":true},{"section":"The beam"},{"id":"dim","type":"number","label":"Brightness of a visitor's beam (%, the dimmer channel)","min":10,"max":100,"default":100},{"id":"follow","type":"number","label":"How quickly the beam follows the phone (1 slow and smooth, 20 at once)","min":1,"max":20,"default":6,"end":true},{"id":"fixed","type":"textarea","label":"Channels held at a value while a visitor has a light: channel=value, separated by commas (channel 1 is the head's first)","default":"","placeholder":"5=0, 13=128","hint":"The app holds every channel of a head while a visitor (or the aim tool) has it, so the sequence cannot change the focus, frost or speed mid turn. A channel it does not steer is held at 0 unless written here: for example the pan / tilt speed at its fastest, or the focus. Find the values with the aim tool's \"Try a channel\"."},{"id":"showChannels","type":"text","label":"Channels left to the show (names or numbers, separated by commas)","default":"Lamp","placeholder":"Lamp","hint":"These keep what the sequence gives them even during a turn: the lamp, so the show can turn it off at the end of the night (mid turn too). Names as in the head's channel list in xLights."},{"section":"Extras for visitors"},{"id":"strobeOn","type":"check","text":"⚡ Flash: a button that strobes the beam while it is held","default":false},{"id":"strobeVal","type":"number","label":"Shutter channel value for the flash (see the fixture's manual)","min":0,"max":255,"default":200,"when":{"strobeOn":true}},{"id":"goboOn","type":"check","text":"Patterns: visitors pick a gobo","default":false},{"id":"gobos","type":"textarea","label":"Gobos, one a line: name = value of the gobo channel","default":"Open = 0","when":{"goboOn":true},"hint":"The first is the one at the start of a turn. The values are in the fixture's manual; try them with the aim tool."},{"id":"prismOn","type":"check","text":"🔷 Prism: visitors switch the prism on and off","default":false},{"id":"prismVal","type":"number","label":"Prism channel value for \"on\"","min":0,"max":255,"default":128,"when":{"prismOn":true}},{"section":"🌐 Access"},{"id":"access","type":"select","label":"🌐 Where visitors can use it","options":[["both","Both: on the show's Wi-Fi and through the show's page on the internet"],["lan","🏠 Only on the show's Wi-Fi (phones on the same network as the player)"],["cloud","🌍 Only through the show's page on the internet (the cloud)"]],"default":"both","hint":"Phones opening it from the other place see a note saying where to open it, and what they send is not taken. Taken within a few seconds."}];
+  const FIELDS = [{"section": "The lights"}, {"id": "heads", "type": "textarea", "label": "Lights visitors can take, one a line: name | moving head (empty: every moving head of the show, named Beam 1, Beam 2…)", "default": "", "placeholder": "🔦 Garage left | MH1"}, {"id": "picker", "type": "models", "for": "heads", "lines": true, "label": "The show's models"}, {"section": "Turns"}, {"id": "turnSecs", "type": "number", "label": "Seconds of a turn", "min": 10, "max": 600, "default": 60}, {"id": "idleSecs", "type": "number", "label": "A turn ends when the light stands still this long (seconds)", "min": 5, "max": 120, "default": 20, "end": true}, {"id": "waitSecs", "type": "number", "label": "Each phone waits before taking a light again (seconds)", "min": 0, "max": 600, "default": 10}, {"id": "queueMax", "type": "number", "label": "Most waiting in line for one light (0: no line)", "min": 0, "max": 20, "default": 5, "end": true}, {"section": "The beam"}, {"id": "dim", "type": "number", "label": "Brightness of a visitor's beam (%, the dimmer channel)", "min": 10, "max": 100, "default": 100}, {"id": "follow", "type": "number", "label": "How quickly the beam follows the phone (1 slow and smooth, 20 at once)", "min": 1, "max": 20, "default": 6, "end": true}, {"id": "shutterOpen", "type": "number", "label": "Shutter channel value for a steady beam", "min": 0, "max": 255, "default": 255, "end": true, "hint": "If a visitor's beam flashes instead of staying on, this value is in the fixture's strobe range: try others with the aim tool (\"Try a channel\"). 255 is open on most heads."}, {"id": "fixed", "type": "textarea", "label": "Channels held at a value while a visitor has a light: channel=value, separated by commas (channel 1 is the head's first)", "default": "", "placeholder": "5=0, 13=128", "hint": "The app holds every channel of a head while a visitor (or the aim tool) has it, so the sequence cannot change the focus, frost or speed mid turn. A channel it does not steer is held at 0 unless written here: for example the pan / tilt speed at its fastest, or the focus. Find the values with the aim tool's \"Try a channel\"."}, {"id": "showChannels", "type": "text", "label": "Channels left to the show (names or numbers, separated by commas)", "default": "Lamp", "placeholder": "Lamp", "hint": "These keep what the sequence gives them even during a turn: the lamp, so the show can turn it off at the end of the night (mid turn too). Names as in the head's channel list in xLights."}, {"section": "Extras for visitors"}, {"id": "strobeOn", "type": "check", "text": "⚡ Flash: a button that strobes the beam while it is held", "default": false}, {"id": "strobeVal", "type": "number", "label": "Shutter channel value for the flash (see the fixture's manual)", "min": 0, "max": 255, "default": 200, "when": {"strobeOn": true}}, {"id": "goboOn", "type": "check", "text": "Patterns: visitors pick a gobo", "default": false}, {"id": "gobos", "type": "textarea", "label": "Gobos, one a line: name = value of the gobo channel", "default": "Open = 0", "when": {"goboOn": true}, "hint": "The first is the one at the start of a turn. The values are in the fixture's manual; try them with the aim tool."}, {"id": "prismOn", "type": "check", "text": "🔷 Prism: visitors switch the prism on and off", "default": false}, {"id": "prismVal", "type": "number", "label": "Prism channel value for \"on\"", "min": 0, "max": 255, "default": 128, "when": {"prismOn": true}}];
   const TARGET = "none";   // 'required', 'optional' (a matrix is not needed) or 'none' (no matrix at all)
-  if (TARGET === 'none') el('matrixBlock').querySelectorAll('h2, label, select, .hint').forEach((x) => x.style.display = 'none');
+  const ANY_NODES = 0;   // > 0: any other model with at least this many pixels can be the target too (a tree decorated by where its pixels are)
+  if (TARGET === 'none') el('matrixBlock').style.display = 'none';
   let app;
-  // a list of the show's models and groups: a click adds the name to the field it serves, at the cursor
+  let targetPick = null, savedTarget = '';
+  // the show's models and groups for the boxes of several models, from the player (targets?groups=1): models -> [names],
+  // groups -> { name: [models and "Model/Submodel" members] }
+  async function showModels() {
+    const out = { models: [], groups: {} };
+    if (!app || app.apiBase === null) return out;
+    try {
+      const r = await fetch(`${app.apiBase}/api/ezp/overlays/targets?groups=1`);
+      if (r.ok) {
+        const j = await r.json();
+        out.models = (j.targets || []).map((t) => t.model);
+        for (const g of j.groups || []) if (g && g.name) out.groups[g.name] = [...(g.models || []), ...(g.subModels || [])];
+      }
+    } catch (e) { /* listed only on the home network */ }
+    return out;
+  }
+  // a field of one model: the player's model picker; a tap puts the name in the field it serves (the same setting as before)
+  function singlePicker(f) {
+    const t = el('f_' + f.for);
+    const p = EZApp.modelPicker(el('pk_' + f.id), { value: t.value.trim(), placeholder: 'Search models', submodels: !!f.submodels, min: f.minNodes ? { nodes: f.minNodes } : undefined,
+      onChange: (v) => { t.value = v; t.dispatchEvent(new Event('input', { bubbles: true })); } });
+    t.addEventListener('input', () => { if (p.value !== t.value.trim()) p.value = t.value.trim(); });   // a name typed in the box shows in the list
+  }
+  // the boxes of several models (prop lines): a list of the show's models and groups, a click adds the name to the field it
+  // serves, at the cursor
+  // TODO: player chip picker (the player's picker takes one model and no groups; these boxes take several and groups)
   async function fillPickers() {
     const pk = FIELDS.filter((f) => f.type === 'models');
-    if (!pk.length) return;
-    let models = [], groups = {};
-    try {
-      if (app.apiBase !== null) { const r = await fetch(`${app.apiBase}/api/ezp/overlays/targets`); if (r.ok) models = ((await r.json()).targets || []).map((t) => t.model); }
-    } catch (e) { /* listed only on the home network */ }
-    try { groups = (await app.get('private', 'groups')) || {}; } catch (e) { /* the app writes the groups once it has read the show */ }
+    for (const f of pk) if (f.single) singlePicker(f);
+    if (!pk.some((f) => !f.single)) return;
+    const { models, groups } = await showModels();
     // a box of prop lines ("icon name | models | ..."): a tap on an empty line makes a whole prop line, with an icon and
     // a name guessed from the model or group; a tap on a line that has one adds the model or group to it
     const ICONS = [[/wing|butterfl/, '🦋'], [/\bbats?\b|bat \d|bat_/, '🦇'], [/spider|web|widow/, '🕷️'], [/ghost|boo\b/, '👻'], [/skull|tomb|grave/, '💀'],
@@ -112,7 +131,7 @@
       else { const parts = line.split('|'); const ms = parts[1].trim(); if (ms.split(',').map((x) => x.trim()).includes(n)) return; parts[1] = ' ' + (ms ? ms + ', ' : '') + n + (parts.length > 2 ? ' ' : ''); nl = parts.join('|'); }
       t.value = v.slice(0, s0) + nl + v.slice(e0); t.focus(); t.selectionStart = t.selectionEnd = s0 + nl.length;
     }
-    for (const f of pk) {
+    for (const f of pk.filter((x) => !x.single)) {
       const box = el('pk_' + f.id), q = el('pq_' + f.id);
       if (f.lines && el('nl_' + f.id)) el('nl_' + f.id).addEventListener('click', () => {   // a new prop: an empty line at the end
         const t = el('f_' + f.for); t.value = t.value.replace(/\s*$/, '') + (t.value.trim() ? '\n' : ''); t.focus(); t.selectionStart = t.selectionEnd = t.value.length;
@@ -124,7 +143,6 @@
           const b = document.createElement('button'); b.type = 'button'; b.textContent = (g ? '👥 ' : '') + n; if (g) b.className = 'g';
           b.title = g ? 'Group: ' + groups[n].join(', ') : 'Model';
           b.addEventListener('click', () => {
-            if (f.single) { el('f_' + f.for).value = n; return; }   // a box for one model: the name replaces what was there
             if (f.lines) { addToLine(el('f_' + f.for), n); return; }
             const t = el('f_' + f.for), at = t.selectionStart ?? t.value.length, before = t.value.slice(0, at), after = t.value.slice(at);
             const sep = !before || /[|,\n]\s*$/.test(before) ? (/[|,]$/.test(before) ? ' ' : '') : ', ';
@@ -138,7 +156,7 @@
     }
   }
   // the settings shown at first ("basic" in the app's _src/config.json); every other one folds away under ⚙️ More settings
-  const BASIC = ["heads","picker","turnSecs","idleSecs","queueMax","strobeOn","strobeVal","goboOn","gobos","prismOn","prismVal","access"];
+  const BASIC = ["heads", "picker", "turnSecs", "idleSecs", "queueMax", "strobeOn", "strobeVal", "goboOn", "gobos", "prismOn", "prismVal"];
   function build() {
     const root = el('fields');
     let box = root, row = null, more = null, sec = '', secIn = new Set(), last = root;
@@ -151,7 +169,6 @@
       more = document.createElement('details'); more.className = 'more';
       const sm = document.createElement('summary'); sm.textContent = '⚙️ More settings'; more.append(sm);
       root.after(more);
-      more.append(el('fps').closest('.row'));   // brightness (the frames per second are the app's own): rarely changed
     }
     for (const f of FIELDS) {
       if (f.section) { sec = f.section; secIn = new Set(); row = null; if (!BASIC && !f.fold) { const h = document.createElement('h2'); h.textContent = f.section; box.append(h); } continue; }
@@ -173,6 +190,14 @@
       }
       if (f.type === 'models') {
         const wrap = document.createElement('div');
+        if (f.single) {   // one model: the player's picker (filled in fillPickers)
+          const l = document.createElement('label'); l.textContent = f.label;
+          const pkb = document.createElement('div'); pkb.id = 'pk_' + f.id;
+          wrap.append(l, pkb); box.append(wrap); row = null;
+          if (f.hint) { const p = document.createElement('p'); p.className = 'hint'; p.textContent = f.hint; wrap.append(p); }
+          if (f.when) WHEN.push([wrap, f.when]);
+          continue;
+        }
         const l = document.createElement('label'); l.textContent = f.label; l.htmlFor = 'pq_' + f.id;
         const q = document.createElement('input'); q.type = 'text'; q.id = 'pq_' + f.id; q.placeholder = 'Search models and groups (👥)…';
         const pkb = document.createElement('div'); pkb.className = 'picker'; pkb.id = 'pk_' + f.id; pkb.textContent = 'Loading…';
@@ -227,8 +252,6 @@
     return typeof saved === 'string' || (typeof saved === 'number' && Number.isFinite(saved));
   }
   function fill(s) {
-    if (typeof s.fps === 'number') el('fps').value = s.fps;
-    if (typeof s.brightness === 'number') el('brightness').value = s.brightness;
     for (const f of FIELDS) {
       if (f.section || f.type === 'models') continue;
       const v = s[f.id] !== undefined && fitsSaved(f, s[f.id]) ? s[f.id] : f.default;   // a value of the wrong type: the default
@@ -240,7 +263,7 @@
   }
   function gather() {
     const clamp = (i, lo, hi, st = 1) => { const n = i.value.trim() === '' ? NaN : Number(i.value), x = Math.min(hi, Math.max(lo, Number.isFinite(n) ? n : lo)), v = Math.round(Math.round(x / st) * st * 1000) / 1000; i.value = v; return v; };
-    const out = { target: el('target').value, fps: clamp(el('fps'), 5, 30), brightness: clamp(el('brightness'), 10, 100) };
+    const out = { target: targetPick ? targetPick.value : savedTarget };
     for (const f of FIELDS) {
       if (f.section || f.type === 'models') continue;
       if (f.type === 'checks') out[f.id] = [...document.querySelectorAll(`[data-f="${f.id}"]:checked`)].map((c) => c.value);
@@ -251,33 +274,40 @@
     }
     return out;
   }
+  // which models make a matrix of at least min.w x min.h: a grid, or a custom model drawn as a grid (a garage door, a panel)
+  // when its pixels fill at least half of its render buffer (a star or an outline has a buffer too, but is no matrix).
+  // The player's picker lists the models without their buffers: detail=submodels gives them, read once.
+  let shapesP = null;
+  function shapes() {
+    if (!shapesP) shapesP = (async () => {
+      const m = new Map();
+      if (!app || app.apiBase === null) return m;
+      try {
+        const res = await fetch(`${app.apiBase}/api/ezp/overlays/targets?detail=submodels`);
+        if (res.ok) for (const t of (await res.json()).targets || []) if (!t.subModel && t.model && !m.has(t.model)) m.set(t.model, t);
+      } catch (e) { /* the picker says what went wrong */ }
+      return m;
+    })();
+    return shapesP;
+  }
+  /** { fits(row) for the picker's filter, none: the show has models but none fits } */
+  async function matrixFilter(min, anyNodes = 0) {
+    const sh = await shapes();
+    const isMatrix = (t) => {
+      const s = sh.get(t.model) || t;
+      const w = s.width || (s.buffer && s.nodeCount >= 0.5 * s.buffer.width * s.buffer.height ? s.buffer.width : 0), h = s.width ? s.height : s.buffer?.height;
+      return w >= min.w && h >= min.h;
+    };
+    const fits = (t) => !t.subModel && (isMatrix(t) || (anyNodes > 0 && t.nodeCount >= anyNodes));
+    return { fits, none: sh.size > 0 && ![...sh.values()].some(fits) };
+  }
   async function loadTargets(current) {
     if (typeof current !== 'string') current = '';   // a saved target that is not a model name (a number, an object): none
-    if (app.apiBase === null) {
-      el('target').replaceChildren(new Option(current || 'Open this page on the home network to pick a matrix', current || ''));
-      el('target').disabled = true;
-      el('targetsNote').textContent = 'The list of models is only available on the home network; the other settings can still be saved.';
-      return;
-    }
-    // detail=submodels also gives each model's render buffer, so a custom model drawn as a grid (a garage door, a panel)
-    // can be picked too: when its pixels fill at least half of its buffer (a star or an outline has a buffer too, but is no matrix)
-    const res = await fetch(`${app.apiBase}/api/ezp/overlays/targets?detail=submodels`);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const { targets = [] } = await res.json();
-    const whole = targets.filter((t) => !t.subModel && t.model && (t.target ?? t.model) === t.model);
-    const dense = (t) => t.width || (t.buffer && t.nodeCount >= 0.5 * t.buffer.width * t.buffer.height);
-    const seen = new Set();
-    const rows = whole.filter((t) => dense(t) && !seen.has(t.model) && seen.add(t.model))
-      .map((t) => ({ name: t.model, width: t.width ?? t.buffer?.width, height: t.height ?? t.buffer?.height }))
-      .filter((t) => t.width >= MIN.w && t.height >= MIN.h)
-      .map((t) => ({ name: t.name, label: `${t.name} (${t.width} x ${t.height})` }))
-      .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
-    const sel = el('target');
-    sel.replaceChildren(new Option(TARGET === 'optional' ? 'None' : 'Pick a matrix...', ''));
-    for (const r of rows) sel.append(new Option(r.label, r.name));
-    if (current && !rows.some((r) => r.name === current)) sel.append(new Option(`${current} (not in this layout)`, current));
-    sel.value = current || '';
-    if (!rows.length) el('targetsNote').textContent = `No matrix found: the show has no model at least ${MIN.w} x ${MIN.h} pixels.`;
+    savedTarget = current;
+    if (app.apiBase === null) el('targetsNote').textContent = 'The list of models is only available on the home network; the other settings can still be saved.';
+    const { fits, none } = await matrixFilter(MIN, ANY_NODES);
+    targetPick = EZApp.modelPicker(el('target'), { value: current, allowNone: TARGET === 'optional', noneLabel: 'None', placeholder: 'Search the matrices', filter: fits });
+    if (none) el('targetsNote').textContent = ANY_NODES ? 'No model found in the show.' : `No matrix found: the show has no model at least ${MIN.w} x ${MIN.h} pixels.`;
   }
   // ---- 🎯 the aim tool: the host steers a real head and sets the four edges of its box (the private document "limits":
   // { head: { left, right, top, bottom } }, 16-bit pan and tilt values). While it aims, the page writes the private
@@ -455,10 +485,39 @@
     }
     el('save').disabled = false;
   });
-  // The player serves the SDK next to every app page, on the LAN and through the cloud.
+  // An EZPlayer from before the apps framework serves no model picker: a plain list of the show's models stands in.
+  function plainPicker(box, o) {
+    let value = o.value || '';
+    const sel = document.createElement('select');
+    sel.style.width = '100%';
+    box.replaceChildren(sel);
+    const fill = (rows) => {
+      const opts = o.allowNone || !value ? [['', o.allowNone ? (o.noneLabel || 'None') : 'Pick one']] : [];
+      for (const t of rows) { const n = t.target || (t.subModel ? t.model + '/' + t.subModel : t.model); opts.push([n, n]); }
+      if (value && !opts.some(([v]) => v === value)) opts.push([value, value + ' (not in the show)']);
+      sel.replaceChildren(...opts.map(([v, t]) => { const op = document.createElement('option'); op.value = v; op.textContent = t; return op; }));
+      sel.value = value;
+    };
+    fill([]);
+    if (app && app.apiBase !== null) {
+      fetch(`${app.apiBase}/api/ezp/overlays/targets${o.submodels ? '?detail=submodels' : ''}`).then((r) => (r.ok ? r.json() : {})).then((j) => {
+        const min = o.min || {};
+        fill((j.targets || []).filter((t) => (!o.filter || o.filter(t)) && !(min.nodes && t.nodeCount < min.nodes)));
+      }).catch(() => {});
+    }
+    sel.addEventListener('change', () => { value = sel.value; if (o.onChange) o.onChange(value); });
+    return { get value() { return value; }, set value(v) { value = v || ''; if ([...sel.options].some((x) => x.value === value)) sel.value = value; } };
+  }
+  // The player serves the SDK and the model picker next to every app page, on the LAN and through the cloud.
   const sdk = document.createElement('script');
   sdk.src = '_sdk.js';
-  sdk.onload = init;
+  sdk.onload = () => {   // and the model picker, which needs the SDK first
+    const pick = document.createElement('script');
+    pick.src = '_picker.js';
+    pick.onload = init;
+    pick.onerror = () => { EZApp.modelPicker = plainPicker; init(); };
+    document.head.appendChild(pick);
+  };
   sdk.onerror = () => { el('note').textContent = 'Could not load the app SDK.'; };
   document.head.appendChild(sdk);
 </script>
