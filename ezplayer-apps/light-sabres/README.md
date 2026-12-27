@@ -65,6 +65,8 @@ and `notes` (a note for a phone: the turn ended, the host took the light).
 
 ## Changes
 
+- **Version 6:** tilting the phone 60° (not 25°) from the middle reaches the edge of the box, and the beam no longer
+  jumps when the phone passes upright.
 - **Version 5:** on EZPlayer's apps framework (the player's app library, the shared build; the frame rate and where
   visitors can use the app are the player's settings now). The beam stays on instead of flashing: the shutter is held at
   its own setting (255), not at the layout's "on" value, which was a strobe speed on the show's heads. A visitor whose
