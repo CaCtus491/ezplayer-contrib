@@ -65,6 +65,8 @@ and `notes` (a note for a phone: the turn ended, the host took the light).
 
 ## Changes
 
+- **Version 7:** the phone is the hilt: the beam goes the way its top edge is swung, left and right too (it was the
+  phone's roll), and twisting it in the hand does nothing. **Centre my sabre** is above the pad.
 - **Version 6:** tilting the phone 60° (not 25°) from the middle reaches the edge of the box, and the beam no longer
   jumps when the phone passes upright.
 - **Version 5:** on EZPlayer's apps framework (the player's app library, the shared build; the frame rate and where

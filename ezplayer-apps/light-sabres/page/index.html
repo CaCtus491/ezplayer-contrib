@@ -66,9 +66,9 @@
 <button class="btn ghost hidden" id="leaveLine" type="button" style="max-width:420px">Leave the line</button>
 <div class="panel hidden" id="play">
   <div class="seg" id="ctl"></div>
+  <button class="btn hidden" id="centre" type="button">🎯 Centre my sabre</button>
   <div id="padWrap"><canvas id="pad" width="320" height="320" aria-label="Drag your finger to move the beam"></canvas></div>
   <div class="hint" id="ctlHint"></div>
-  <button class="btn ghost hidden" id="centre" type="button">🎯 Centre here (the way I hold my phone now)</button>
   <div class="extras">
     <button class="btn ghost hidden" id="strobe" type="button">⚡ Hold to flash</button>
     <button class="btn ghost hidden" id="prism" type="button" aria-pressed="false">🔷 Prism</button>
@@ -99,7 +99,7 @@
   }
   const secsLeft = (at) => Math.max(0, Math.ceil((at - nowMs()) / 1000));
   let draw = () => {}, tickGame = () => '', onStatus = () => {};
-  // ---- how a visitor steers: 👆 a finger on the pad, 📱 tilting the phone (the tilt of the games, on two axes)
+  // ---- how a visitor steers: 👆 a finger on the pad, 📱 swinging the phone like the hilt of a sabre
   // Tilt needs a phone with a motion sensor and the page opened in https (browsers keep the sensor from plain http
   // pages); on an iPhone the visitor allows it once.
   const CTL_NAMES = { pad: '👆 Finger', tilt: '📱 Tilt' };
@@ -107,7 +107,7 @@
   try { ctl = localStorage.getItem('sabreCtl') || 'pad'; } catch (e) { /* private mode */ }
   const clamp = (v) => Math.max(0, Math.min(1, v));
   const tiltOk = () => typeof window.DeviceOrientationEvent !== 'undefined' && window.isSecureContext !== false;
-  const tilt = { on: false, got: false, x: 0.5, y: 0.5, cx: null, cy: null, raw: [0, 0], range: 60 };   // range: degrees from the middle to the edge of the box
+  const tilt = { on: false, got: false, x: 0.5, y: 0.5, held: null, centre: null, range: 60 };   // range: degrees from the middle to the edge of the box
   async function tiltAsk() {
     try {
       if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') {
@@ -118,27 +118,57 @@
     if (!tilt.on) { addEventListener('deviceorientation', onTilt); tilt.on = true; }
     return true;
   }
-  /** [left-right, up-down] in degrees, from which way is up for the phone: beta and gamma themselves jump when the phone
-   *  passes upright, which a wide range reaches */
+  /** [left-right, up-down] in degrees, from which way is up for the phone (its roll and pitch): for a phone that does not
+   *  say which way it is turned (no alpha). beta and gamma themselves jump when the phone passes upright */
   function tiltOf(beta, gamma, angle) {
     const R = Math.PI / 180, b = beta * R, g = gamma * R;
     const ux = -Math.cos(b) * Math.sin(g), uy = Math.sin(b), uz = Math.cos(b) * Math.cos(g);
     const [sx, sy] = angle === 90 ? [-uy, ux] : angle === -90 || angle === 270 ? [uy, -ux] : [ux, uy];   // as the screen is turned
     return [Math.asin(Math.max(-1, Math.min(1, -sx))) / R, Math.atan2(sy, uz) / R];
   }
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  /** the phone as a hilt, in the room (z up): d, where the blade points (out of the phone's top edge), and side, the
+   *  phone's own right */
+  function hiltOf(alpha, beta, gamma) {
+    const R = Math.PI / 180, a = alpha * R, b = beta * R, g = gamma * R;
+    const ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), cg = Math.cos(g), sg = Math.sin(g);
+    return { d: [-cb * sa, ca * cb, sb], side: [ca * cg - sa * sb * sg, sa * cg + ca * sb * sg, -cb * sg] };
+  }
+  /** a pose as the middle: the blade there, and what is right and up from it. Right is level, whichever way the phone is
+   *  twisted; with the blade nearly straight up or down nothing is level across it: the phone's own right */
+  function centreOf(h) {
+    let right = h.side;
+    if (Math.abs(h.d[2]) < 0.9) { const n = Math.hypot(h.d[0], h.d[1]); right = [h.d[1] / n, -h.d[0] / n, 0]; }
+    return { d: h.d, right, up: cross(right, h.d) };
+  }
+  /** [right, up]: degrees the blade has swung from the middle (twisting the phone in the hand is no swing) */
+  function swingOf(c, h) {
+    const x = dot(h.d, c.right), y = dot(h.d, c.up), n = Math.hypot(x, y);
+    if (n < 1e-9) return [0, 0];
+    const deg = Math.atan2(n, dot(h.d, c.d)) * 180 / Math.PI;
+    return [deg * x / n, deg * y / n];
+  }
   function onTilt(e) {
     if (e.gamma == null || e.beta == null) return;
     const a = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
-    tilt.raw = tiltOf(e.beta, e.gamma, a); tilt.got = true;
-    const [lr, fb] = tilt.raw;
-    if (tilt.cx === null) { tilt.cx = lr; tilt.cy = fb; }
-    tilt.x = clamp(0.5 + (lr - tilt.cx) / (2 * tilt.range));
-    const up = ((fb - tilt.cy + 540) % 360) - 180;   // (the short way round)
-    tilt.y = clamp(0.5 - up / (2 * tilt.range));   // the top of the phone up: the beam goes up
+    const first = !tilt.got;
+    tilt.held = e.alpha == null ? { flat: tiltOf(e.beta, e.gamma, a) } : hiltOf(e.alpha, e.beta, e.gamma);
+    tilt.got = true;
+    if (!tilt.centre || !tilt.centre.flat !== !tilt.held.flat) tiltHold();
+    let lr, up;
+    if (tilt.held.flat) {
+      lr = tilt.held.flat[0] - tilt.centre.flat[0];
+      up = ((tilt.held.flat[1] - tilt.centre.flat[1] + 540) % 360) - 180;   // (the short way round)
+    } else [lr, up] = swingOf(tilt.centre, tilt.held);
+    tilt.x = clamp(0.5 + lr / (2 * tilt.range));
+    tilt.y = clamp(0.5 - up / (2 * tilt.range));   // the blade up: the beam goes up
     if (ctl === 'tilt' && mine()) { aim.x = tilt.x; aim.y = tilt.y; sendAim(); }
+    if (first) render();   // (the hint)
   }
+  const tiltHold = () => { tilt.centre = tilt.held.flat ? tilt.held : centreOf(tilt.held); };
   /** the way the phone is held now becomes the middle */
-  function tiltCentre() { if (tilt.got) { tilt.cx = tilt.raw[0]; tilt.cy = tilt.raw[1]; } tilt.x = tilt.y = 0.5; aim.x = aim.y = 0.5; sendAim(); }
+  function tiltCentre() { if (tilt.got) tiltHold(); tilt.x = tilt.y = 0.5; aim.x = aim.y = 0.5; sendAim(); }
 
   // ---- the game
   let pick = '', colour = 0, prism = false, gobo = 0, wasMine = false;
@@ -215,7 +245,7 @@
     el('ctl').classList.toggle('hidden', list.length < 2);
     seg(el('ctl'), list.map((k) => [k, CTL_NAMES[k]]), ctl, (v) => { ctl = v; try { localStorage.setItem('sabreCtl', v); } catch (e) {} if (v === 'tilt') { tiltAsk().then(() => tiltCentre()); } });
     el('centre').classList.toggle('hidden', ctl !== 'tilt');
-    el('ctlHint').textContent = ctl === 'tilt' ? (tilt.got ? 'Tilt your phone to move the beam: left and right, up and down.' : 'Tilt: move your phone a little so it can feel the tilt…') : 'Drag your finger on the square: the beam follows it.';
+    el('ctlHint').textContent = ctl === 'tilt' ? (tilt.got ? 'Hold your phone like a sabre hilt, screen facing you. Point it at the middle, tap Centre, then swing!' : 'Tilt: move your phone a little so it can feel the swing…') : 'Drag your finger on the square: the beam follows it.';
     el('strobe').classList.toggle('hidden', !s.strobe);
     el('prism').classList.toggle('hidden', !s.prism); el('prism').setAttribute('aria-pressed', String(prism));
     const gl = s.gobos || [];

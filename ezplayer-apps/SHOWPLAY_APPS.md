@@ -41,7 +41,7 @@ settings page on the home network.
 | 😂 **jokes** | 11 | Visitors ask for a joke from their phone; a narrator and two characters (singing models, or faces drawn on a matrix) tell it, each line scrolling on a matrix and said out loud in each character's voice; built-in jokes, the show's own, or new ones from JokeAPI (safe mode) | 👆 tap |
 | 🎁 **fun** | 23 | Photo frame, wheel of fortune, animals, paint by numbers, the bell, snow on request (the machine is the Show effects app's), treasure hunt, guess the song | — |
 | ✨ **props** | 19 | Light up real models of the show (wings, arches, canes…) with an effect and colours | — |
-| ⚔️ **light-sabres** | 6 | Each visitor takes one of the show's moving heads, picks a colour and steers its beam across the sky for a turn, inside the box the host set for that head | 👆 pad · 📱 tilt |
+| ⚔️ **light-sabres** | 7 | Each visitor takes one of the show's moving heads, picks a colour and steers its beam across the sky for a turn, inside the box the host set for that head | 👆 pad · 📱 swing |
 | 🎹 **play-the-lights** | 18 | Each model becomes a key on the phone: take turns playing the show like a keyboard | — |
 | 🎤 **sing** | 19 | Record a song; a singing model sings it on the show's speakers | — |
 | 🪢 **tug-of-war** | 18 | Two teams of phones tap as fast as they can; the rope moves to the side that pulls harder (alone: against the computer) | 👆 tap · 📱 shake · 🧍 body |
