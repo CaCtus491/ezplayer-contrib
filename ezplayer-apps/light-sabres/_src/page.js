@@ -48,23 +48,16 @@
     const deg = Math.atan2(n, dot(h.d, c.d)) * 180 / Math.PI;
     return [deg * x / n, deg * y / n];
   }
-  /** a pose that points at the lights -> which way is right, level (for the sky seen from above). With the blade nearly
-   *  straight up it points nowhere: the phone's own right, its screen towards the visitor */
-  function facingOf(h) {
+  /** straight up as the middle (the sky seen from above, until the visitor centres), facing the way the phone is held: where
+   *  the blade points or, nearly straight up, the phone's own right, its screen towards the visitor */
+  function uprightOf(h) {
     const [x, y] = Math.abs(h.d[2]) < 0.9 ? [h.d[1], -h.d[0]] : h.side, n = Math.hypot(x, y) || 1;
-    return [x / n, y / n];
+    return { d: [0, 0, 1], right: [x / n, y / n, 0], up: [y / n, -x / n, 0] };
   }
-  /** [right, away]: degrees the blade leans from straight up, seen from above */
-  function leanOf(f, h) {
-    const x = h.d[0] * f[0] + h.d[1] * f[1], y = h.d[1] * f[0] - h.d[0] * f[1], n = Math.hypot(x, y);
-    if (n < 1e-9) return h.d[2] > 0 ? [0, 0] : [0, 180];
-    const deg = Math.atan2(n, h.d[2]) * 180 / Math.PI;
-    return [deg * x / n, deg * y / n];
-  }
-  /** the same for a phone that does not say which way it is turned: its screen towards the visitor */
+  /** [right, back]: degrees from straight up, for a phone that does not say which way it is turned: its screen towards the visitor */
   function leanFlat(beta, gamma) {
     const R = Math.PI / 180, b = beta * R, g = gamma * R;
-    return leanOf([1, 0], { d: [Math.cos(b) * Math.sin(g), Math.cos(b) * Math.cos(g), Math.sin(b)] });
+    return swingOf({ d: [0, 0, 1], right: [1, 0, 0], up: [0, -1, 0] }, { d: [Math.cos(b) * Math.sin(g), Math.cos(b) * Math.cos(g), Math.sin(b)] });
   }
   /** a point of the round pad, never outside it */
   const inRound = (x, y) => { const r = Math.max(1, Math.hypot(x, y)); return [0.5 + x / r / 2, 0.5 - y / r / 2]; };
@@ -76,8 +69,8 @@
     tilt.got = true;
     if (!tilt.centre || !tilt.centre.flat !== !tilt.held.flat) tiltHold();
     if (status.sky) {   // the beam leans as the phone does, degree for degree
-      const [x, y] = tilt.held.lean || leanOf(tilt.centre.facing, tilt.held);
-      [tilt.x, tilt.y] = inRound(x / status.sky, y / status.sky);
+      const c = tilt.centre, [x, back] = tilt.held.lean ? tilt.held.lean.map((v, i) => v - c.lean[i]) : swingOf(c, tilt.held);
+      [tilt.x, tilt.y] = inRound(x / status.sky, -back / status.sky);   // tipped forward: away
     } else {
     let lr, up;
     if (tilt.held.flat) {
@@ -90,11 +83,11 @@
     if (ctl === 'tilt' && mine()) { aim.x = tilt.x; aim.y = tilt.y; sendAim(); }
     if (first) render();   // (the hint)
   }
-  const tiltHold = () => { tilt.centre = tilt.held.flat ? tilt.held : { ...centreOf(tilt.held), facing: facingOf(tilt.held) }; };
-  /** the way the phone is held now becomes the middle (or, for the sky from above, points at the lights) */
-  function tiltCentre() {
-    if (status.sky && tilt.got) { tiltHold(); return; }   // the next move of the phone steers
-    if (tilt.got) tiltHold(); tilt.x = tilt.y = 0.5; aim.x = aim.y = 0.5; sendAim();
+  /** the middle: the way the phone is held now, or (own false, for the sky from above) the phone straight up */
+  const tiltHold = (own) => { const h = tilt.held, up = status.sky && !own; tilt.centre = h.flat ? { flat: h.flat, lean: up ? [0, 0] : h.lean } : up ? uprightOf(h) : centreOf(h); };
+  /** own: the visitor tapped Centre, the way the phone is held now becomes the middle */
+  function tiltCentre(own) {
+    if (tilt.got) tiltHold(own); tilt.x = tilt.y = 0.5; aim.x = aim.y = 0.5; sendAim();
   }
 
   // ---- the game
@@ -177,9 +170,8 @@
     el('ctl').classList.toggle('hidden', list.length < 2);
     seg(el('ctl'), list.map((k) => [k, CTL_NAMES[k]]), ctl, (v) => { ctl = v; try { localStorage.setItem('sabreCtl', v); } catch (e) {} if (v === 'tilt') { tiltAsk().then(() => tiltCentre()); } });
     el('centre').classList.toggle('hidden', ctl !== 'tilt');
-    el('centre').textContent = s.sky ? '🎯 I am pointing at the lights' : '🎯 Centre my sabre';
     pad.classList.toggle('round', !!s.sky);
-    el('ctlHint').textContent = ctl === 'tilt' ? (tilt.got ? s.sky ? 'Hold your phone like a sabre hilt, screen facing you. Point it at the lights and tap the button. Then the beam leans the way your phone does: straight up is straight up!' : 'Hold your phone like a sabre hilt, screen facing you. Point it at the middle, tap Centre, then swing!' : 'Tilt: move your phone a little so it can feel the swing…') : s.sky ? 'The sky from above: the middle is straight up, the top is away from you. Drag your finger and the beam leans that way.' : 'Drag your finger on the square: the beam follows it.';
+    el('ctlHint').textContent = ctl === 'tilt' ? (tilt.got ? s.sky ? 'Hold your phone like a sabre hilt, screen facing you. The beam leans the way your phone does. Tap Centre and the way you hold it now is straight up.' : 'Hold your phone like a sabre hilt, screen facing you. Point it at the middle, tap Centre, then swing!' : 'Tilt: move your phone a little so it can feel the swing…') : s.sky ? 'The sky from above: the middle is straight up, the top is away from you. Drag your finger and the beam leans that way.' : 'Drag your finger on the square: the beam follows it.';
     el('strobe').classList.toggle('hidden', !s.strobe);
     el('prism').classList.toggle('hidden', !s.prism); el('prism').setAttribute('aria-pressed', String(prism));
     const gl = s.gobos || [];
@@ -194,7 +186,7 @@
     const n = app && s.notes && s.notes[app.clientId];
     if (n && n !== lastNoteText) { lastNoteText = n; lastNoteAt = Date.now(); el('note').textContent = n; }
   };
-  tickGame = () => { const m = mine(); return m && m.now ? `⏱ ${secsLeft(m.now.until)} s left` : ''; };
+  tickGame = () => { const m = mine(); el('holdTime').textContent = m && m.now ? `⏱ ${secsLeft(m.now.until)} s` : ''; return ''; };   // (next to Let go, not under the page)
 
   el('take').addEventListener('click', () => {
     if (!pick) return;
@@ -204,7 +196,7 @@
   });
   el('leaveLine').addEventListener('click', () => send({ type: 'leave' }));
   el('letGo').addEventListener('click', () => send({ type: 'leave' }));
-  el('centre').addEventListener('click', () => { tiltAsk(); tiltCentre(); });
+  el('centre').addEventListener('click', () => { tiltAsk(); tiltCentre(true); });
   el('prism').addEventListener('click', () => { prism = !prism; send({ type: 'fx', prism }); render(); });
   const flash = (on) => { el('strobe').classList.toggle('on', on); send({ type: 'fx', strobe: on }); };
   el('strobe').addEventListener('pointerdown', (e) => { e.preventDefault(); flash(true); });
