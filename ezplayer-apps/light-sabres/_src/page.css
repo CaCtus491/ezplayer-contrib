@@ -17,6 +17,7 @@
   #pad.round { border-radius: 50%; }
   #holding:not(.hidden) { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 14px; }
   #holdName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #holdTime { margin-left: auto; flex: none; color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; }
   #holding .btn { width: auto; margin: 0; padding: 10px 22px; flex: none; }
   /* steering: everything to steer with on one small screen */
   .steering .sw { gap: 6px; }

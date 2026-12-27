@@ -70,6 +70,8 @@ and `notes` (a note for a phone: the turn ended, the host took the light).
 
 ## Changes
 
+- **Version 10:** **Centre** makes the way the phone is held now straight up (seen from above), and the seconds left are next
+  to **Let go**.
 - **Version 9:** while a visitor has a light, the lights to pick give way to its name and **Let go**, at the top.
 - **Version 8:** a second way to steer, the sky seen from above. In a box that crosses straight up, left and right turned
   the head on the spot in the middle and were swapped between the top and the bottom.
