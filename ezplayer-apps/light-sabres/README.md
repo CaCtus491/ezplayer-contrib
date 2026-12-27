@@ -70,6 +70,7 @@ and `notes` (a note for a phone: the turn ended, the host took the light).
 
 ## Changes
 
+- **Version 9:** while a visitor has a light, the lights to pick give way to its name and **Let go**, at the top.
 - **Version 8:** a second way to steer, the sky seen from above. In a box that crosses straight up, left and right turned
   the head on the spot in the middle and were swapped between the top and the bottom.
 - **Version 7:** the phone is the hilt: the beam goes the way its top edge is swung, left and right too (it was the

@@ -46,6 +46,14 @@
   #prism[aria-pressed="true"] { border-color: var(--accent); background: #3a2f12; }
   .hint { color: var(--dim); font-size: 13px; text-align: center; }
   #pad.round { border-radius: 50%; }
+  #holding:not(.hidden) { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 14px; }
+  #holdName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #holding .btn { width: auto; margin: 0; padding: 10px 22px; flex: none; }
+  /* steering: everything to steer with on one small screen */
+  .steering .sw { gap: 6px; }
+  .steering .sw button { width: 38px; height: 38px; }
+  .steering #colourPanel { padding: 8px 14px; }
+  .steering #pad { max-width: min(320px, 40vh); }
 
 </style>
 </head>
@@ -55,12 +63,16 @@
   <label for="name">Your name</label>
   <input type="text" id="name" maxlength="16" placeholder="Your name" autocomplete="off">
 </div>
-<div class="panel">
+<div class="panel" id="pickPanel">
   <label>1. Pick a light</label>
   <div class="choose" id="heads"></div>
 </div>
-<div class="panel">
-  <label>2. Its colour</label>
+<div class="panel hidden" id="holding">
+  <b id="holdName"></b>
+  <button class="btn ghost" id="letGo" type="button">Let go</button>
+</div>
+<div class="panel" id="colourPanel">
+  <label id="colourLabel">2. Its colour</label>
   <div class="sw" id="colours"></div>
 </div>
 <button class="btn" id="take" type="button" style="max-width:420px">⚔️ Take it!</button>
@@ -75,7 +87,6 @@
     <button class="btn ghost hidden" id="prism" type="button" aria-pressed="false">🔷 Prism</button>
   </div>
   <div class="hidden" id="goboPanel"><label>Pattern</label><div class="seg" id="gobos"></div></div>
-  <button class="btn ghost" id="letGo" type="button">Let go of the light</button>
 </div>
 
 <div id="timer"></div>
@@ -269,6 +280,9 @@
     el('take').textContent = ph && ph.now && ph.now.id !== app?.clientId ? '⏳ Wait for this light' : '⚔️ Take it!';
     el('leaveLine').classList.toggle('hidden', !line || !!m);
     el('play').classList.toggle('hidden', !m);
+    // with a light in hand, the lights to pick give way to its name and "Let go"
+    el('pickPanel').classList.toggle('hidden', !!m); el('holding').classList.toggle('hidden', !m); el('colourLabel').classList.toggle('hidden', !!m); document.body.classList.toggle('steering', !!m);
+    if (m) el('holdName').textContent = `🔦 ${m.n}`;
     if (m && !wasMine) { aim.x = aim.y = 0.5; aim.sx = aim.sy = -1; prism = false; gobo = 0; if (ctl === 'tilt') tiltCentre(); if (navigator.vibrate) navigator.vibrate(80); }
     wasMine = !!m;
     const list = ['pad', tiltOk() && 'tilt'].filter(Boolean);

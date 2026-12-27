@@ -167,6 +167,9 @@
     el('take').textContent = ph && ph.now && ph.now.id !== app?.clientId ? '⏳ Wait for this light' : '⚔️ Take it!';
     el('leaveLine').classList.toggle('hidden', !line || !!m);
     el('play').classList.toggle('hidden', !m);
+    // with a light in hand, the lights to pick give way to its name and "Let go"
+    el('pickPanel').classList.toggle('hidden', !!m); el('holding').classList.toggle('hidden', !m); el('colourLabel').classList.toggle('hidden', !!m); document.body.classList.toggle('steering', !!m);
+    if (m) el('holdName').textContent = `🔦 ${m.n}`;
     if (m && !wasMine) { aim.x = aim.y = 0.5; aim.sx = aim.sy = -1; prism = false; gobo = 0; if (ctl === 'tilt') tiltCentre(); if (navigator.vibrate) navigator.vibrate(80); }
     wasMine = !!m;
     const list = ['pad', tiltOk() && 'tilt'].filter(Boolean);
