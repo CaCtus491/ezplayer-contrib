@@ -1,13 +1,17 @@
 {
     "id": "light-sabres",
     "name": "Light sabres",
-    "version": "10",
+    "version": "11",
     "description": "Each visitor takes one of the show's moving heads, picks a colour and steers its beam across the sky with their phone (tilting it or with a finger), for a turn; the beams stay inside the limits the host set",
     "icon": "⚔️",
     "runtime": "node",
     "start": ["main.mjs"],
     "page": "page/",
     "config": "config/",
+    "inputs": [
+        { "name": "pose", "kind": "object" },
+        { "name": "takeover", "kind": "object" }
+    ],
     "platforms": ["win32", "darwin", "linux"],
-    "events": { "perMinute": 3000, "perClientPerSecond": 15 }
+    "events": { "perMinute": 3000, "perClientPerSecond": 30 }
 }

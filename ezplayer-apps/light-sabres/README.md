@@ -58,6 +58,21 @@ one would win.
 - **Extras for visitors**, each off until switched on: ⚡ **flash** (the shutter channel at a value while a button is
   held), **patterns** (gobos: `name = value` lines), 🔷 **prism** (a value on the prism channel).
 
+## A wand takes the lights
+
+Two show inputs (map them on the Apps card) let a magic wand take the heads:
+
+- `takeover` (object) `{ models?, colour?, secs? }`: takes those heads (all of them without `models`) in the wheel colour
+  nearest `colour` (white by default), with a steady beam, for `secs` seconds (15). A visitor's turn on them ends with a
+  note, and their lines wait. Another takeover while one lasts makes it longer. The Spells app sends this when a spell
+  hits the heads (a rule there, e.g. circle-flick on the `Garage MH` group, sending `spells/sabres` with the group's models).
+- `pose` (object) `{ yaw, pitch, on }`: the wand, from UWB Wand or the Wand Simulator (`wand/pose`, `wand-sim/pose`).
+  While a takeover lasts, every head it holds points the way the wand points: parallel beams, steered as the sky from
+  above (yaw 0 is towards the show, **Turn the directions** applies), never leaning past **the most lean** and never
+  outside a head's box when it has one. A wand not heard from for 2 s leaves the beams where they point.
+
+Only heads the layout says how they point can follow the wand (as for the sky from above), in either way of steering.
+
 ## Events
 
 - `{ type: 'take', h: '<head>', c: <colour> }`: take a head (or wait in line for it).
@@ -70,6 +85,8 @@ and `notes` (a note for a phone: the turn ended, the host took the light).
 
 ## Changes
 
+- **Version 11:** a wand can take the lights: the `takeover` and `pose` show inputs (above). Up to 30 events a second from
+  one sender, for the wand's 20 poses a second.
 - **Version 10:** **Centre** makes the way the phone is held now straight up (seen from above), and the seconds left are next
   to **Let go**.
 - **Version 9:** while a visitor has a light, the lights to pick give way to its name and **Let go**, at the top.

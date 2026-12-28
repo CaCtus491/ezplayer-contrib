@@ -8,6 +8,13 @@
  * the neighbours' windows); a head without a box is not offered. Or (mode 'sky') the pad is the sky seen from above:
  * straight up in the middle, leaning as far as the host allows, the same in every direction. Strobe, gobo and prism can be switched on for visitors.
  * Between turns the heads go back to the show. heads.mjs has how a head is written; multi.mjs talks to the player.
+ *
+ * A wand can take the heads too, through two show inputs (the Apps card maps them): `takeover` { models?, colour?, secs? }
+ * (from the Spells app when a spell hits the heads) takes those heads, or all of them, in one colour for a few seconds,
+ * ending any visitor's turn on them; while it lasts they all point the way the wand points, `pose` { yaw, pitch, on }
+ * (from UWB Wand or the Wand Simulator): parallel beams, steered as the sky from above, never leaning past the most lean
+ * and never outside a head's box when it has one. Poses are kept per sender, and a takeover that names its `source`
+ * (the wand that cast the spell) follows that wand only: a simulator page left open keeps sending its last pose.
  */
 
 import { num } from './multi-helpers.mjs';
@@ -21,6 +28,7 @@ const DEFAULTS = {
 };
 const AIM_MS = 3000;   // the aim tool: the head goes back when the settings page has said nothing for this long
 const FADE_MS = 500;
+const POSE_STALE_MS = 2000;   // a wand not heard from for this long: the heads it holds stay where they point
 
 /** the limits of the heads: { MH1: { left, right, top, bottom } } (16-bit pan / tilt values; all four, or none) */
 export function cleanLimits(raw) {
@@ -74,6 +82,8 @@ export class App {
         this.by = new Map();      // client -> when their last turn ended (the wait)
         this.aim = null; this.aimN = -1; this.aimAt = 0;
         this.usesBy = {}; this.last = 0; this.notes = new Map();
+        this.wands = new Map(); // each sender's last pose: source -> { yaw, pitch, on, at }
+        this.takeover = null;   // a wand holding heads: { heads: Set of names, colour hex, source, t0, until, end }
     }
 
     async prepare({ base }) {
@@ -97,8 +107,16 @@ export class App {
     head(name) { return this.heads.find((h) => h.name === name); }
     box(h) { return this.s.limits[h.name] ?? null; }
     aiming(h) { return !!this.aim && this.aim.heads.includes(h.name); }
+    wandHas(h) { return !!this.takeover && this.takeover.heads.has(h.name); }
+    /** the pose the heads follow: the takeover's wand, or (when it named none) whichever sender spoke last; null when stale */
+    followed(now) {
+        let p = null;
+        if (this.takeover?.source) p = this.wands.get(this.takeover.source) ?? null;
+        else for (const w of this.wands.values()) if (!p || w.at > p.at) p = w;
+        return p && now - p.at < POSE_STALE_MS ? p : null;
+    }
     set(h) { return this.s.mode === 'sky' ? !!h.sky : !!this.box(h); }   // it is known where it may point
-    playable(h) { return this.set(h) && !this.aiming(h); }
+    playable(h) { return this.set(h) && !this.aiming(h) && !this.wandHas(h); }
     colourOf(h, k) {   // the visitor's colour: an index into the head's wheel (or the RGB colours)
         const cs = this.coloursOf(h);
         return cs[Number.isInteger(k) && k >= 0 && k < cs.length ? k : 0];
@@ -110,7 +128,44 @@ export class App {
     holding(client) { for (const [k, t] of this.turns) if (t.client === client && !t.end) return k; return null; }
     waitingFor(client) { for (const [k, q] of this.queues) if (q.some((x) => x.client === client)) return k; return null; }
 
+    /** the head's wheel colour nearest an RGB colour ("#ffffff"), or the colour itself on an RGB head */
+    nearestColour(h, hex) {
+        const want = /^#?[0-9a-f]{6}$/i.test(String(hex ?? '')) ? String(hex).replace('#', '').toLowerCase() : 'ffffff';
+        if (!h.wheel) return { hex: want, v: 0 };
+        const rgb = (x) => [0, 2, 4].map((i) => parseInt(x.slice(i, i + 2), 16)), w = rgb(want);
+        let best = null, far = Infinity;
+        for (const c of this.coloursOf(h)) { const d = rgb(c.hex).reduce((a, v, i) => a + (v - w[i]) ** 2, 0); if (d < far) { far = d; best = c; } }
+        return best ?? { hex: want, v: 0 };
+    }
+
+    /** a show input: the wand's pose, or a takeover (the Spells app saying a spell hit the heads) */
+    input(name, v, now, from = '') {
+        if (!v || typeof v !== 'object') return;
+        if (name === 'pose') {
+            if (typeof v.yaw !== 'number' || !Number.isFinite(v.yaw) || typeof v.pitch !== 'number' || !Number.isFinite(v.pitch)) return;
+            this.wands.set(from, { yaw: v.yaw, pitch: Math.max(-90, Math.min(90, v.pitch)), on: v.on !== false, at: now });
+            return;
+        }
+        if (name !== 'takeover') return;
+        const named = Array.isArray(v.models) ? v.models.filter((m) => typeof m === 'string') : [];
+        // a head the layout does not say how it points cannot follow a direction
+        const heads = this.heads.filter((h) => h.sky && (!named.length || named.includes(h.name)));
+        if (!heads.length) { console.log(`takeover: none of ${named.join(', ') || 'the heads'} can follow the wand (the layout does not say how they point)`); return; }
+        for (const h of heads) {
+            const t = this.turns.get(h.name);
+            if (t && !t.end) this.endTurn(h.name, now, 'A wand has taken the lights for a moment. Sorry!');
+            if (!this.pos.has(h.name)) this.pos.set(h.name, { pan: 32768, tilt: -h.sky.tilt.zero / h.sky.tilt.per });
+        }
+        const secs = Math.round(num(v.secs, 1, 600, 15));
+        const held = this.takeover && !this.takeover.end ? this.takeover : null;   // a second spell during one: longer, the new colour
+        const source = typeof v.source === 'string' && v.source ? v.source : null;   // the wand that cast it: the heads follow it only
+        this.takeover = { heads: new Set([...(held?.heads ?? []), ...heads.map((h) => h.name)]), colour: typeof v.colour === 'string' ? v.colour : '#ffffff', source, t0: held?.t0 ?? now, until: now + secs * 1000, end: 0 };
+        this.usesBy.wand = (this.usesBy.wand ?? 0) + 1;
+        console.log(`takeover: ${[...this.takeover.heads].join(', ')} for ${secs} s`);
+    }
+
     handle(client, d, now) {
+        if (d.type === 'input') { this.input(d.input, d.value, now, typeof d.source === 'string' ? d.source : client); return ''; }
         const s = this.s, mine = this.holding(client);
         if (d.type === 'aimAt' || d.type === 'fx' || d.type === 'leave') {
             if (d.type === 'leave') {
@@ -136,7 +191,7 @@ export class App {
         if (d.type !== 'take') return '';
         const h = this.head(String(d.h ?? ''));
         if (!h) return 'That light is not in the show any more.';
-        if (!this.playable(h)) return this.aiming(h) ? 'The host is setting up that light. Try another one!' : 'That light is not ready yet.';
+        if (!this.playable(h)) return this.aiming(h) ? 'The host is setting up that light. Try another one!' : this.wandHas(h) ? 'A wand has that light for a moment. Try again soon!' : 'That light is not ready yet.';
         if (mine) return mine === h.name ? '' : 'You already have a light: let it go first.';
         const left = Math.ceil(((this.by.get(client) ?? -Infinity) + s.waitSecs * 1000 - now) / 1000);
         if (left > 0) return `You can take another light in ${left} s.`;
@@ -198,6 +253,15 @@ export class App {
     }
 
     step(now) {
+        const w = this.takeover;
+        if (w && !w.end && now >= w.until) w.end = now;   // the beams fade out, then the heads go back to the show and the visitors
+        if (w && w.end && now - w.end > FADE_MS) {
+            this.takeover = null;
+            for (const name of w.heads) {   // the next in line takes a head at once
+                const h = this.head(name), q = this.queues.get(name) ?? [], nx = q.shift();
+                if (h && nx && !this.turns.has(name) && this.playable(h)) this.start(h, nx.client, nx.colour, now);
+            }
+        }
         for (const [name, t] of this.turns) {
             if (!t.end && now >= t.until) this.endTurn(name, now, 'Your time is up: thanks for playing!');
             else if (!t.end && now - t.last > this.s.idleSecs * 1000) this.endTurn(name, now, 'Your turn ended: your light stood still too long.');
@@ -220,6 +284,23 @@ export class App {
             if (this.aiming(h)) {   // the host aiming: the head goes straight there, white (or the colour tried)
                 this.pos.set(h.name, { pan: this.aim.pan, tilt: this.aim.tilt });
                 o = { pan: this.aim.pan, tilt: this.aim.tilt, colour: this.colourOf(h, this.aim.c), dim: 0.6, fixed, test: this.aim.test };
+            } else if (this.wandHas(h)) {   // a wand holds it: the beam points the way the wand points, as the sky from above
+                const w = this.takeover, k = 1 - Math.exp(-s.follow * dt);
+                let p = { x: 0, y: 0, ...this.pos.get(h.name) };
+                const pose = this.followed(now);
+                if (pose) {   // yaw 0 faces the show (the top of the pad), pitch up; leaning past the most lean is not allowed
+                    const r = Math.min(Math.max(0, 90 - pose.pitch), s.maxLean) / s.maxLean, a = pose.yaw * Math.PI / 180;
+                    p.x += (Math.sin(a) * r - p.x) * k; p.y += (Math.cos(a) * r - p.y) * k;
+                }
+                Object.assign(p, aimSky(h.sky, Math.atan2(p.x, -p.y) * 180 / Math.PI - s.turnBy, Math.hypot(p.x, p.y) * s.maxLean, p));
+                const b = this.box(h);
+                if (b) {   // a box the host set still holds
+                    p.pan = Math.min(Math.max(p.pan, Math.min(b.left, b.right)), Math.max(b.left, b.right));
+                    p.tilt = Math.min(Math.max(p.tilt, Math.min(b.top, b.bottom)), Math.max(b.top, b.bottom));
+                }
+                this.pos.set(h.name, p);
+                const fade = w.end ? Math.max(0, 1 - (now - w.end) / FADE_MS) : Math.min(1, (now - w.t0) / FADE_MS);
+                o = { pan: p.pan, tilt: p.tilt, colour: this.nearestColour(h, w.colour), dim: (s.dim / 100) * fade, strobe: false, gobo: gobosOf(s.gobos)[0]?.[1] ?? 0, prism: false, fixed };
             } else {
                 const t = this.turns.get(h.name), b = this.box(h);
                 if (!t || !this.set(h)) continue;
@@ -257,6 +338,7 @@ export class App {
     }
 
     message() {
+        if (this.takeover && !this.takeover.end) return 'A wand has taken the lights!';
         const on = [...this.turns.values()].filter((t) => !t.end).length;
         if (!this.heads.some((h) => this.set(h))) return 'The lights are not set up yet: the host sets where each one may point.';
         return on ? `${on} light${on > 1 ? 's' : ''} in the sky. Take one!` : 'Take a light and draw in the sky!';
@@ -276,6 +358,7 @@ export class App {
             turnSecs: s.turnSecs, idleSecs: s.idleSecs, sky: s.mode === 'sky' ? s.maxLean : 0,   // the most lean, in degrees (0: the pad is the head's box)
             aiming: this.aim ? { head: this.aim.head, heads: this.aim.heads, pan: this.aim.pan, tilt: this.aim.tilt } : null,   // the settings page's aim tool sees the head follow
             strobe: s.strobeOn, prism: s.prismOn, gobos: s.goboOn ? gobosOf(s.gobos).map(([n]) => n) : [],
+            wand: this.takeover && !this.takeover.end ? { heads: [...this.takeover.heads], left: Math.max(0, Math.ceil((this.takeover.until - now) / 1000)) } : null,
             notes,
         };
     }
